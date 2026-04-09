@@ -542,7 +542,7 @@ const allIssues = [
         const criticosCount = filtered.filter(i => i.prioridade === "Critica" || i.prioridade === "Gravissima").length;
 
         document.getElementById("statsGrid").innerHTML = `
-            <div class="stat-card"><i class="fas fa-ticket-alt"></i><div class="stat-number">${totalFiltrados}</div><div class="stat-label">Chamados filtrados</div></div>
+            <div class="stat-card"><i class="fa-solid fa-ticket"></i><div class="stat-number">${totalFiltrados}</div><div class="stat-label">Chamados filtrados</div></div>
             <div class="stat-card"><i class="fas fa-user-tie"></i><div class="stat-number">${uniqueRelatores}</div><div class="stat-label">Relatores distintos</div></div>
             <div class="stat-card"><i class="fas fa-fire"></i><div class="stat-number">${criticosCount}</div><div class="stat-label">Críticos + Gravíssimos</div></div>
         `;
