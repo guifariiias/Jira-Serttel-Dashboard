@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Dashboard - Chamados Março/2026</title>
+    <title>Dashboard - Chamados Março 2026</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <style>
+<style>
         * {
             margin: 0;
             padding: 0;
@@ -72,7 +72,6 @@
             text-align: center;
             box-shadow: 0 6px 14px rgba(0,0,0,0.03);
             transition: transform 0.2s;
-            border-bottom: 5px solid #0d5533;
         }
         .stat-card i {
             font-size: 2.2rem;
@@ -257,12 +256,12 @@
             .filter-group { width: 100%; }
             .btn-reset { margin-left: 0; width: 100%; justify-content: center; }
         }
-    </style>
+</style>
 </head>
 <body>
 <div class="dashboard-container">
     <div class="header">
-        <h1><i class="fas fa-chart-line"></i> Jira Chamados · Serttel</h1>
+        <h1><i class="fas fa-chart-line"></i> Jira Chamados - Serttel</h1>
         <p>Chamados resolvidos entre <strong>01/03/2026</strong> e <strong>01/04/2026</strong></p>
         <div class="badge-period"><i class="far fa-calendar-alt"></i> Período: Março/2026 | Total de chamados: 104</div>
     </div>
@@ -471,7 +470,7 @@ const allIssues = [
         document.getElementById("statsGrid").innerHTML = `
             <div class="stat-card"><i class="fas fa-ticket-alt"></i><div class="stat-number">${totalFiltrados}</div><div class="stat-label">Chamados filtrados</div></div>
             <div class="stat-card"><i class="fas fa-user-tie"></i><div class="stat-number">${uniqueRelatores}</div><div class="stat-label">Relatores distintos</div></div>
-            <div class="stat-card"><i class="fas fa-fire"></i><div class="stat-number">${criticosCount}</div><div class="stat-label">Críticos + Gravíssimos</div></div>
+    <!--    <div class="stat-card"><i class="fas fa-fire"></i><div class="stat-number">${criticosCount}</div><div class="stat-label">Críticos + Gravíssimos</div></div> -->
         `;
 
         const priorMap = new Map();
