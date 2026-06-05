@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Dashboard - Chamados Fevereiro 2026 | Serttel</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        .chart-box:first-child {
+            min-width: 380px;
+        }
+        #setorChart {
+            max-height: 350px !important;
+            min-height: 280px !important;
+        }
+
+
+        body {
+            background: #f0f4f9;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 28px 24px;
+        }
+
+        .dashboard-container {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: linear-gradient(125deg, #0d5533, #0b7044);
+            color: white;
+            border-radius: 32px;
+            padding: 24px 32px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+        }
+        .header h1 {
+            font-size: 1.9rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header p {
+            margin-top: 8px;
+            opacity: 0.85;
+            font-size: 1rem;
+        }
+        .badge-period {
+            background: #ffffff;
+            color: #0d5533;
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: inline-block;
+            margin-top: 12px;
+        }
+
+        .month-selector-wrapper {
+            margin-top: 14px;
+            display: inline-flex;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(4px);
+            border-radius: 60px;
+            padding: 2px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .month-selector {
+            background: transparent;
+            border: none;
+            padding: 2px 28px 2px 15px;
+            border-radius: 60px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+            font-family: inherit;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 14px;
+        }
+        .month-selector:hover {
+            background-color: rgba(255,255,255,0.2);
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+        }
+        .month-selector:focus {
+            background-color: rgba(255,255,255,0.25);
+            outline: none;
+        }
+        .month-selector option {
+            background-color: #0d5533;
+            color: white;
+            font-weight: 500;
+        }
+
+        .stats-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        .stat-card {
+            background: white;
+            flex: 1;
+            min-width: 170px;
+            border-radius: 28px;
+            padding: 22px 16px;
+            text-align: center;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.03);
+            transition: transform 0.2s;
+        }
+        .stat-card i {
+            font-size: 2.2rem;
+            color: #0d5533;
+            margin-bottom: 12px;
+        }
+        .stat-number {
+            font-size: 2.7rem;
+            font-weight: 800;
+            color: #0d5533;
+            line-height: 1.1;
+        }
+        .stat-label {
+            color: #0d5533;
+            font-weight: 500;
+            margin-top: 8px;
+            font-size: 0.9rem;
+        }
+
+        .filters-panel {
+            background: white;
+            border-radius: 32px;
+            padding: 20px 28px;
+            margin-bottom: 32px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            align-items: flex-end;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 170px;
+        }
+        .filter-group label {
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: #0d5533;
+            letter-spacing: 0.3px;
+        }
+        .filter-group select, .filter-group input {
+            padding: 10px 16px;
+            border-radius: 60px;
+            border: 1px solid #cbdde9;
+            background: #fefefe;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            outline: none;
+        }
+        .filter-group select:focus, .filter-group input:focus {
+            border-color: #0d5533;
+            box-shadow: 0 0 0 3px rgba(10, 166, 228, 0.2);
+        }
+        .btn-reset {
+            background: #eef2f7;
+            border: none;
+            padding: 24px 24px;
+            border-radius: 60px;
+            font-weight: 600;
+            color: #0d5533;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-reset:hover {
+            background: #e0e8f0;
+            transform: scale(0.97);
+        }
+
+        .charts-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            margin-bottom: 32px;
+        }
+        .chart-box {
+            background: white;
+            border-radius: 28px;
+            padding: 18px 20px 20px 20px;
+            flex: 1;
+            min-width: 260px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
+        .chart-box h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0d5533;
+            border-left: 5px solid #0d5533;
+            padding-left: 14px;
+            margin-bottom: 18px;
+            white-space: nowrap;
+        }
+        canvas {
+            max-height: 260px;
+            width: 100%;
+        }
+
+        .timeline-box {
+            background: white;
+            border-radius: 28px;
+            padding: 18px 20px;
+            margin-bottom: 32px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
+        .timeline-box h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0d5533;
+            border-left: 5px solid #0d5533;
+            padding-left: 14px;
+            margin-bottom: 18px;
+        }
+        .timeline-subtitle {
+            font-size: 0.75rem;
+            color: #6b8ba0;
+            margin-top: -12px;
+            margin-bottom: 16px;
+            padding-left: 19px;
+        }
+
+        .table-wrapper {
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            overflow-x: auto;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.03);
+        }
+        .table-wrapper h3 {
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+            color: #0d5533;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        th {
+            text-align: left;
+            padding: 14px 12px;
+            background-color: #eef3fa;
+            color: #0d5533;
+            font-weight: 700;
+        }
+        td {
+            padding: 12px 12px;
+            border-bottom: 1px solid #e6edf4;
+        }
+        .badge-priority {
+            background: #eef2fa;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .badge-critical {
+            background: #fde7e7;
+            color: #b3413a;
+        }
+        .badge-high {
+            background: #fff3e0;
+            color: #e68a2e;
+        }
+        .badge-sector {
+            background: #e8f0fe;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            display: inline-block;
+            color: #0d5533;
+            white-space: nowrap;
+        }
+        .badge-resolucao {
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .chave-link {
+            color: #0d5533;
+            font-weight: 700;
+            text-decoration: none;
+            border-bottom: 1px dashed #56ab6b;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .chave-link:hover {
+            color: #0b7044;
+            border-bottom: 1px solid #0b7044;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 0.75rem;
+            color: #0d5533c7;
+        }
+        @media (max-width: 780px) {
+            body { padding: 16px; }
+            .filter-group { width: 100%; }
+            .btn-reset { margin-left: 0; width: 100%; justify-content: center; }
+            .month-selector-wrapper { width: 100%; }
+            .month-selector { width: 100%; text-align: center; background-position: right 20px center; }
+        }
+</style>
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="header">
+        <h1><i class="fas fa-chart-line"></i> Jira Chamados - Serttel</h1>
+        <p>Chamados resolvidos entre <strong>01/02/2026</strong> e <strong>01/03/2026</strong></p>
+        <div class="month-selector-wrapper">
+            <select id="monthSelector" class="month-selector">
+                <option value="janeiro">Janeiro 2026</option>
+                <option value="fevereiro" selected>Fevereiro 2026</option>
+                <option value="marco"> Março 2026</option>
+                <option value="abril"> Abril e Maio 2026</option>
+            </select> 
+        </div>
+        <div class="badge-period"><i class="far fa-calendar-alt"></i> Período: Fevereiro/2026 | Total de chamados: -</div>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="filters-panel">
+        <div class="filter-group">
+            <label><i class="fas fa-user-circle"></i> Relator</label>
+            <select id="filterRelator"><option value="all">Todos os relatores</option></select>
+        </div>
+        <div class="filter-group">
+            <label><i class="fas fa-building"></i> Setor</label>
+            <select id="filterSetor"><option value="all">Todos os setores</option></select>
+        </div>
+        <div class="filter-group">
+            <label><i class="fas fa-exclamation-triangle"></i> Prioridade</label>
+            <select id="filterPrioridade"><option value="all">Todas</option></select>
+        </div>
+        <div class="filter-group">
+            <label><i class="fas fa-check-double"></i> Tipo de Resolução</label>
+            <select id="filterResolucao"><option value="all">Todas</option></select>
+        </div>
+        <div class="filter-group">
+            <label><i class="fas fa-search"></i> Buscar (resumo/chave)</label>
+            <input type="text" id="searchText" placeholder="Ex: Chave, resumo..." autocomplete="off">
+        </div>
+        <button class="btn-reset" id="resetFilters"><i class="fas fa-undo-alt"></i> Limpar filtros</button>
+    </div>
+
+    <div class="charts-row">
+    <div class="chart-box">
+        <h3><i class="fas fa-chart-pie"></i> Distribuição por Setores <span style="font-size:0.7rem; font-weight:normal;">(clique na legenda para filtrar)</span></h3>
+        <canvas id="setorChart" width="400" height="300" style="max-height: 300px;"></canvas>
+    </div>
+</div>  
+    
+<div class="charts-row">
+    <div class="chart-box">
+        <h3><i class="fas fa-user-friends"></i> Top 5 Relatores</h3>
+        <canvas id="relatorChart" width="400" height="300" style="max-height: 300px;"></canvas>
+    </div>
+    <div class="chart-box">
+        <h3><i class="fas fa-stamp"></i> Chamados por Resolução</h3>
+        <canvas id="resolucaoChart" width="400" height="300" style="max-height: 300px;"></canvas>
+    </div>
+</div>
+
+    <div class="timeline-box">
+        <h3><i class="fas fa-calendar-week"></i> Linha do tempo</h3>
+        <div class="timeline-subtitle"><i class="fas fa-chart-line"></i> Chamados resolvidos por data de fechamento</div>
+        <canvas id="timelineChart" width="800" height="260" style="max-height: 270px;"></canvas>
+    </div>
+
+    <div class="table-wrapper">
+        <h3><i class="fas fa-list-ul"></i> Chamados filtrados</h3>
+        <table>
+            <thead>
+                <tr><th>Chave (Link Jira)</th><th>Resumo</th><th>Relator</th><th>Setor</th><th>Prioridade</th><th>Resolução</th><th>Criado em</th><th>Atualizado em</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+    <div class="footer">
+        <i class="fas fa-database"></i> Dados extraídos do Jira - Serttel
+    </div>
+</div>
+
+<script>
+const JIRA_BASE_URL = "https://zaeserttel.atlassian.net/browse/";
+const monthUrlMap = {
+    janeiro: "janeiro.html",
+    fevereiro: "fevereiro.html",
+    marco: "marco.html",
+    abril: "abril.html"
+};
+
+function setMonthNavigation() {
+    const monthSelector = document.getElementById("monthSelector");
+    if (!monthSelector) return;
+
+    const currentPath = window.location.pathname.toLowerCase();
+    if (currentPath.includes("janeiro")) monthSelector.value = "janeiro";
+    else if (currentPath.includes("fevereiro")) monthSelector.value = "fevereiro";
+    else monthSelector.value = "marco";
+
+    monthSelector.addEventListener("change", () => {
+        const target = monthUrlMap[monthSelector.value];
+        if (target) {
+            window.location.href = target;
+        }
+    });
+}
+
+function formatDate(dateStr) {
+    if (!dateStr) return '-';
+    const cleanDate = dateStr.split(' ')[0];
+    const parts = cleanDate.split('-');
+    if (parts.length === 3) {
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return dateStr;
+}
+
+function extractDate(dateTimeStr) {
+    if (!dateTimeStr) return '';
+    return dateTimeStr.split(' ')[0];
+}
+
+// Dados extraidos do Jira
+const allIssues = [
+   // {chave:"Numero do Chamado",resumo:"Resumo",relator:"Funcionário",setor:"Setor",prioridade:"Alta",resolucao:"Itens concluídos",criado:"Data",atualizado:"Data"},
+];
+
+    console.log("Total de chamados carregados:", allIssues.length);
+
+    let activeSectors = new Map();
+    
+    function initActiveSectors() {
+        const uniqueSectors = [...new Set(allIssues.map(i => i.setor && i.setor.trim() !== "" ? i.setor : "Não informado"))];
+        uniqueSectors.forEach(sector => activeSectors.set(sector, true));
+    }
+    initActiveSectors();
+
+    function getFilteredDataBySector(baseData = allIssues) {
+        return baseData.filter(item => {
+            const sector = item.setor && item.setor.trim() !== "" ? item.setor : "Não informado";
+            return activeSectors.get(sector) === true;
+        });
+    }
+
+    function getFilteredData() {
+        const relatorVal = document.getElementById("filterRelator").value;
+        const setorVal = document.getElementById("filterSetor").value;
+        const priorVal = document.getElementById("filterPrioridade").value;
+        const resolVal = document.getElementById("filterResolucao").value;
+        const searchTerm = document.getElementById("searchText").value.toLowerCase().trim();
+
+        let filtered = allIssues.filter(item => {
+            if (relatorVal !== "all" && item.relator !== relatorVal) return false;
+            if (priorVal !== "all" && item.prioridade !== priorVal) return false;
+            if (resolVal !== "all" && item.resolucao !== resolVal) return false;
+            if (searchTerm && !item.resumo.toLowerCase().includes(searchTerm) && !item.chave.toLowerCase().includes(searchTerm)) return false;
+            
+            if (setorVal !== "all" && item.setor !== setorVal) return false;
+            
+            return true;
+        });
+        
+        filtered = filtered.filter(item => {
+            const sector = item.setor && item.setor.trim() !== "" ? item.setor : "Não informado";
+            return activeSectors.get(sector) === true;
+        });
+        
+        return filtered;
+    }
+
+    let setorChart, relatorChart, resolChart, timelineChart;
+
+    function updateDashboard() {
+        const filtered = getFilteredData();
+        const totalFiltrados = filtered.length;
+        const uniqueRelatores = new Set(filtered.map(i => i.relator)).size;
+        const criticosCount = filtered.filter(i => i.prioridade === "Crítica" || i.prioridade === "Gravíssima").length;
+
+        document.getElementById("statsGrid").innerHTML = `
+            <div class="stat-card"><i class="fa-solid fa-ticket"></i><div class="stat-number">${totalFiltrados}</div><div class="stat-label">Chamados filtrados</div></div>
+            <div class="stat-card"><i class="fas fa-user-tie"></i><div class="stat-number">${uniqueRelatores}</div><div class="stat-label">Relatores distintos</div></div>
+    <!--    <div class="stat-card"><i class="fas fa-bug"></i><div class="stat-number">${criticosCount}</div><div class="stat-label">Críticos / Gravíssimos</div></div>  -->
+        `;
+
+        const setorMap = new Map();
+        filtered.forEach(i => {
+            const setor = i.setor && i.setor.trim() !== "" ? i.setor : "Não informado";
+            setorMap.set(setor, (setorMap.get(setor) || 0) + 1);
+        });
+        
+        const setorLabels = Array.from(setorMap.keys());
+        const setorData = Array.from(setorMap.values());
+        
+        const activeColors = ['#0d5533', '#56ab6b', '#3f88b6', '#e68a2e', '#b3413a', '#6a4c9c', '#f4b942', '#89a7b1', '#d9738a', '#9b9b7a', '#4a8c8c', '#c46d5e'];
+        const inactiveColor = '#cccccc';
+        
+        const backgroundColor = setorLabels.map(label => activeSectors.get(label) === true ? activeColors[setorLabels.indexOf(label) % activeColors.length] : inactiveColor);
+        
+        if (setorChart) setorChart.destroy();
+        setorChart = new Chart(document.getElementById("setorChart"), {
+            type: 'pie',
+            data: { 
+                labels: setorLabels, 
+                datasets: [{ 
+                    data: setorData, 
+                    backgroundColor: backgroundColor,
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverOffset: 10
+                }] 
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: true,
+                cutout: '50%',
+                plugins: { 
+                    legend: { 
+                        position: 'right',
+                        labels: {
+                            font: { size: 11, weight: '500' },
+                            boxWidth: 12,
+                            boxHeight: 12,
+                            padding: 8,
+                            generateLabels: function(chart) {
+                                const data = chart.data;
+                                if (data.labels.length && data.datasets.length) {
+                                    const total = data.datasets[0].data.reduce((a,b) => a + b, 0);
+                                    return data.labels.map((label, i) => {
+                                        const value = data.datasets[0].data[i];
+                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        const isActive = activeSectors.get(label) === true;
+                                        return {
+                                            text: `${label} (${percentage}%)`,
+                                            fillStyle: data.datasets[0].backgroundColor[i],
+                                            index: i,
+                                            strokeStyle: isActive ? undefined : '#999',
+                                            lineWidth: isActive ? 0 : 1,
+                                            fontColor: isActive ? '#000' : '#aaa'
+                                        };
+                                    });
+                                }
+                                return [];
+                            },
+                            onClick: function(e, legendItem, legend) {
+                                const index = legendItem.index;
+                                const chart = legend.chart;
+                                const label = chart.data.labels[index];
+                                
+                                const currentState = activeSectors.get(label);
+                                activeSectors.set(label, !currentState);
+                                
+                                const newColors = chart.data.datasets[0].backgroundColor.map((color, idx) => {
+                                    const sectorLabel = chart.data.labels[idx];
+                                    return activeSectors.get(sectorLabel) === true ? activeColors[idx % activeColors.length] : inactiveColor;
+                                });
+                                chart.data.datasets[0].backgroundColor = newColors;
+                                
+                                const updatedData = [];
+                                for (let i = 0; i < chart.data.labels.length; i++) {
+                                    const sectorLabel = chart.data.labels[i];
+                                    if (activeSectors.get(sectorLabel) === true) {
+                                        updatedData.push(chart.data.datasets[0].data[i]);
+                                    } else {
+                                        updatedData.push(0);
+                                    }
+                                }
+                                chart.data.datasets[0].data = updatedData;
+                                chart.update();
+                                
+                                updateDashboard();
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a,b) => a + b, 0);
+                                    const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                    if (value === 0) return `${label}: 0 chamados (0%) - Setor desativado`;
+                                    return `${label}: ${value} chamados (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    layout: {
+                        padding: 10
+                    }
+                }
+            }
+        });
+
+        const relMap = new Map();
+        filtered.forEach(i => relMap.set(i.relator, (relMap.get(i.relator) || 0) + 1));
+        const topRel = Array.from(relMap.entries()).sort((a,b) => b[1] - a[1]).slice(0,5);
+        if (relatorChart) relatorChart.destroy();
+        relatorChart = new Chart(document.getElementById("relatorChart"), {
+            type: 'bar',
+            data: { labels: topRel.map(r => r[0].length > 22 ? r[0].substring(0,20)+"…" : r[0]), datasets: [{ label: 'Chamados abertos', data: topRel.map(r => r[1]), backgroundColor: '#3f88b6', borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: true }
+        });
+
+        const resolMap = new Map();
+        filtered.forEach(i => resolMap.set(i.resolucao, (resolMap.get(i.resolucao) || 0) + 1));
+        if (resolChart) resolChart.destroy();
+        resolChart = new Chart(document.getElementById("resolucaoChart"), {
+            type: 'bar',
+            data: { labels: Array.from(resolMap.keys()), datasets: [{ label: 'Quantidade', data: Array.from(resolMap.values()), backgroundColor: '#56ab6b', borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: true }
+        });
+
+        const timeMap = new Map();
+        filtered.forEach(i => {
+            if (i.atualizado) {
+                timeMap.set(i.atualizado, (timeMap.get(i.atualizado) || 0) + 1);
+            }
+        });
+        const sortedDates = Array.from(timeMap.keys()).sort();
+        const formattedLabels = sortedDates.map(d => formatDate(d));
+        
+        if (timelineChart) timelineChart.destroy();
+        timelineChart = new Chart(document.getElementById("timelineChart"), {
+            type: 'line',
+            data: { labels: formattedLabels, datasets: [{ label: 'Chamados resolvidos (data de fechamento)', data: sortedDates.map(d => timeMap.get(d)), borderColor: '#0d5533', backgroundColor: 'rgba(230,138,46,0.05)', tension: 0.2, fill: true, pointBackgroundColor: '#0d5533' }] },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.raw} chamados` } } } }
+        });
+
+        const tbody = document.getElementById("tableBody");
+        const rowsToShow = [...filtered].sort((a,b) => new Date(b.atualizado) - new Date(a.atualizado));
+        tbody.innerHTML = rowsToShow.map(item => {
+            const jiraLink = `${JIRA_BASE_URL}${item.chave}`;
+            return `
+            <tr>
+                <td><a href="${jiraLink}" target="_blank" rel="noopener noreferrer" class="chave-link"><i class="fas fa-external-link-alt" style="font-size:0.7rem;"></i> ${item.chave}</a></td>
+                <td>${item.resumo.length > 75 ? item.resumo.substring(0,72)+"..." : item.resumo}</td>
+                <td>${item.relator}</td>
+                <td><span class="badge-sector">${item.setor && item.setor.trim() !== "" ? item.setor : "-"}</span></td>
+                <td><span class="badge-priority ${item.prioridade === 'Crítica' || item.prioridade === 'Gravíssima' ? 'badge-critical' : (item.prioridade === 'Alta' ? 'badge-high' : '')}">${item.prioridade}</span></td>
+                <td><span class="badge-resolucao">${item.resolucao}</span></td>
+                <td>${formatDate(item.criado)}</td>
+                <td>${formatDate(item.atualizado)}</td>
+            </tr>
+        `}).join('');
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">Nenhum chamado encontrado com os filtros selecionados.</td></tr>`;
+        }
+    }
+
+    function populateFilters() {
+        const relatores = [...new Set(allIssues.map(i => i.relator))].sort();
+        const setores = [...new Set(allIssues.map(i => i.setor).filter(s => s && s.trim() !== ""))].sort();
+        const prioridades = [...new Set(allIssues.map(i => i.prioridade))];
+        const resolucoes = [...new Set(allIssues.map(i => i.resolucao))];
+
+        const relSelect = document.getElementById("filterRelator");
+        relatores.forEach(r => { let opt = document.createElement("option"); opt.value = r; opt.textContent = r; relSelect.appendChild(opt); });
+
+        const setorSelect = document.getElementById("filterSetor");
+        setores.forEach(s => { let opt = document.createElement("option"); opt.value = s; opt.textContent = s; setorSelect.appendChild(opt); });
+
+        const priorSelect = document.getElementById("filterPrioridade");
+        prioridades.forEach(p => { let opt = document.createElement("option"); opt.value = p; opt.textContent = p; priorSelect.appendChild(opt); });
+
+        const resolSelect = document.getElementById("filterResolucao");
+        resolucoes.forEach(res => { let opt = document.createElement("option"); opt.value = res; opt.textContent = res; resolSelect.appendChild(opt); });
+    }
+
+    document.getElementById("filterRelator").addEventListener("change", () => updateDashboard());
+    document.getElementById("filterSetor").addEventListener("change", () => updateDashboard());
+    document.getElementById("filterPrioridade").addEventListener("change", () => updateDashboard());
+    document.getElementById("filterResolucao").addEventListener("change", () => updateDashboard());
+    document.getElementById("searchText").addEventListener("input", () => updateDashboard());
+    document.getElementById("resetFilters").addEventListener("click", () => {
+        document.getElementById("filterRelator").value = "all";
+        document.getElementById("filterSetor").value = "all";
+        document.getElementById("filterPrioridade").value = "all";
+        document.getElementById("filterResolucao").value = "all";
+        document.getElementById("searchText").value = "";
+        
+        for (let [key, value] of activeSectors.entries()) {
+            activeSectors.set(key, true);
+        }
+        
+        updateDashboard();
+    });
+
+    setMonthNavigation();
+    setMonthNavigation();
+    populateFilters();
+    updateDashboard();
+</script>
+</body>
+</html>

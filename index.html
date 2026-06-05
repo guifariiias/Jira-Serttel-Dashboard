@@ -3,285 +3,247 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Dashboard - Chamados Março 2026</title>
+    <title>Dashboard - Chamados Jira - Serttel</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
-        .chart-box:first-child {
-            min-width: 380px;
-        }
-        #setorChart {
-            max-height: 350px !important;
-            min-height: 280px !important;
-        }
+    body {
+        background: #f0f4f9;
+        font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        padding: 28px 24px;
+    }
 
+    .dashboard-container { max-width: 1500px; margin: 0 auto; }
 
-        body {
-            background: #f0f4f9;
-            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-            padding: 28px 24px;
-        }
+    .header {
+        background: linear-gradient(125deg, #0d5533, #0b7044);
+        color: white;
+        border-radius: 32px;
+        padding: 24px 32px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+    .header-left h1 {
+        font-size: 1.9rem;
+        font-weight: 600;
+        letter-spacing: -0.3px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .header-left p { margin-top: 8px; opacity: 0.85; font-size: 1rem; }
+    .badge-period {
+        background: #ffffff;
+        color: #0d5533;
+        padding: 6px 14px;
+        border-radius: 50px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        display: inline-block;
+        margin-top: 12px;
+    }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-header {
+        background: rgba(255,255,255,0.15);
+        border: 1.5px solid rgba(255,255,255,0.4);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 60px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s;
+        backdrop-filter: blur(4px);
+    }
+    .btn-header:hover { background: rgba(255,255,255,0.28); transform: translateY(0px); }
 
-        .dashboard-container {
-            max-width: 1500px;
-            margin: 0 auto;
-        }
+    /* ── MODAL BASE ── */
+    .modal-overlay {
+        display: none;
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,0.45);
+        backdrop-filter: blur(4px);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+        background: white;
+        border-radius: 28px;
+        padding: 32px;
+        max-width: 720px;
+        width: 100%;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 24px 60px rgba(0,0,0,0.18);
+        animation: modalIn 0.25s ease;
+    }
+    @keyframes modalIn { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal h2 {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #0d5533;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 6px;
+    }
+    .modal p.modal-desc { font-size: 0.875rem; color: #647a8a; margin-bottom: 24px; }
+    .modal-footer { display: flex; gap: 12px; justify-content: flex-end; margin-top: 28px; flex-wrap: wrap; }
+    .btn-cancel {
+        background: #eef2f7; border: none; padding: 10px 24px;
+        border-radius: 60px; font-weight: 600; color: #5a7080; cursor: pointer; transition: 0.2s;
+    }
+    .btn-cancel:hover { background: #e0e8f0; }
 
-        .header {
-            background: linear-gradient(125deg, #0d5533, #0b7044);
-            color: white;
-            border-radius: 32px;
-            padding: 24px 32px;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.08);
-        }
-        .header h1 {
-            font-size: 1.9rem;
-            font-weight: 600;
-            letter-spacing: -0.3px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .header p {
-            margin-top: 8px;
-            opacity: 0.85;
-            font-size: 1rem;
-        }
-        .badge-period {
-            background: #ffffff;
-            color: #0d5533;
-            padding: 6px 14px;
-            border-radius: 50px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            display: inline-block;
-            margin-top: 12px;
-        }
+    /* ── STATS ── */
+    .stats-grid { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 32px; }
+    .stat-card {
+        background: white; flex: 1; min-width: 170px;
+        border-radius: 28px; padding: 22px 16px; text-align: center;
+        box-shadow: 0 6px 14px rgba(0,0,0,0.03); transition: transform 0.2s;
+    }
+    .stat-card i { font-size: 2.2rem; color: #0d5533; margin-bottom: 12px; }
+    .stat-number { font-size: 2.7rem; font-weight: 800; color: #0d5533; line-height: 1.1; }
+    .stat-label { color: #0d5533; font-weight: 500; margin-top: 8px; font-size: 0.9rem; }
 
-        .stats-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 24px;
-            margin-bottom: 32px;
-        }
-        .stat-card {
-            background: white;
-            flex: 1;
-            min-width: 170px;
-            border-radius: 28px;
-            padding: 22px 16px;
-            text-align: center;
-            box-shadow: 0 6px 14px rgba(0,0,0,0.03);
-            transition: transform 0.2s;
-        }
-        .stat-card i {
-            font-size: 2.2rem;
-            color: #0d5533;
-            margin-bottom: 12px;
-        }
-        .stat-number {
-            font-size: 2.7rem;
-            font-weight: 800;
-            color: #0d5533;
-            line-height: 1.1;
-        }
-        .stat-label {
-            color: #0d5533;
-            font-weight: 500;
-            margin-top: 8px;
-            font-size: 0.9rem;
-        }
+    /* ── FILTERS ── */
+    .filters-panel {
+        background: white; border-radius: 32px; padding: 20px 28px;
+        margin-bottom: 32px; display: flex; flex-wrap: wrap; gap: 18px;
+        align-items: flex-end; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 6px; min-width: 170px; }
+    .filter-group label { font-weight: 700; font-size: 0.8rem; color: #0d5533; letter-spacing: 0.3px; }
+    .filter-group select, .filter-group input {
+        padding: 10px 16px; border-radius: 60px; border: 1px solid #cbdde9;
+        background: #fefefe; font-size: 0.85rem; font-weight: 500;
+        cursor: pointer; transition: 0.2s; outline: none;
+    }
+    .filter-group select:focus, .filter-group input:focus {
+        border-color: #0d5533; box-shadow: 0 0 0 3px rgba(13,85,51,0.12);
+    }
+    .btn-reset {
+        background: #eef2f7; border: none; padding: 25px 35px; border-radius: 60px;
+        font-weight: 600; color: #0d5533; cursor: pointer; transition: 0.2s;
+        margin-left: auto; display: flex; align-items: center; gap: 8px;
+    }
+    .btn-reset:hover { background: #e0e8f0; }
 
-        .filters-panel {
-            background: white;
-            border-radius: 32px;
-            padding: 20px 28px;
-            margin-bottom: 32px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 18px;
-            align-items: flex-end;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
-        }
-        .filter-group {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            min-width: 170px;
-        }
-        .filter-group label {
-            font-weight: 700;
-            font-size: 0.8rem;
-            color: #0d5533;
-            letter-spacing: 0.3px;
-        }
-        .filter-group select, .filter-group input {
-            padding: 10px 16px;
-            border-radius: 60px;
-            border: 1px solid #cbdde9;
-            background: #fefefe;
-            font-size: 0.85rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: 0.2s;
-            outline: none;
-        }
-        .filter-group select:focus, .filter-group input:focus {
-            border-color: #0d5533;
-            box-shadow: 0 0 0 3px rgba(10, 166, 228, 0.2);
-        }
-        .btn-reset {
-            background: #eef2f7;
-            border: none;
-            padding: 10px 24px;
-            border-radius: 60px;
-            font-weight: 600;
-            color: #0d5533;
-            cursor: pointer;
-            transition: 0.2s;
-            margin-left: auto;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .btn-reset:hover {
-            background: #e0e8f0;
-            transform: scale(0.97);
-        }
+    /* ── CHARTS ── */
+    .charts-row { display: flex; flex-wrap: wrap; gap: 25px; margin-bottom: 32px; }
+    .chart-box {
+        background: white; border-radius: 28px; padding: 18px 20px 20px 20px;
+        flex: 1; min-width: 260px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .chart-box:first-child { min-width: 380px; }
+    .chart-box h3 {
+        font-size: 1.2rem; font-weight: 700; color: #0d5533;
+        border-left: 5px solid #0d5533; padding-left: 14px; margin-bottom: 18px;
+    }
+    #setorChart { max-height: 350px !important; min-height: 280px !important; }
+    canvas { max-height: 260px; width: 100%; }
 
-        .charts-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 25px;
-            margin-bottom: 32px;
-        }
-        .chart-box {
-            background: white;
-            border-radius: 28px;
-            padding: 18px 20px 20px 20px;
-            flex: 1;
-            min-width: 260px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
-        }
-        .chart-box h3 {
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: #0d5533;
-            border-left: 5px solid #0d5533;
-            padding-left: 14px;
-            margin-bottom: 18px;
-        }
-        canvas {
-            max-height: 260px;
-            width: 100%;
-        }
+    .timeline-box {
+        background: white; border-radius: 28px; padding: 18px 20px;
+        margin-bottom: 32px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .timeline-box h3 {
+        font-size: 1.2rem; font-weight: 700; color: #0d5533;
+        border-left: 5px solid #0d5533; padding-left: 14px; margin-bottom: 18px;
+    }
+    .timeline-subtitle { font-size: 0.75rem; color: #6b8ba0; margin-top: -12px; margin-bottom: 16px; padding-left: 19px; }
 
-        .timeline-box {
-            background: white;
-            border-radius: 28px;
-            padding: 18px 20px;
-            margin-bottom: 32px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
-        }
-        .timeline-box h3 {
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: #0d5533;
-            border-left: 5px solid #0d5533;
-            padding-left: 14px;
-            margin-bottom: 18px;
-        }
-        .timeline-subtitle {
-            font-size: 0.75rem;
-            color: #6b8ba0;
-            margin-top: -12px;
-            margin-bottom: 16px;
-            padding-left: 19px;
-        }
+    /* ── TABLE ── */
+    .table-wrapper {
+        background: white; border-radius: 28px; padding: 20px;
+        overflow-x: auto; box-shadow: 0 6px 14px rgba(0,0,0,0.03);
+    }
+    .table-wrapper h3 { font-size: 1.2rem; margin-bottom: 16px; color: #0d5533; display: flex; align-items: center; gap: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { text-align: left; padding: 14px 12px; background-color: #eef3fa; color: #0d5533; font-weight: 700; }
+    td { padding: 12px 12px; border-bottom: 1px solid #e6edf4; }
+    .badge-priority { background: #eef2fa; padding: 4px 12px; border-radius: 40px; font-size: 0.7rem; font-weight: 600; display: inline-block; }
+    .badge-critical { background: #fde7e7; color: #b3413a; }
+    .badge-high { background: #fff3e0; color: #e68a2e; }
+    .badge-sector { background: #e8f0fe; padding: 4px 12px; border-radius: 40px; font-size: 0.7rem; font-weight: 600; display: inline-block; color: #0d5533; }
+    .chave-link { color: #0d5533; font-weight: 700; text-decoration: none; border-bottom: 1px dashed #56ab6b; transition: 0.2s; white-space: nowrap; }
+    .chave-link:hover { color: #0b7044; border-bottom: 1px solid #0b7044; }
 
-        .table-wrapper {
-            background: white;
-            border-radius: 28px;
-            padding: 20px;
-            overflow-x: auto;
-            box-shadow: 0 6px 14px rgba(0,0,0,0.03);
-        }
-        .table-wrapper h3 {
-            font-size: 1.2rem;
-            margin-bottom: 16px;
-            color: #0d5533;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.85rem;
-        }
-        th {
-            text-align: left;
-            padding: 14px 12px;
-            background-color: #eef3fa;
-            color: #0d5533;
-            font-weight: 700;
-        }
-        td {
-            padding: 12px 12px;
-            border-bottom: 1px solid #e6edf4;
-        }
-        .badge-priority {
-            background: #eef2fa;
-            padding: 4px 12px;
-            border-radius: 40px;
-            font-size: 0.7rem;
-            font-weight: 600;
-            display: inline-block;
-        }
-        .badge-critical {
-            background: #fde7e7;
-            color: #b3413a;
-        }
-        .badge-high {
-            background: #fff3e0;
-            color: #e68a2e;
-        }
-        .badge-sector {
-            background: #e8f0fe;
-            padding: 4px 12px;
-            border-radius: 40px;
-            font-size: 0.7rem;
-            font-weight: 600;
-            display: inline-block;
-            color: #0d5533;
-        }
-        .footer {
-            text-align: center;
-            margin-top: 30px;
-            font-size: 0.75rem;
-            color: #0d5533c7;
-        }
-        @media (max-width: 780px) {
-            body { padding: 16px; }
-            .filter-group { width: 100%; }
-            .btn-reset { margin-left: 0; width: 100%; justify-content: center; }
-        }
+    .footer { text-align: center; margin-top: 30px; font-size: 0.75rem; color: #0d5533c7; }
+
+    /* ── DATA SOURCE BAR ── */
+    .data-source-bar {
+        background: #e8f5ee; border-radius: 14px; padding: 8px 18px;
+        margin-bottom: 20px; font-size: 0.8rem; color: #0d5533; font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .data-source-bar span { display: flex; align-items: center; gap: 8px; }
+    .dot-live { width: 8px; height: 8px; border-radius: 50%; background: #0d5533; display: inline-block; animation: pulse 1.8s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(1.4)} }
+
+    /* ── SAVED MONTHS MODAL ── */
+    .saved-months-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+    .saved-month-card {
+        background: #f0f7f3; border: 2px solid #b8d4c8; border-radius: 20px;
+        padding: 16px 20px; cursor: pointer; transition: all 0.2s; flex: 1; min-width: 180px;
+        display: flex; flex-direction: column; gap: 4px; position: relative;
+    }
+    .saved-month-card:hover { border-color: #0d5533; background: #e8f5ee; transform: translateY(0px); }
+    .saved-month-card.active-month { border-color: #0d5533; background: #dff2e8; }
+    .saved-month-card .month-name { font-size: 1rem; font-weight: 700; color: #0d5533; }
+    .saved-month-card .month-count { font-size: 0.78rem; color: #5a8a6a; }
+    .saved-month-card .month-source { font-size: 0.72rem; color: #8fa9a0; margin-top: 2px; display: none;}
+    .saved-month-card .btn-del-month {
+        position: absolute; top: 10px; right: 12px; background: none; border: none;
+        color: #b3413a; cursor: pointer; font-size: 0.85rem; opacity: 0.5; transition: 0.15s;
+    }
+    .saved-month-card .btn-del-month:hover { opacity: 1; }
+    .empty-saved { text-align: center; padding: 30px; color: #8fa9a0; font-size: 0.9rem; }
+    .empty-saved i { font-size: 2rem; display: block; margin-bottom: 8px; opacity: 0.4; }
+
+    @media (max-width: 780px) {
+        body { padding: 16px; }
+        .filter-group { width: 100%; }
+        .btn-reset { margin-left: 0; width: 100%; justify-content: center; }
+        .header { flex-direction: column; }
+    }
 </style>
 </head>
 <body>
 <div class="dashboard-container">
+
     <div class="header">
-        <h1><i class="fas fa-chart-line"></i> Jira Chamados - Serttel</h1>
-        <p>Chamados resolvidos entre <strong>01/03/2026</strong> e <strong>01/04/2026</strong></p> <!-- Período de análise, mudar aqui -->
-        <div class="badge-period"><i class="far fa-calendar-alt"></i> Período: Março/2026 | Total de chamados: 104</div> <!-- Total de chamados, atualizar manualmente -->
+        <div class="header-left">
+            <h1><i class="fas fa-chart-line"></i> Jira Chamados - Serttel</h1>
+            <p id="headerDesc">Chamados resolvidos entre <strong id="headerDateStart">—</strong> e <strong id="headerDateEnd">—</strong></p>
+            <div class="badge-period" id="badgePeriod"><i class="far fa-calendar-alt"></i> <span id="badgePeriodText">Período: Não selecionado</span> | Total: <span id="badgeTotal">Nenhum</span> chamado</div>
+        </div>
+        <div class="header-actions">
+            <button class="btn-header" onclick="openSavedModal()"><i class="fas fa-calendar-alt"></i> Selecionar Mês</button>
+<!--            <button class="btn-header" onclick="clearDashboardCache()"><i class="fas fa-broom"></i> Limpar cache</button> -->
+        </div>
+    </div>
+
+    <div class="data-source-bar" id="dataSourceBar">
+        <span><span class="dot-live"></span> <span id="dataSourceText">Selecione um mês para visualizar os chamados</span></span>
+        <span id="dataSourceExtra" style="font-weight:400; color:#5a8a6a; font-size:0.75rem;"></span>
     </div>
 
     <div class="stats-grid" id="statsGrid"></div>
@@ -311,37 +273,22 @@
     </div>
 
     <div class="charts-row">
-    <div class="chart-box">
-        <h3><i class="fas fa-chart-pie"></i> Distribuição por Setores <span style="font-size:0.7rem; font-weight:normal;"></span></h3>
-        <canvas id="setorChart" width="400" height="300" style="max-height: 300px;"></canvas>
-    </div>
-</div>
-
-<div class="charts-row">
-    <div class="chart-box">
-        <h3><i class="fas fa-user-friends"></i> Top 5 Relatores</h3>
-        <canvas id="relatorChart" width="400" height="300" style="max-height: 300px;"></canvas>
-    </div>
-    <div class="chart-box">
-        <h3><i class="fas fa-stamp"></i> Chamados por Resolução</h3>
-        <canvas id="resolucaoChart" width="400" height="300" style="max-height: 300px;"></canvas>
-    </div>
-</div>
-
-<!-- ANTIGO CHARTS-ROW     <div class="charts-row">
         <div class="chart-box">
-            <h3><i class="fas fa-chart-pie"></i> Distribuição por Setores <span style="font-size:0.7rem; font-weight:normal;">(clique na legenda para filtrar)</span></h3>
+            <h3><i class="fas fa-chart-pie"></i> Distribuição por Setores</h3>
             <canvas id="setorChart" width="400" height="300" style="max-height: 300px;"></canvas>
         </div>
+    </div>
+
+    <div class="charts-row">
         <div class="chart-box">
-            <h3><i class="fas fa-user-friends"></i> Top 5 Relatores (solicitantes)</h3>
+            <h3><i class="fas fa-user-friends"></i> Top 5 Relatores</h3>
             <canvas id="relatorChart" width="400" height="300" style="max-height: 300px;"></canvas>
         </div>
         <div class="chart-box">
             <h3><i class="fas fa-stamp"></i> Chamados por Resolução</h3>
             <canvas id="resolucaoChart" width="400" height="300" style="max-height: 300px;"></canvas>
         </div>
-    </div> -->
+    </div>
 
     <div class="timeline-box">
         <h3><i class="fas fa-calendar-week"></i> Linha do tempo</h3>
@@ -353,246 +300,427 @@
         <h3><i class="fas fa-list-ul"></i> Chamados filtrados</h3>
         <table>
             <thead>
-                <tr><th>Chave</th><th>Resumo</th><th>Relator</th><th>Setor</th><th>Prioridade</th><th>Resolução</th><th>Criado em</th><th>Atualizado em</th>
-                </tr>
+                <tr><th>Chave</th><th>Resumo</th><th>Relator</th><th>Setor</th><th>Prioridade</th><th>Resolução</th><th>Criado em</th><th>Atualizado em</th></tr>
             </thead>
             <tbody id="tableBody"></tbody>
         </table>
     </div>
-    <div class="footer">
-        <i class="fas fa-database"></i> Dados extraídos do Jira - Serttel
+    <div class="footer"><i class="fas fa-database"></i> Dados extraídos do Jira - Serttel</div>
+</div>
+
+<!-- MODAL: MESES SALVOS -->
+<div class="modal-overlay" id="savedModal">
+    <div class="modal">
+        <h2><i class="fas fa-calendar-alt"></i> Meses Salvos</h2>
+        <p class="modal-desc">Selecione um mês para visualizar os chamados.</p>
+        <div class="saved-months-grid" id="savedMonthsGrid">
+            <div class="empty-saved"><i class="fas fa-inbox"></i>Nenhum mês disponível.</div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeSavedModal()">Fechar</button>
+        </div>
     </div>
 </div>
 
 <script>
-
-function formatDate(dateStr) {
-    if (!dateStr) return '-';
-    const cleanDate = dateStr.split(' ')[0];
-    const parts = cleanDate.split('-');
-    if (parts.length === 3) {
-        return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
-    return dateStr;
-}
-
-function extractDate(dateTimeStr) {
-    if (!dateTimeStr) return '';
-    return dateTimeStr.split(' ')[0];
-}
-
-// Dados do jira
-const allIssues = [
-    {chave:"TOTSVC-7520",resumo:"Desligamento de autonomo",relator:"Viviana Lyra",setor:"DP",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-31",atualizado:"2026-03-31"},
-    {chave:"TOTSVC-7518",resumo:"Exclusao de registro - PA 005931 R$ 17.040,01 na data de ontem, 26/03",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-31",atualizado:"2026-03-31"},
-    {chave:"TOTSVC-7517",resumo:"Atualizacao historico LP Contabil",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-30",atualizado:"2026-03-30"},
-    {chave:"TOTSVC-7516",resumo:"Configurar Roteador para diretoria",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-30",atualizado:"2026-03-30"},
-    {chave:"TOTSVC-7515",resumo:"Erro evento S-1210 - mes 08/2025",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-30",atualizado:"2026-03-30"},
-    {chave:"TOTSVC-7514",resumo:"INCLUIR TIPO DE ALTERACAO SALARIAL - ENQUADRAMENTO",relator:"Luiz Henrique",setor:"DP",prioridade:"Gravissima",resolucao:"Corrigido",criado:"2026-03-27",atualizado:"2026-03-27"},
-    {chave:"TOTSVC-7513",resumo:"Desbloqueio de CC",relator:"Luiz Emanuel",setor:"Controller",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-27",atualizado:"2026-03-27"},
-    {chave:"TOTSVC-7512",resumo:"CENTRO DE CUSTO 141201023 NAO ESTA SUBINDO PARA O BIS",relator:"Henrique Estevam",setor:"CTB",prioridade:"Critica",resolucao:"Corrigido",criado:"2026-03-27",atualizado:"2026-03-27"},
-    {chave:"TOTSVC-7511",resumo:"liberacao de rotina - Hellen Marculino",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-26",atualizado:"2026-03-26"},
-    {chave:"TOTSVC-7510",resumo:"Excluir registro de PA",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-26",atualizado:"2026-03-26"},
-    {chave:"TOTSVC-7509",resumo:"Arquivo 2017",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-25",atualizado:"2026-03-25"},
-    {chave:"TOTSVC-7508",resumo:"PA 02 com problema de oscilacao da net, acredito que seja mal contato do cabo",relator:"supervisao.callcenter@serttel.com.br",setor:"CALL CENTER",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-25",atualizado:"2026-03-25"},
-    {chave:"TOTSVC-7507",resumo:"Atualizacao de cadastro - Usuario",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-24",atualizado:"2026-03-24"},
+    // =========================== DADOS MANUAIS DAS PLANILHAS ===========================
+    // Dados extraídos de Março.xlsx (período: março/2026)
+    const MARCH_DATA = [
+    {chave:"TOTSVC-7520",resumo:"Desligamento de autônomo",relator:"Viviana Lyra",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-31",atualizado:"2026-03-31"},
+    {chave:"TOTSVC-7518",resumo:"Exclusão de registro - PA 005931 R$ 17.040,01 na data de ontem, 26/03",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-31",atualizado:"2026-03-31"},
+    {chave:"TOTSVC-7517",resumo:"Atualização histórico LP Contábil",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-30",atualizado:"2026-03-30"},
+    {chave:"TOTSVC-7516",resumo:"Configurar Roteador para diretoria",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-30",atualizado:"2026-03-30"},
+    {chave:"TOTSVC-7515",resumo:"Erro evento S-1210 - mês 08/2025",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-30",atualizado:"2026-03-30"},
+    {chave:"TOTSVC-7514",resumo:"INCLUIR TIPO DE ALTERAÇÃO SALARIAL - ENQUADRAMENTO",relator:"Luiz Henrique",setor:"DP",prioridade:"Gravíssima",resolucao:"Corrigido",criado:"2026-03-27",atualizado:"2026-03-27"},
+    {chave:"TOTSVC-7513",resumo:"Desbloqueio de CC",relator:"Luiz Emanuel",setor:"Controller",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-27",atualizado:"2026-03-27"},
+    {chave:"TOTSVC-7512",resumo:"CENTRO DE CUSTO 141201023 NÃO ESTA SUBINDO PARA O BIS",relator:"Henrique Estevam",setor:"CTB",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-03-27",atualizado:"2026-03-27"},
+    {chave:"TOTSVC-7511",resumo:"liberação de rotina - Hellen Marculino",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-26",atualizado:"2026-03-26"},
+    {chave:"TOTSVC-7510",resumo:"Excluir registro de PA",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-26",atualizado:"2026-03-26"},
+    {chave:"TOTSVC-7509",resumo:"Arquivo 2017",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-25",atualizado:"2026-03-25"},
+    {chave:"TOTSVC-7508",resumo:"PA 02 com problema de oscilação da net, acredito que seja mal contato do cabo",relator:"supervisao.callcenter@serttel.com.br",setor:"Call Center",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-25",atualizado:"2026-03-25"},
+    {chave:"TOTSVC-7507",resumo:"Atualização de cadastro - Usuário",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-24",atualizado:"2026-03-24"},
     {chave:"TOTSVC-7506",resumo:"Troca de tela",relator:"Luiz Emanuel",setor:"Ciclo Faixa",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-24",atualizado:"2026-03-24"},
-    {chave:"TOTSVC-7505",resumo:"Acesso a consulta das tabelas RH3, RH4 e RGK na rotina de Consultas Genericos",relator:"Luiz Henrique",setor:"DP",prioridade:"Alta",resolucao:"Concluida",criado:"2026-03-24",atualizado:"2026-03-26"},
-    {chave:"TOTSVC-7504",resumo:"Nao esta sendo possivel realizar upload de arquivo para o sistema",relator:"romario.santos@serttel.com.br",setor:"Filial",prioridade:"Critica",resolucao:"Corrigido",criado:"2026-03-24",atualizado:"2026-03-24"},
-    {chave:"TOTSVC-7503",resumo:"Ajuste na Especie de documento",relator:"henrique.estavam@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7501",resumo:"Usuarios portal MEU RH",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7500",resumo:"Projeto ATIVO FIXO - 23/03/2026",relator:"Luiz Emanuel",setor:"CTD",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7499",resumo:"Solicitacao de Cadastro de Processo - Filial 46",relator:"dp-aprendiz2@serttel.com.br",setor:"DP",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7498",resumo:"INVENTARIO ESTOQUE filial 41",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7497",resumo:"Atividades ATIVO FIXO - Dia 20/03",relator:"Luiz Emanuel",setor:"CTD",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7496",resumo:"Atividades ATIVO FIXO - Dia 19/03",relator:"Luiz Emanuel",setor:"CTD",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7495",resumo:"Desenvolvimento de Manual de Alteracao Cadastral para - Leandro SESMT",relator:"suporte.tic",setor:"SST",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7494",resumo:"Liberacao de acesso",relator:"Luiz Emanuel",setor:"Ciclo Faixa",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7493",resumo:"SCHEDULE CUSTO MEDIO",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7505",resumo:"Acesso a consulta das tabelas RH3, RH4 e RGK na rotina de Consultas Genéricos",relator:"Luiz Henrique",setor:"DP",prioridade:"Alta",resolucao:"Concluída",criado:"2026-03-24",atualizado:"2026-03-26"},
+    {chave:"TOTSVC-7504",resumo:"Não está sendo possível realizar upload de arquivo para o sistema",relator:"romario.santos@serttel.com.br",setor:"Filial",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-03-24",atualizado:"2026-03-24"},
+    {chave:"TOTSVC-7503",resumo:"Ajuste na Espécie de documento",relator:"henrique.estavam@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7501",resumo:"Usuarios portal MEU RH",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7500",resumo:"Projeto ATIVO FIXO - 23/03/2026",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7499",resumo:"Solicitação de Cadastro de Processo - Filial 46",relator:"dp-aprendiz2@serttel.com.br",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7498",resumo:"INVENTÁRIO ESTOQUE filial 41",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7497",resumo:"Atividades ATIVO FIXO - Dia 20/03",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7496",resumo:"Atividades ATIVO FIXO - Dia 19/03",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7495",resumo:"Desenvolvimento de Manual de Alteração Cadastral para - Leandro SESMT",relator:"suporte.tic",setor:"SST",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7494",resumo:"Liberação de acesso",relator:"Luiz Emanuel",setor:"Ciclo Faixa",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7493",resumo:"SCHEDULE CUSTO MÉDIO",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
     {chave:"TOTSVC-7492",resumo:"TOTVS apresentando erro no upload de arquivos",relator:"romario.santos@serttel.com.br",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-23",atualizado:"2026-03-24"},
-    {chave:"TOTSVC-7491",resumo:"Criacao do novo usuario no sistema TOTVS",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7490",resumo:"INFORME DE RENDIMENTO - 2025",relator:"Danusia Maria Freitas Brandao Melo",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7489",resumo:"Alteracao de codigo de cadastro",relator:"contasrec1@serttel.com.br",setor:"FIN",prioridade:"Media",resolucao:"Corrigido",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7488",resumo:"Projeto ATIVO FIXO",relator:"Luiz Emanuel",setor:"CTD",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-23",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7487",resumo:"Ajuste Filial 36 - liberacao de acesso ao Meu RH na rotina de Cadastro de Participante",relator:"Luiz Henrique",setor:"DP",prioridade:"Critica",resolucao:"Corrigido",criado:"2026-03-20",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7486",resumo:"Auxilio na configuracao do app MeuRH + Reset de senha usuario Marlon",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Media",resolucao:"Corrigido",criado:"2026-03-20",atualizado:"2026-03-20"},
-    {chave:"TOTSVC-7485",resumo:"Estrutura de campos – Contas a Receber (SE1) para viabilizar importacao sem customizacao",relator:"contasrec1@serttel.com.br",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-19",atualizado:"2026-03-19"},
-    {chave:"TOTSVC-7484",resumo:"Criacao de um novo acesso",relator:"contasrec1@serttel.com.br",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-19",atualizado:"2026-03-19"},
-    {chave:"TOTSVC-7483",resumo:"Ajuste do DAL do clockin - filial 14 e 41",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-19",atualizado:"2026-03-19"},
-    {chave:"TOTSVC-7482",resumo:"Disponibilizacao de Notebook Dell Pro i7 para Lucas P&D",relator:"Luiz Emanuel",setor:"P&D",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-19",atualizado:"2026-03-19"},
-    {chave:"TOTSVC-7481",resumo:"Disponibilizacao de Notebook Dell Pro i7 para Gustavo P&D",relator:"Luiz Emanuel",setor:"P&D",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-19",atualizado:"2026-03-19"},
-    {chave:"TOTSVC-7480",resumo:"Solicitacao de Emerson",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-19",atualizado:"2026-03-19"},
-    {chave:"TOTSVC-7479",resumo:"Solicitacao de Emerson",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-19",atualizado:"2026-03-19"},
+    {chave:"TOTSVC-7491",resumo:"Criação do novo usuário no sistema TOTVS",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7490",resumo:"INFORME DE RENDIMENTO - 2025",relator:"Danusia Maria Freitas Brandao Melo",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7489",resumo:"Alteração de código de cadastro",relator:"contasrec1@serttel.com.br",setor:"FIN",prioridade:"Média",resolucao:"Corrigido",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7488",resumo:"Projeto ATIVO FIXO",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-23",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7487",resumo:"Ajuste Filial 36 - liberação de acesso ao Meu RH na rotina de Cadastro de Participante",relator:"Luiz Henrique",setor:"DP",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-03-20",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7486",resumo:"Auxilio na configuração do app MeuRH + Reset de senha usuário Marlon",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Média",resolucao:"Corrigido",criado:"2026-03-20",atualizado:"2026-03-20"},
+    {chave:"TOTSVC-7485",resumo:"Estrutura de campos – Contas a Receber (SE1) para viabilizar importação sem customização",relator:"contasrec1@serttel.com.br",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-19",atualizado:"2026-03-19"},
+    {chave:"TOTSVC-7484",resumo:"Criação de um novo acesso",relator:"contasrec1@serttel.com.br",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-19",atualizado:"2026-03-19"},
+    {chave:"TOTSVC-7483",resumo:"Ajuste do DAL do clockin - filial 14 e 41",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-19",atualizado:"2026-03-19"},
+    {chave:"TOTSVC-7482",resumo:"Disponibilização de Notebook Dell Pro i7 para Lucas P&D",relator:"Luiz Emanuel",setor:"P&D",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-19",atualizado:"2026-03-19"},
+    {chave:"TOTSVC-7481",resumo:"Disponibilização de Notebook Dell Pro i7 para Gustavo P&D",relator:"Luiz Emanuel",setor:"P&D",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-19",atualizado:"2026-03-19"},
+    {chave:"TOTSVC-7480",resumo:"Solicitação de Emerson",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-19",atualizado:"2026-03-19"},
+    {chave:"TOTSVC-7479",resumo:"Solicitação de Emerson",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-19",atualizado:"2026-03-19"},
     {chave:"TOTSVC-7478",resumo:"Arquivo bloqueado",relator:"vera.nubia@serttel.com.br",setor:"CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-19",atualizado:"2026-03-19"},
-    {chave:"TOTSVC-7477",resumo:"Criacao de FTP",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-18",atualizado:"2026-03-19"},
-    {chave:"TOTSVC-7476",resumo:"Envio para o TAF rescissao complementar",relator:"nivia.nascimento@serttel.com.br",setor:"DP",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-18",atualizado:"2026-03-18"},
+    {chave:"TOTSVC-7477",resumo:"Criação de FTP",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-18",atualizado:"2026-03-19"},
+    {chave:"TOTSVC-7476",resumo:"Envio para o TAF rescisão complementar",relator:"nivia.nascimento@serttel.com.br",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-18",atualizado:"2026-03-18"},
     {chave:"TOTSVC-7475",resumo:"teste",relator:"suporte.tic",setor:"TIC",prioridade:"Alta",resolucao:"cancelado",criado:"2026-03-18",atualizado:"2026-03-19"},
     {chave:"TOTSVC-7474",resumo:"Liberar acesso a filial 11 para Paulo Lombardio",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-18",atualizado:"2026-03-18"},
-    {chave:"TOTSVC-7473",resumo:"Lucas (Estagiario P&D) necessita de Acesso ADM ao seu notebook",relator:"Luiz Emanuel",setor:"P&D",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-18",atualizado:"2026-03-18"},
+    {chave:"TOTSVC-7473",resumo:"Lucas (Estagiário P&D) necessita de Acesso ADM ao seu notebook",relator:"Luiz Emanuel",setor:"P&D",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-18",atualizado:"2026-03-18"},
     {chave:"TOTSVC-7472",resumo:"Gustavo Mariano necessita de Acesso ADM ao seu notebook",relator:"Luiz Emanuel",setor:"P&D",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-18",atualizado:"2026-03-18"},
-    {chave:"TOTSVC-7471",resumo:"Analisando OP - 001947 - 41",relator:"marcio.silva@serttel.com.br",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-18",atualizado:"2026-03-18"},
-    {chave:"TOTSVC-7470",resumo:"Definicao de titulo 029",relator:"Viviana Lyra",setor:"DP",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-18",atualizado:"2026-03-18"},
-    {chave:"TOTSVC-7469",resumo:"VERBA 531 ESTA INDO PARA A CONTABILIDADE, POREM ELA NAO DEVE SER CONTABILIZADA",relator:"Henrique Estevam",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-18",atualizado:"2026-03-18"},
-    {chave:"TOTSVC-7468",resumo:"ACESSO AO MEU RH - Gilberto Figueiredo da Silva - SERTTEL MARICA",relator:"ALLEXYA FERNANDES COSTA",setor:"Flial",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-17",atualizado:"2026-03-17"},
-    {chave:"TOTSVC-7467",resumo:"INFORME DE RENDIMENTO - 2025 - fornecedor PF e PJ",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-16",atualizado:"2026-03-16"},
-    {chave:"TOTSVC-7466",resumo:"Geracao DADOS PARA DIRF - PF e PJ - Serttel (FORNECEDORES)",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-16",atualizado:"2026-03-16"},
-    {chave:"TOTSVC-7465",resumo:"Atualizar endereco das filiais Vitoria e Vila Velha",relator:"Luiz Henrique",setor:"Filial",prioridade:"Critica",resolucao:"Corrigido",criado:"2026-03-16",atualizado:"2026-03-18"},
-    {chave:"TOTSVC-7464",resumo:"Bloqueio de CC",relator:"Luiz Emanuel",setor:"Controller",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-16",atualizado:"2026-03-16"},
-    {chave:"TOTSVC-7460",resumo:"Muda a data do movimento de SAIDA para 09/03",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-13",atualizado:"2026-03-13"},
+    {chave:"TOTSVC-7471",resumo:"Analisando OP - 001947 - 41",relator:"marcio.silva@serttel.com.br",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-18",atualizado:"2026-03-18"},
+    {chave:"TOTSVC-7470",resumo:"Definição de título 029",relator:"Viviana Lyra",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-18",atualizado:"2026-03-18"},
+    {chave:"TOTSVC-7469",resumo:"VERBA 531 ESTÁ INDO PARA A CONTABILIDADE, PORÉM ELA NÃO DEVE SER CONTABILIZADA",relator:"Henrique Estevam",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-18",atualizado:"2026-03-18"},
+    {chave:"TOTSVC-7468",resumo:"ACESSO AO MEU RH - Gilberto Figueiredo da Silva - SERTTEL MARICÁ",relator:"ALLEXYA FERNANDES COSTA",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-17",atualizado:"2026-03-17"},
+    {chave:"TOTSVC-7467",resumo:"INFORME DE RENDIMENTO - 2025 - fornecedor PF e PJ",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-16",atualizado:"2026-03-16"},
+    {chave:"TOTSVC-7466",resumo:"Geração DADOS PARA DIRF - PF e PJ - Serttel (FORNECEDORES)",relator:"Luiz Emanuel",setor:"FIS",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-16",atualizado:"2026-03-16"},
+    {chave:"TOTSVC-7465",resumo:"Atualizar endereço das filiais Vitória e Vila Velha",relator:"Luiz Henrique",setor:"DP",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-03-16",atualizado:"2026-03-18"},
+    {chave:"TOTSVC-7464",resumo:"Bloqueio de CC",relator:"Luiz Emanuel",setor:"Controller",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-16",atualizado:"2026-03-16"},
+    {chave:"TOTSVC-7460",resumo:"Muda a data do movimento de SAÍDA para 09/03",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-13",atualizado:"2026-03-13"},
     {chave:"TOTSVC-7459",resumo:"ERRO TSS OU CERTIFICADO SERTTEL FILIAL 45",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-13",atualizado:"2026-03-13"},
-    {chave:"TOTSVC-7458",resumo:"Excluir registro de PA",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-13",atualizado:"2026-03-13"},
-    {chave:"TOTSVC-7457",resumo:"LIBERACAO ACESSO PORTAL RH",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-12",atualizado:"2026-03-12"},
-    {chave:"TOTSVC-7456",resumo:"Exclusao de registro de PA",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-12",atualizado:"2026-03-12"},
-    {chave:"TOTSVC-7455",resumo:"Reativar registro da PA",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-12",atualizado:"2026-03-12"},
-    {chave:"TOTSVC-7454",resumo:"Cadastrar codigo do municipio",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-12",atualizado:"2026-03-12"},
+    {chave:"TOTSVC-7458",resumo:"Excluir registro de PA",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-13",atualizado:"2026-03-13"},
+    {chave:"TOTSVC-7457",resumo:"LIBERAÇÃO ACESSO PORTAL RH",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-12",atualizado:"2026-03-12"},
+    {chave:"TOTSVC-7456",resumo:"Exclusão de registro de PA",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-12",atualizado:"2026-03-12"},
+    {chave:"TOTSVC-7455",resumo:"Reativar registro da PA",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-12",atualizado:"2026-03-12"},
+    {chave:"TOTSVC-7454",resumo:"Cadastrar código do município",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-12",atualizado:"2026-03-12"},
     {chave:"TOTSVC-7453",resumo:"Verificar a internet",relator:"vera.nubia@serttel.com.br",setor:"CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-12",atualizado:"2026-03-12"},
-    {chave:"TOTSVC-7452",resumo:"LANCAMENTOS DO MODULO FINANCEIRO NAO ESTAO INDO PARA A CONTABILIDADE",relator:"Henrique Estevam",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-12",atualizado:"2026-03-16"},
+    {chave:"TOTSVC-7452",resumo:"LANÇAMENTOS DO MÓDULO FINANCEIRO NÃO ESTÃO INDO PARA A CONTABILIDADE",relator:"Henrique Estevam",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-12",atualizado:"2026-03-16"},
     {chave:"TOTSVC-7451",resumo:"ERRO TSS OU CERTIFICADO MOBILICIDADE",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-11",atualizado:"2026-03-11"},
-    {chave:"TOTSVC-7450",resumo:"Erro CODLOTACAO",relator:"dp-pe@serttel.com.br",setor:"DP",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-11",atualizado:"2026-03-11"},
-    {chave:"TOTSVC-7448",resumo:"DIRF PJ 2025",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-10",atualizado:"2026-03-10"},
-    {chave:"TOTSVC-7447",resumo:"Projeto ATIVO FIXO",relator:"Luiz Emanuel",setor:"CTD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-10",atualizado:"2026-03-23"},
-    {chave:"TOTSVC-7446",resumo:"Bloqueios de acessos",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-10",atualizado:"2026-03-10"},
-    {chave:"TOTSVC-7445",resumo:"recebimento de email de aprovacao de pedido de compra",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-10",atualizado:"2026-03-10"},
-    {chave:"TOTSVC-7444",resumo:"Acesso a VPN",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-10",atualizado:"2026-03-10"},
-    {chave:"TOTSVC-7443",resumo:"LIBERACAO ACESSO PORTAL RH",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-10",atualizado:"2026-03-10"},
-    {chave:"TOTSVC-7442",resumo:"Liberacao do link",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-10",atualizado:"2026-03-10"},
-    {chave:"TOTSVC-7441",resumo:"ACESSO PORTAL RH",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-10",atualizado:"2026-03-10"},
-    {chave:"TOTSVC-7440",resumo:"Filtro utilizado no CLOCKIN para tabela SRA",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-10",atualizado:"2026-03-10"},
-    {chave:"TOTSVC-7439",resumo:"ACESSO AO PORTAL RH",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-09",atualizado:"2026-03-09"},
-    {chave:"TOTSVC-7438",resumo:"Migracao release 12.1.033 para 12.1.2410",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-09",atualizado:"2026-03-09"},
-    {chave:"TOTSVC-7437",resumo:"Tirar vinculo de PA 004886/41",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-09",atualizado:"2026-03-09"},
-    {chave:"TOTSVC-7436",resumo:"Cadastro de Certificado",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-09",atualizado:"2026-03-09"},
-    {chave:"TOTSVC-7435",resumo:"Ajuste de saldo - Financeiro",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-09",atualizado:"2026-03-09"},
-    {chave:"TOTSVC-7434",resumo:"Erro saldo bancario",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-09",atualizado:"2026-03-09"},
-    {chave:"TOTSVC-7433",resumo:"Verba 187 levando para a FOLHA",relator:"viviane.matias@serttel.com.br",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-05",atualizado:"2026-03-05"},
-    {chave:"TOTSVC-7432",resumo:"Verba 187 errada na folha 022026",relator:"dp-pe@serttel.com.br",setor:"DP",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-05",atualizado:"2026-03-05"},
-    {chave:"TOTSVC-7431",resumo:"Criar parametro filial 45",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-05",atualizado:"2026-03-05"},
-    {chave:"TOTSVC-7430",resumo:"Erro Emprestimo do colaborador - Chamado: 26777651",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-05",atualizado:"2026-03-05"},
-    {chave:"TOTSVC-7429",resumo:"Excluir um registro",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-04",atualizado:"2026-03-04"},
-    {chave:"TOTSVC-7428",resumo:"Atualizacao pacote acumulado do RH",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-04",atualizado:"2026-03-04"},
-    {chave:"TOTSVC-7427",resumo:"Atualizacao pacote BACKOFFICE",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-04",atualizado:"2026-03-04"},
-    {chave:"TOTSVC-7426",resumo:"Excluir relacionamento de PA",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-04",atualizado:"2026-03-04"},
-    {chave:"TOTSVC-7425",resumo:"IMPORTACAO FOLHA 01/2026 (AUTONOMO FILIAL 09) - SERTTEL",relator:"Luiz Felipe Jeronimo dos Santos",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-04",atualizado:"2026-03-04"},
-    {chave:"TOTSVC-7424",resumo:"VEX - Guilherme",relator:"Luiz Emanuel",setor:"RH",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-03",atualizado:"2026-03-03"},
+    {chave:"TOTSVC-7450",resumo:"Erro CODLOTAÇÃO",relator:"dp-pe@serttel.com.br",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-11",atualizado:"2026-03-11"},
+    {chave:"TOTSVC-7448",resumo:"DIRF PJ 2025",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-10",atualizado:"2026-03-10"},
+    {chave:"TOTSVC-7447",resumo:"Projeto ATIVO FIXO",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-10",atualizado:"2026-03-23"},
+    {chave:"TOTSVC-7446",resumo:"Bloqueios de acessos",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-10",atualizado:"2026-03-10"},
+    {chave:"TOTSVC-7445",resumo:"recebimento de email de aprovação de pedido de compra",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-10",atualizado:"2026-03-10"},
+    {chave:"TOTSVC-7444",resumo:"Acesso a VPN",relator:"Luiz Emanuel",setor:"Controller",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-10",atualizado:"2026-03-10"},
+    {chave:"TOTSVC-7443",resumo:"LIBERAÇÃO ACESSO PORTAL RH",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-10",atualizado:"2026-03-10"},
+    {chave:"TOTSVC-7442",resumo:"Liberação do link",relator:"Luiz Emanuel",setor:"SEMAF",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-10",atualizado:"2026-03-10"},
+    {chave:"TOTSVC-7441",resumo:"ACESSO PORTAL RH",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-10",atualizado:"2026-03-10"},
+    {chave:"TOTSVC-7440",resumo:"Filtro utilizado no CLOCKIN para tabela SRA",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-10",atualizado:"2026-03-10"},
+    {chave:"TOTSVC-7439",resumo:"ACESSO AO PORTAL RH",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-09",atualizado:"2026-03-09"},
+    {chave:"TOTSVC-7438",resumo:"Migração release 12.1.033 para 12.1.2410",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-09",atualizado:"2026-03-09"},
+    {chave:"TOTSVC-7437",resumo:"Tirar vínculo de PA 004886/41",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-09",atualizado:"2026-03-09"},
+    {chave:"TOTSVC-7436",resumo:"Cadastro de Certificado",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-09",atualizado:"2026-03-09"},
+    {chave:"TOTSVC-7435",resumo:"Ajuste de saldo - Financeiro",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-09",atualizado:"2026-03-09"},
+    {chave:"TOTSVC-7434",resumo:"Erro saldo bancário",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-09",atualizado:"2026-03-09"},
+    {chave:"TOTSVC-7433",resumo:"Verba 187 levando para a FOLHA",relator:"viviane.matias@serttel.com.br",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-05",atualizado:"2026-03-05"},
+    {chave:"TOTSVC-7432",resumo:"Verba 187 errada na folha 022026",relator:"dp-pe@serttel.com.br",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-05",atualizado:"2026-03-05"},
+    {chave:"TOTSVC-7431",resumo:"Criar parâmetro filial 45",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-05",atualizado:"2026-03-05"},
+    {chave:"TOTSVC-7430",resumo:"Erro Empréstimo do colaborador - Chamado: 26777651",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-05",atualizado:"2026-03-05"},
+    {chave:"TOTSVC-7429",resumo:"Excluir um registro",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-04",atualizado:"2026-03-04"},
+    {chave:"TOTSVC-7428",resumo:"Atualização pacote acumulado do RH",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-04",atualizado:"2026-03-04"},
+    {chave:"TOTSVC-7427",resumo:"Atualização pacote BACKOFFICE",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-04",atualizado:"2026-03-04"},
+    {chave:"TOTSVC-7426",resumo:"Excluir relacionamento de PA",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-04",atualizado:"2026-03-04"},
+    {chave:"TOTSVC-7425",resumo:"IMPORTAÇÃO FOLHA 01/2026 (AUTÔNOMO FILIAL 09) - SERTTEL",relator:"Luiz Felipe Jeronimo dos Santos",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-04",atualizado:"2026-03-04"},
+    {chave:"TOTSVC-7424",resumo:"VEX - Guilherme",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-03",atualizado:"2026-03-03"},
     {chave:"TOTSVC-7423",resumo:"Desktop Caragua",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-03",atualizado:"2026-03-27"},
-    {chave:"TOTSVC-7421",resumo:"Atualizacao appserver - TAF e TSS - Servidor TSS",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-03",atualizado:"2026-03-03"},
-    {chave:"TOTSVC-7420",resumo:"Erro lancamento verba LANCAMENTOS POR FUNCIONARIO",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-03",atualizado:"2026-03-03"},
-    {chave:"TOTSVC-7419",resumo:"Erro calculo VT - Mobilicidade",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-03",atualizado:"2026-03-03"},
-    {chave:"TOTSVC-7418",resumo:"PLANO DE CONTAS REFERENCIAL - CONSORCIO JOINVILLE (16)",relator:"Luiz Felipe Jeronimo dos Santos",setor:"CTB",prioridade:"Critica",resolucao:"Corrigido",criado:"2026-03-03",atualizado:"2026-03-03"},
-    {chave:"TOTSVC-7417",resumo:"EVENTO 262 FOLHA FALTANDO FILIAL 03 COMPETENCIA 01.2026",relator:"Henrique Estevam",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-03",atualizado:"2026-03-03"},
-    {chave:"TOTSVC-7416",resumo:"Criacao de campos de Imagem no SIGACFG",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-02",atualizado:"2026-03-02"},
-    {chave:"TOTSVC-7415",resumo:"Query com campo virtual",relator:"Luiz Emanuel",setor:"",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-02",atualizado:"2026-03-02"},
-    {chave:"TOTSVC-7414",resumo:"Manutencao de desktop",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluidos",criado:"2026-03-02",atualizado:"2026-03-02"},
-    {chave:"TOTSVC-7404", resumo:"CODIGOS DOS LIVROS 102 e 302 - CONSORCIO JOINVILLE(16)", relator:"Luiz Felipe Jeronimo dos Santos", setor:"CTB", prioridade:"Alta", resolucao:"Corrigido", criado:"2026-02-25", atualizado:"2026-03-02"},
-    {chave:"TOTSVC-7395", resumo:"ERRO CREDITO DO TRABALHADOR", relator:"Luiz Henrique", setor:"DP", prioridade:"Critica", resolucao:"Itens concluidos", criado:"2026-02-13", atualizado:"2026-03-24"},
-    {chave:"TOTSVC-7394", resumo:"CRIAR CODIGO DE ATIVIDADE PARA SERVICOS", relator:"fiscal@serttel.com.br", setor:"FIS", prioridade:"Alta", resolucao:"Corrigido", criado:"2026-02-13", atualizado:"2026-03-02"},
-    {chave:"TOTSVC-7393", resumo:"CRIAR CODIGO DE ATIVIDADE PARA SERVICOS", relator:"fiscal@serttel.com.br", setor:"FIS", prioridade:"Alta", resolucao:"Corrigido", criado:"2026-02-13", atualizado:"2026-03-02"}
-];
+    {chave:"TOTSVC-7421",resumo:"Atualização appserver - TAF e TSS - Servidor TSS",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-03",atualizado:"2026-03-03"},
+    {chave:"TOTSVC-7420",resumo:"Erro lançamento verba LANÇAMENTOS POR FUNCIONÁRIO",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-03",atualizado:"2026-03-03"},
+    {chave:"TOTSVC-7419",resumo:"Erro cálculo VT - Mobilicidade",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-03",atualizado:"2026-03-03"},
+    {chave:"TOTSVC-7418",resumo:"PLANO DE CONTAS REFERENCIAL - CONSÓRCIO JOINVILLE (16)",relator:"Luiz Felipe Jeronimo dos Santos",setor:"CTB",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-03-03",atualizado:"2026-03-03"},
+    {chave:"TOTSVC-7417",resumo:"EVENTO 262 FOLHA FALTANDO FILIAL 03 COMPETÊNCIA 01.2026",relator:"Henrique Estevam",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-03-03",atualizado:"2026-03-03"},
+    {chave:"TOTSVC-7416",resumo:"Criação de campos de Imagem no SIGACFG",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-02",atualizado:"2026-03-02"},
+    {chave:"TOTSVC-7415",resumo:"Query com campo virtual",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-02",atualizado:"2026-03-02"},
+    {chave:"TOTSVC-7414",resumo:"Manutenção de desktop",relator:"Luiz Emanuel",setor:"DER",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-02",atualizado:"2026-03-02"},
+    {chave:"TOTSVC-7404",resumo:"CÓDIGOS DOS LIVROS 102 e 302 - CONSÓRCIO JOINVILLE(16)",relator:"Luiz Felipe Jeronimo dos Santos",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-25",atualizado:"2026-03-02"},
+    {chave:"TOTSVC-7395",resumo:"ERRO CRÉDITO DO TRABALHADOR",relator:"Luiz Henrique",setor:"DP",prioridade:"Crítica",resolucao:"Itens concluídos",criado:"2026-02-13",atualizado:"2026-03-24"},
+    {chave:"TOTSVC-7394",resumo:"CRIAR CÓDIGO DE ATIVIDADE PARA SERVIÇOS",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-13",atualizado:"2026-03-02"},
+    {chave:"TOTSVC-7393",resumo:"CRIAR CÓDIGO DE ATIVIDADE PARA SERVIÇOS",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-13",atualizado:"2026-03-02"}
+    ];
 
-    console.log("Total de chamados carregados:", allIssues.length);
+    // Dados extraídos de "Abril e Maio.xlsx" (inclui abril e maio/2026)
+    const APRIL_MAY_DATA = [
+        {chave:"TOTSVC-7666",resumo:"Limpar saldo poder terceiro",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
+        {chave:"TOTSVC-7665",resumo:"Licenças AUTOCAD",setor:"DER",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
+        {chave:"TOTSVC-7664",resumo:"Cálculo custo médio Filiais: 01 e 14",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-28",atualizado:"2026-05-28"},
+        {chave:"TOTSVC-7663",resumo:"Login BIS CUSTOS",setor:"CTB",relator:"sheylla.albuquerque@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-27",atualizado:"2026-05-27"},
+        {chave:"TOTSVC-7662",resumo:"Criação de Usuário Protheus",setor:"ADM",relator:"poliana.dias@serttel.com.br",prioridade:"Média",resolucao:"Corrigido",criado:"2026-05-27",atualizado:"2026-05-27"},
+        {chave:"TOTSVC-7661",resumo:"Alteração de código de cadastro",setor:"FIN",relator:"contasrec1@serttel.com.br",prioridade:"Média",resolucao:"Corrigido",criado:"2026-05-27",atualizado:"2026-05-27"},
+        {chave:"TOTSVC-7660",resumo:"Ajuste Clockin",setor:"Filial",relator:"ADRIANA D'ELBOUX",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-26",atualizado:"2026-05-26"},
+        {chave:"TOTSVC-7659",resumo:"cpf 16171203408 KARINE FERNANDES G DA SILVA criar login de rede",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-26",atualizado:"2026-05-26"},
+        {chave:"TOTSVC-7658",resumo:"Erro verbas DSR e Falta - Empresa 12 - Funcionário 000070 - Sidney Gomes",setor:"DP",relator:"alecsandra.santos@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-26",atualizado:"2026-05-26"},
+        {chave:"TOTSVC-7657",resumo:"Disponibilizar rotina - GPEM947  - Resíduos do Crédito do Trabalhador",setor:"DP",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-26",atualizado:"2026-05-26"},
+        {chave:"TOTSVC-7656",resumo:"Cadastro das empresas no BackOffice",setor:"DP",relator:"Luiz Henrique",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-26",atualizado:"2026-05-26"},
+        {chave:"TOTSVC-7655",resumo:"[TOTVS] Pesquisa de Satisfação: Solicitação (28301068) - Marcações de avulsas de outros funcionarios",setor:"TIC",relator:"Lucas Vital",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-25",atualizado:"2026-05-25"},
+        {chave:"TOTSVC-7654",resumo:"Criação de usuário - Lucas Ayllan Correia",setor:"FIN",relator:"Deivysson José de Amorim Barros",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-25",atualizado:"2026-05-25"},
+        {chave:"TOTSVC-7653",resumo:"Reset de senha meuRH - Serttel Maricá",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-05-25",atualizado:"2026-05-25"},
+        {chave:"TOTSVC-7652",resumo:"Atualização para Controle de Resíduos do Credito do Trabalhador",setor:"DP",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-25",atualizado:"2026-05-27"},
+        {chave:"TOTSVC-7651",resumo:"Máquina sem acesso a rede - CallCenter",setor:"Call Center",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Recusado",criado:"2026-05-22",atualizado:"2026-05-22"},
+        {chave:"TOTSVC-7650",resumo:"Mudança de cadastro - Backoffice",setor:"Filial",relator:"aleandro.barbosa@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-21",atualizado:"2026-05-21"},
+        {chave:"TOTSVC-7649",resumo:"Abertura chamado - cadastro",setor:"DP",relator:"dp-aprendiz@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-21",atualizado:"2026-05-21"},
+        {chave:"TOTSVC-7648",resumo:"Notebook Suprimentos",setor:"SUP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-21",atualizado:"2026-05-21"},
+        {chave:"TOTSVC-7647",resumo:"Entrega de equipamento - Thyago",setor:"DIR",relator:"Luiz Emanuel",prioridade:"Trivial",resolucao:"Corrigido",criado:"2026-05-21",atualizado:"2026-05-21"},
+        {chave:"TOTSVC-7646",resumo:"Entrega de equipamento - CPD",setor:"CPD",relator:"Luiz Emanuel",prioridade:"Trivial",resolucao:"Corrigido",criado:"2026-05-21",atualizado:"2026-05-21"},
+        {chave:"TOTSVC-7645",resumo:"Erro ao realizar a marcação no Clock-in",setor:"Filial",relator:"TATIANE MACIEL BARROS ALMEIDA DE SOUZA",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-20",atualizado:"2026-05-20"},
+        {chave:"TOTSVC-7644",resumo:"Erro nas marcações do Clock-in",setor:"TIC",relator:"Lucas Vital",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-20",atualizado:"2026-05-20"},
+        {chave:"TOTSVC-7643",resumo:"Problema para acessar o pedido de compra",setor:"Filial",relator:"igor.borges@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-20",atualizado:"2026-05-20"},
+        {chave:"TOTSVC-7642",resumo:"Problema para acessar pedido de compra",setor:"Filial",relator:"admsaojose@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-20",atualizado:"2026-05-20"},
+        {chave:"TOTSVC-7641",resumo:"roberto.croccia@serttel.com.br",setor:"FIN",relator:"roberto.croccia",prioridade:"Média",resolucao:"Corrigido",criado:"2026-05-20",atualizado:"2026-05-20"},
+        {chave:"TOTSVC-7640",resumo:"Problema de Rede",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-19",atualizado:"2026-05-19"},
+        {chave:"TOTSVC-7639",resumo:"ESPELHO DE PONTO SP 14 - MAIO/2026",setor:"DP",relator:"nivia.nascimento@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-19",atualizado:"2026-05-19"},
+        {chave:"TOTSVC-7638",resumo:"Desbloquear Login do colaborador Tomaz",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-19",atualizado:"2026-05-20"},
+        {chave:"TOTSVC-7637",resumo:"Desbloquear Login do colaborador Nycolas",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-19",atualizado:"2026-05-20"},
+        {chave:"TOTSVC-7636",resumo:"Rotina reprocessamento não está funcionando como deveria.",setor:"CTB",relator:"Henrique Estevam",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-05-18",atualizado:"2026-05-27"},
+        {chave:"TOTSVC-7635",resumo:"rELATÓRIO dependente",setor:"DP",relator:"Joyce Alves Carneiro da Cunha",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-18",atualizado:"2026-05-18"},
+        {chave:"TOTSVC-7634",resumo:"instalação do Itau",setor:"DP",relator:"nivia.nascimento@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-18",atualizado:"2026-05-18"},
+        {chave:"TOTSVC-7633",resumo:"Realização do bloqueio do usuário",setor:"SUP",relator:"allan.almeida",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-18",atualizado:"2026-05-18"},
+        {chave:"TOTSVC-7632",resumo:"Reset de senha Clock-in",setor:"Filial",relator:"TATIANE MACIEL BARROS ALMEIDA DE SOUZA",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-18",atualizado:"2026-05-18"},
+        {chave:"TOTSVC-7631",resumo:"adaptador de tomada",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-18",atualizado:"2026-05-18"},
+        {chave:"TOTSVC-7630",resumo:"compra de cabo hdmi de 3 metros",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-18",atualizado:"2026-05-18"},
+        {chave:"TOTSVC-7629",resumo:"PC do backoffice está muito lento",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-18",atualizado:"2026-05-18"},
+        {chave:"TOTSVC-7628",resumo:"Erro relatório estrutura: Relação simplificada das Estruturas",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-15",atualizado:"2026-05-15"},
+        {chave:"TOTSVC-7626",resumo:"Bloqueio de produto - 010100186",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-11",atualizado:"2026-05-11"},
+        {chave:"TOTSVC-7625",resumo:"Criação código 081 - geração título Mobilicidade",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-11",atualizado:"2026-05-11"},
+        {chave:"TOTSVC-7624",resumo:"monitor sem oferecer imagem",setor:"SST",relator:"leandro.silva@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-11",atualizado:"2026-05-11"},
+        {chave:"TOTSVC-7623",resumo:"Problema no monitor",setor:"SST",relator:"Lucas Vital",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-11",atualizado:"2026-05-11"},
+        {chave:"TOTSVC-7622",resumo:"Instalação certificado",setor:"SST",relator:"jose.erick@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-11",atualizado:"2026-05-11"},
+        {chave:"TOTSVC-7621",resumo:"Formatação de notebook",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-08",atualizado:"2026-05-08"},
+        {chave:"TOTSVC-7620",resumo:"Bloqueio do usuário",setor:"DP",relator:"Lucas Vital",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-08",atualizado:"2026-05-08"},
+        {chave:"TOTSVC-7619",resumo:"criar login de rede Flávioi Vinicius CPF 11558491406 fv.vinixius@gmail.com",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-08",atualizado:"2026-05-11"},
+        {chave:"TOTSVC-7618",resumo:"Exclusão de registro",setor:"FIN",relator:"Maíra Jennifer",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-07",atualizado:"2026-05-07"},
+        {chave:"TOTSVC-7617",resumo:"Reinstalar Office e Antivirus",setor:"LIC",relator:"francisco.cardoso@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-06",atualizado:"2026-05-07"},
+        {chave:"TOTSVC-7615",resumo:"Mudança de Ubiquit de local",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-05",atualizado:"2026-05-05"},
+        {chave:"TOTSVC-7613",resumo:"Problema com assinador digital",setor:"JUR",relator:"glauce@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-05",atualizado:"2026-05-05"},
+        {chave:"TOTSVC-7612",resumo:"Inclusão título 080 - 46-ISS RPA-fol.ABERT.atg.701",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-05",atualizado:"2026-05-05"},
+        {chave:"TOTSVC-7611",resumo:"LIBERAÇÃO DE ACESSO AO PORTAL RH - GIVALDO MOREIRA DOS SANTOS",setor:"Filial",relator:"viviane.matias@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-05",atualizado:"2026-05-05"},
+        {chave:"TOTSVC-7610",resumo:"Exclusão de um registro de saída",setor:"FIN",relator:"Maíra Jennifer",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-04",atualizado:"2026-05-07"},
+        {chave:"TOTSVC-7609",resumo:"LIBERAÇÃO DE ACESSO AO PORTAL RH - NEILTON COELHO DA SILVA",setor:"Filial",relator:"viviane.matias@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-04",atualizado:"2026-05-04"},
+        {chave:"TOTSVC-7608",resumo:"Liberar acesso pasta SST-SP",setor:"SST",relator:"leandro.silva@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-04",atualizado:"2026-05-04"},
+        {chave:"TOTSVC-7607",resumo:"Exclusão de registro de PA",setor:"FIN",relator:"ana.melo",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-30",atualizado:"2026-04-30"},
+        {chave:"TOTSVC-7605",resumo:"Notebook não ligando - Amanda Jurídico",setor:"JUR",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-04-29",atualizado:"2026-04-29"},
+        {chave:"TOTSVC-7604",resumo:"Exclusão de movimentação",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-28",atualizado:"2026-04-28"},
+        {chave:"TOTSVC-7603",resumo:"LIBERAÇÃO DA FUNÇÃO 'ABERTURA PERÍODOS'",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-27",atualizado:"2026-04-28"},
+        {chave:"TOTSVC-7602",resumo:"LANÇAMENTO NÃO ESTA SUBINDO PARA O BIS",setor:"CTB",relator:"Henrique Estevam",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-27",atualizado:"2026-05-13"},
+        {chave:"TOTSVC-7601",resumo:"Drive Documentos SESMT São Paulo",setor:"SST",relator:"sesmt@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-27",atualizado:"2026-04-27"},
+        {chave:"TOTSVC-7600",resumo:"Exclusão de REGISTRO PA",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-24",atualizado:"2026-04-24"},
+        {chave:"TOTSVC-7599",resumo:"Erro para exclusão de Pré-nota",setor:"ADM",relator:"adm.dnit@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-24",atualizado:"2026-04-24"},
+        {chave:"TOTSVC-7598",resumo:"Informe de rendimento - Arnaldo",setor:"DIR",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-24",atualizado:"2026-04-24"},
+        {chave:"TOTSVC-7597",resumo:"Atualização PORTAL MEU RH Empresas 03/12/ e 14",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-23",atualizado:"2026-04-23"},
+        {chave:"TOTSVC-7595",resumo:"Cadastro de Centro de custo no DAL - NATAL",setor:"DP",relator:"Luiz Henrique",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-22",atualizado:"2026-04-22"},
+        {chave:"TOTSVC-7594",resumo:"gerar login de rede Edson José cpf 71105818454",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-22",atualizado:"2026-04-22"},
+        {chave:"TOTSVC-7593",resumo:"Computador sem ligar - Nezias",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-22",atualizado:"2026-04-22"},
+        {chave:"TOTSVC-7592",resumo:"Erro para exclusão do VT",setor:"DP",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-20",atualizado:"2026-04-20"},
+        {chave:"TOTSVC-7591",resumo:"Problema para utilização do notebook",setor:"SST",relator:"jose.erick@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-20",atualizado:"2026-04-20"},
+        {chave:"TOTSVC-7590",resumo:"Exclusão de registros",setor:"CTB",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-20",atualizado:"2026-04-20"},
+        {chave:"TOTSVC-7589",resumo:"Instalação Serviços SMARTVIEW",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-20",atualizado:"2026-04-20"},
+        {chave:"TOTSVC-7587",resumo:"Rejeição 610 : Total da NF difere do somatório dos Valores compõe o valor Total)",setor:"CTB",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-17",atualizado:"2026-04-29"},
+        {chave:"TOTSVC-7586",resumo:"Reestruturação de rede da assistência técnica",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-17",atualizado:"2026-04-17"},
+        {chave:"TOTSVC-7585",resumo:"Criar numeros de Series",setor:"FIN",relator:"Deivysson José de Amorim Barros",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-17",atualizado:"2026-04-17"},
+        {chave:"TOTSVC-7584",resumo:"Instalar Windows 10 em máquinas do DER",setor:"ADM",relator:"adson.cleyton@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-17",atualizado:"2026-05-12"},
+        {chave:"TOTSVC-7582",resumo:"Adicionar impressora no computador de novo funcionário SST",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-16",atualizado:"2026-04-16"},
+        {chave:"TOTSVC-7581",resumo:"Problema para imprimir termo de Rescisão",setor:"SST",relator:"nivia.nascimento@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-16",atualizado:"2026-04-16"},
+        {chave:"TOTSVC-7580",resumo:"Notebook CentralPK",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-04-16",atualizado:"2026-04-16"},
+        {chave:"TOTSVC-7579",resumo:"Entrega dos teclados HP DER",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-16",atualizado:"2026-04-16"},
+        {chave:"TOTSVC-7578",resumo:"Criar os grupos de acesso no DAL do Clock In",setor:"DP",relator:"Luiz Henrique",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-15",atualizado:"2026-04-16"},
+        {chave:"TOTSVC-7577",resumo:"Atualização de DAL - Caruaru",setor:"DP",relator:"Luiz Henrique",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-15",atualizado:"2026-04-15"},
+        {chave:"TOTSVC-7576",resumo:"CTB - Declaração IR Serttel e IR Sócios - 2025/2026",setor:"CTB",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-15",atualizado:"2026-04-15"},
+        {chave:"TOTSVC-7575",resumo:"Inclusão de usuário para aprovação - Mob",setor:"DP",relator:"aprendiz.beneficios@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-14",atualizado:"2026-04-14"},
+        {chave:"TOTSVC-7574",resumo:"Problema para acessar o sistema",setor:"Filial",relator:"Gislene Peruzzi Garcia Dos Santos",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-14",atualizado:"2026-04-14"},
+        {chave:"TOTSVC-7573",resumo:"Notebook de Davi (juridico) não apresenta funcionamento no Microfone",setor:"JUR",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-14",atualizado:"2026-04-14"},
+        {chave:"TOTSVC-7572",resumo:"Certificado - SINALES",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-14",atualizado:"2026-04-14"},
+        {chave:"TOTSVC-7571",resumo:"Problema para acessar o sistema",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-14",atualizado:"2026-04-14"},
+        {chave:"TOTSVC-7570",resumo:"Protheus não abre no computador de Poliana",setor:"ADM",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-14",atualizado:"2026-04-14"},
+        {chave:"TOTSVC-7569",resumo:"Manutenção de notebook - P° 14998",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-13",atualizado:"2026-04-13"},
+        {chave:"TOTSVC-7568",resumo:"VERBA 578 ESTÁ SENDO CONTABILIZADA NA MOBILICIDADE COMO DESCONTO POREM ELA É UM PROVENTO",setor:"CTB",relator:"Henrique Estevam",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-13",atualizado:"2026-04-14"},
+        {chave:"TOTSVC-7567",resumo:"Instalação dos certificados",setor:"CTB",relator:"roberto.croccia",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-13",atualizado:"2026-04-13"},
+        {chave:"TOTSVC-7566",resumo:"Instalação de Certificado - SINALES",setor:"CTB",relator:"roberto.croccia",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-13",atualizado:"2026-04-13"},
+        {chave:"TOTSVC-7565",resumo:"Instalação de Certificado",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-13",atualizado:"2026-04-13"},
+        {chave:"TOTSVC-7564",resumo:"Instalação do app ITAU",setor:"FIN",relator:"contasrec@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-13",atualizado:"2026-04-13"},
+        {chave:"TOTSVC-7563",resumo:"Ajuste verbas - CONSORCIO RJ - 12 - Mat 000070",setor:"Filial",relator:"dpcorp",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-13",atualizado:"2026-04-13"},
+        {chave:"TOTSVC-7562",resumo:"Tirar vinculo de PA 289967",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-13",atualizado:"2026-04-13"},
+        {chave:"TOTSVC-7560",resumo:"CTB - Acessos Hellen Marculino (Contábil)",setor:"CTB",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-10",atualizado:"2026-04-10"},
+        {chave:"TOTSVC-7559",resumo:"Solicitação de movimentação- Diego Marcos Teixeira de Figueira- Serttel RJ",setor:"Filial",relator:"Luiz Henrique",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-10",atualizado:"2026-04-10"},
+        {chave:"TOTSVC-7558",resumo:"maria.bastos",setor:"FIN",relator:"ana.melo",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-10",atualizado:"2026-04-10"},
+        {chave:"TOTSVC-7557",resumo:"Abertura OP intermediária quantidade diferente da necessidade",setor:"Filial",relator:"Kathia Oliveira da Silva",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-10",atualizado:"2026-04-10"},
+        {chave:"TOTSVC-7556",resumo:"DIVERGENCIA NO LANÇAMENTO - NF 000382",setor:"Filial",relator:"Augusto Abreu Azevedo",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-10",atualizado:"2026-04-10"},
+        {chave:"TOTSVC-7555",resumo:"Computador de Herick SST com falha de rede",setor:"SST",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-09",atualizado:"2026-04-09"},
+        {chave:"TOTSVC-7554",resumo:"Computador de Herick SST Apresentando Lentidão",setor:"SST",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-09",atualizado:"2026-04-09"},
+        {chave:"TOTSVC-7553",resumo:"BKP TABELA CT5 - LANÇAMENTO PADRÃO - LP",setor:"CTB",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-09",atualizado:"2026-04-09"},
+        {chave:"TOTSVC-7552",resumo:"Erro RESERVAS",setor:"Filial",relator:"Augusto Abreu Azevedo",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-09",atualizado:"2026-04-09"},
+        {chave:"TOTSVC-7551",resumo:"Verificar computador que não está ligando",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-09",atualizado:"2026-04-09"},
+        {chave:"TOTSVC-7550",resumo:"Problema data e hora - Guarita",setor:"Guarita",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-09",atualizado:"2026-04-09"},
+        {chave:"TOTSVC-7549",resumo:"Rede wifi leandro",setor:"SST",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-08",atualizado:"2026-04-08"},
+        {chave:"TOTSVC-7548",resumo:"Banco Santander - 033 - Agência 3124 - Conta 13011100 - Saldo errado",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-08",atualizado:"2026-04-08"},
+        {chave:"TOTSVC-7547",resumo:"Registro PA não aparece - Mobilicidade",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-08",atualizado:"2026-04-08"},
+        {chave:"TOTSVC-7545",resumo:"Erro ao abrir CAT",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-08",atualizado:"2026-04-08"},
+        {chave:"TOTSVC-7544",resumo:"Atualização de certificado - Cabedelo",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-08",atualizado:"2026-04-08"},
+        {chave:"TOTSVC-7543",resumo:"Envio para o ESOCIAL cadastro de Centro de Custo 140401008",setor:"DP",relator:"dp-pe@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-08",atualizado:"2026-04-08"},
+        {chave:"TOTSVC-7542",resumo:"ESTOQUE--> CONSULTA --> SMARTVIEW--> RELAÇÃO SIMPLIFICADA DAS ESTRUTURAS",setor:"Filial",relator:"adm.pcpindustriasp@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-08",atualizado:"2026-04-08"},
+        {chave:"TOTSVC-7541",resumo:"Computador da portaria não liga",setor:"Guarita",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-07",atualizado:"2026-04-07"},
+        {chave:"TOTSVC-7540",resumo:"Exclusão de registro de PA",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-07",atualizado:"2026-04-07"},
+        {chave:"TOTSVC-7539",resumo:"Exclusão de Titulo de PA",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-07",atualizado:"2026-04-07"},
+        {chave:"TOTSVC-7538",resumo:"Exclusão de Titulo de PA",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-07",atualizado:"2026-04-07"},
+        {chave:"TOTSVC-7537",resumo:"Alteração parâmetros (MV_TCFDFOL ) liberação contra cheque",setor:"DP",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-07",atualizado:"2026-04-07"},
+        {chave:"TOTSVC-7536",resumo:"Parâmetros MV_TCFDFOL - Data liberação contra cheque",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-07",atualizado:"2026-04-07"},
+        {chave:"TOTSVC-7535",resumo:"Erro ao abrir CAT",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-06",atualizado:"2026-04-06"},
+        {chave:"TOTSVC-7534",resumo:"Disponibilizar relatório SMARTVIEW - PCPR400",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-06",atualizado:"2026-04-06"},
+        {chave:"TOTSVC-7533",resumo:"Aumentar numero de acessos protheus",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-06",atualizado:"2026-04-06"},
+        {chave:"TOTSVC-7532",resumo:"Contas à pagar da Serttel",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-06",atualizado:"2026-04-06"},
+        {chave:"TOTSVC-7531",resumo:"Criação de usuário para a colaboradora Rafaela Ferreira",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-06",atualizado:"2026-04-08"},
+        {chave:"TOTSVC-7530",resumo:"O notebook está com falhas em algumas teclas do teclado",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-06",atualizado:"2026-04-08"},
+        {chave:"TOTSVC-7528",resumo:"aprovações Meu RH",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-02",atualizado:"2026-04-02"},
+        {chave:"TOTSVC-7527",resumo:"SUSPENDER ACESSO AO MÓDULO 07 - SIGAGPE",setor:"DP",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-02",atualizado:"2026-04-02"},
+        {chave:"TOTSVC-7525",resumo:"Rejeição 767 -",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-02",atualizado:"2026-04-02"},
+        {chave:"TOTSVC-7524",resumo:"Atualização do menu de estoque",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-01",atualizado:"2026-04-01"},
+        {chave:"TOTSVC-7523",resumo:"Retirada de Vinculo de PA",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-01",atualizado:"2026-04-01"},
+        {chave:"TOTSVC-7522",resumo:"UPDATE número LOTE (CT2)",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-01",atualizado:"2026-04-01"},
+        {chave:"TOTSVC-7521",resumo:"Alteração de código de cadastro",setor:"FIN",relator:"contasrec1@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-01",atualizado:"2026-04-01"}
+    ];
 
+    // Função para separar abril e maio
+    const aprilData = APRIL_MAY_DATA.filter(i => i.criado.startsWith('2026-04'));
+    const mayData   = APRIL_MAY_DATA.filter(i => i.criado.startsWith('2026-05'));
+
+    // =========================== LÓGICA DO DASHBOARD ===========================
+    let allIssues = [];
     let activeSectors = new Map();
-    
-    function initActiveSectors() {
-        const uniqueSectors = [...new Set(allIssues.map(i => i.setor && i.setor.trim() !== "" ? i.setor : "Não informado"))];
-        uniqueSectors.forEach(sector => activeSectors.set(sector, true));
-    }
-    initActiveSectors();
+    let config = {
+        mes: '',
+        ano: '2026',
+        dataInicio: '',
+        dataFim: '',
+        resolvedTypes: new Set(),
+        criticalPriorities: new Set(['Crítica','Gravíssima'])
+    };
 
-    function getFilteredDataBySector(baseData = allIssues) {
-        return baseData.filter(item => {
-            const sector = item.setor && item.setor.trim() !== "" ? item.setor : "Não informado";
-            return activeSectors.get(sector) === true;
+    const STORAGE_KEY = 'jira_dashboard_months';
+    const JIRA_BASE_URL = 'https://zaeserttel.atlassian.net/browse/';
+    function getSavedMonths() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) { return {}; } }
+    function saveMonth(key, data) { let saved=getSavedMonths(); saved[key]=data; localStorage.setItem(STORAGE_KEY,JSON.stringify(saved)); }
+    function deleteMonth(key) { let saved=getSavedMonths(); delete saved[key]; localStorage.setItem(STORAGE_KEY,JSON.stringify(saved)); }
+    function buildMonthKey(mes,ano) { return `${mes}_${ano}`; }
+
+    function saveCurrentMonthState() {
+        if (!allIssues.length || !config.mes) return;
+        const key = buildMonthKey(config.mes, config.ano);
+        const activeSectorsArray = Array.from(activeSectors.entries()).filter(([,v])=>v).map(([k])=>k);
+        saveMonth(key, {
+            mes: config.mes, ano: config.ano,
+            dataInicio: config.dataInicio, dataFim: config.dataFim,
+            source: 'Dados fixos',
+            savedAt: new Date().toLocaleString('pt-BR'),
+            issues: allIssues,
+            resolvedTypes: [...config.resolvedTypes],
+            criticalPriorities: [...config.criticalPriorities],
+            activeSectors: activeSectorsArray
         });
+    }
+
+    function initActiveSectorsFromIssues() {
+        let unique = [...new Set(allIssues.map(i=>i.setor && i.setor.trim()!=='' ? i.setor : 'Não informado'))];
+        activeSectors = new Map(unique.map(s=>[s,true]));
+    }
+
+    function applySavedSectorSelection(savedActiveSectors) {
+        if (!Array.isArray(savedActiveSectors) || savedActiveSectors.length === 0) {
+            initActiveSectorsFromIssues();
+            return;
+        }
+        const newActive = new Map();
+        for (let s of activeSectors.keys()) newActive.set(s, savedActiveSectors.includes(s));
+        activeSectors = newActive;
+    }
+
+    function loadMonth(mes, ano, issues, inicio, fim) {
+        allIssues = issues;
+        config.mes = mes;
+        config.ano = ano;
+        config.dataInicio = inicio;
+        config.dataFim = fim;
+        config.resolvedTypes = new Set(issues.map(i=>i.resolucao).filter(Boolean));
+        config.criticalPriorities = new Set(issues.map(i=>i.prioridade).filter(p=>/critica|gravíssima/i.test(p)));
+        initActiveSectorsFromIssues();
+        const saved = getSavedMonths();
+        const key = buildMonthKey(mes, ano);
+        if (saved[key]) {
+            applySavedSectorSelection(saved[key].activeSectors);
+        }
+        populateFilters();
+        updateDashboard();
+        updateHeaderFromConfig();
+        document.getElementById('dataSourceText').innerHTML = `Dados de ${mes}/${ano} — ${issues.length} chamados`;
+        document.getElementById('dataSourceExtra').innerHTML = `(dados fixos das planilhas)`;
+    }
+
+    function updateHeaderFromConfig() {
+        document.getElementById('headerDateStart').textContent = config.dataInicio || '—';
+        document.getElementById('headerDateEnd').textContent = config.dataFim || '—';
+        document.getElementById('badgePeriodText').textContent = config.mes ? `Período: ${config.mes}/${config.ano}` : 'Nenhum mês selecionado';
+        document.getElementById('badgeTotal').textContent = allIssues.length;
     }
 
     function getFilteredData() {
-        const relatorVal = document.getElementById("filterRelator").value;
-        const setorVal = document.getElementById("filterSetor").value;
-        const priorVal = document.getElementById("filterPrioridade").value;
-        const resolVal = document.getElementById("filterResolucao").value;
-        const searchTerm = document.getElementById("searchText").value.toLowerCase().trim();
-
-        let filtered = allIssues.filter(item => {
-            if (relatorVal !== "all" && item.relator !== relatorVal) return false;
-            if (priorVal !== "all" && item.prioridade !== priorVal) return false;
-            if (resolVal !== "all" && item.resolucao !== resolVal) return false;
-            if (searchTerm && !item.resumo.toLowerCase().includes(searchTerm) && !item.chave.toLowerCase().includes(searchTerm)) return false;
-            return true;
+        let relVal = document.getElementById('filterRelator').value;
+        let setVal = document.getElementById('filterSetor').value;
+        let priVal = document.getElementById('filterPrioridade').value;
+        let resVal = document.getElementById('filterResolucao').value;
+        let search = document.getElementById('searchText').value.toLowerCase();
+        let filtered = allIssues.filter(i=>{
+            if(relVal!=='all' && i.relator!==relVal) return false;
+            if(priVal!=='all' && i.prioridade!==priVal) return false;
+            if(resVal!=='all' && i.resolucao!==resVal) return false;
+            if(search && !i.resumo.toLowerCase().includes(search) && !i.chave.toLowerCase().includes(search)) return false;
+            let s = i.setor && i.setor.trim()!=='' ? i.setor : 'Não informado';
+            return activeSectors.get(s)===true;
         });
-        
-        filtered = filtered.filter(item => {
-            const sector = item.setor && item.setor.trim() !== "" ? item.setor : "Não informado";
-            return activeSectors.get(sector) === true;
-        });
-        
-        if (setorVal !== "all") {
-            filtered = filtered.filter(item => item.setor === setorVal);
-        }
-        
+        if(setVal!=='all') filtered = filtered.filter(i=>i.setor===setVal);
         return filtered;
     }
 
     let setorChart, relatorChart, resolChart, timelineChart;
 
     function updateDashboard() {
-        const filtered = getFilteredData();
-        const totalFiltrados = filtered.length;
-        const uniqueRelatores = new Set(filtered.map(i => i.relator)).size;
-        const criticosCount = filtered.filter(i => i.prioridade === "Critica" || i.prioridade === "Gravissima").length;
-
-        document.getElementById("statsGrid").innerHTML = `
+        let filtered = getFilteredData();
+        let totalFiltrados = filtered.length;
+        let uniqueRelatores = new Set(filtered.map(i=>i.relator)).size;
+        let criticosCount = filtered.filter(i=>config.criticalPriorities.has(i.prioridade)).length;
+        let resolvidosCount = filtered.filter(i=>config.resolvedTypes.has(i.resolucao)).length;
+        document.getElementById('statsGrid').innerHTML = `
             <div class="stat-card"><i class="fa-solid fa-ticket"></i><div class="stat-number">${totalFiltrados}</div><div class="stat-label">Chamados filtrados</div></div>
-            <div class="stat-card"><i class="fas fa-user-tie"></i><div class="stat-number">${uniqueRelatores}</div><div class="stat-label">Relatores distintos</div></div>
-            <div class="stat-card"><i class="fas fa-fire"></i><div class="stat-number">${criticosCount}</div><div class="stat-label">Críticos + Gravíssimos</div></div>
+            <div class="stat-card"><i class="fas fa-check-circle"></i><div class="stat-number">${resolvidosCount}</div><div class="stat-label">Resolvidos</div></div>
+<!--            <div class="stat-card"><i class="fas fa-user-tie"></i><div class="stat-number">${uniqueRelatores}</div><div class="stat-label">Relatores distintos</div></div>
+            <div class="stat-card"><i class="fas fa-fire"></i><div class="stat-number">${criticosCount}</div><div class="stat-label">Críticos / Gravíssimos</div></div> -->
         `;
 
-        let allWithActiveSectors = getFilteredDataBySector(allIssues);
-        const setorMap = new Map();
-        allWithActiveSectors.forEach(i => {
-            const setor = i.setor && i.setor.trim() !== "" ? i.setor : "Não informado";
-            if (activeSectors.get(setor) === true) {
-                setorMap.set(setor, (setorMap.get(setor) || 0) + 1);
-            }
-        });
-        
-        const setorLabels = Array.from(setorMap.keys());
-        const setorData = Array.from(setorMap.values());
-        
-        const activeColors = ['#0d5533', '#56ab6b', '#3f88b6', '#e68a2e', '#b3413a', '#6a4c9c', '#f4b942', '#89a7b1', '#d9738a', '#9b9b7a', '#4a8c8c', '#c46d5e'];
-        const inactiveColor = '#cccccc';
-        
-        const backgroundColor = setorLabels.map(label => activeSectors.get(label) === true ? activeColors[setorLabels.indexOf(label) % activeColors.length] : inactiveColor);
-        
-        if (setorChart) setorChart.destroy();
-        setorChart = new Chart(document.getElementById("setorChart"), {
+        // Setor chart
+        let setorMap = new Map();
+        allIssues.forEach(i=>{ let s = i.setor && i.setor.trim()!=='' ? i.setor : 'Não informado'; if(activeSectors.get(s)) setorMap.set(s,(setorMap.get(s)||0)+1); });
+        let setorLabels = Array.from(setorMap.keys());
+        let setorData = Array.from(setorMap.values());
+        let activeColors = ['#0d5533','#56ab6b','#3f88b6','#e68a2e','#b3413a','#6a4c9c','#f4b942','#89a7b1','#d9738a','#9b9b7a','#4a8c8c','#c46d5e'];
+        let inactiveColor = '#cccccc';
+        let bgColors = setorLabels.map((label, idx) => activeSectors.get(label) === true ? activeColors[idx % activeColors.length] : inactiveColor);
+        if(setorChart) setorChart.destroy();
+        setorChart = new Chart(document.getElementById('setorChart'), {
             type: 'pie',
-            data: { 
-                labels: setorLabels, 
-                datasets: [{ 
-                    data: setorData, 
-                    backgroundColor: backgroundColor,
+            data: {
+                labels: setorLabels,
+                datasets: [{
+                    data: setorData,
+                    backgroundColor: bgColors,
                     borderWidth: 2,
                     borderColor: '#ffffff',
                     hoverOffset: 10
-                }] 
+                }]
             },
-            options: { 
-                responsive: true, 
+            options: {
+                responsive: true,
                 maintainAspectRatio: true,
-                cutout: '50%',
-                plugins: { 
-                    legend: { 
+                plugins: {
+                    legend: {
                         position: 'right',
                         labels: {
-                            font: { size: 11, weight: '500' },
                             boxWidth: 12,
                             boxHeight: 12,
                             padding: 8,
                             generateLabels: function(chart) {
                                 const data = chart.data;
                                 if (data.labels.length && data.datasets.length) {
-                                    const total = data.datasets[0].data.reduce((a,b) => a + b, 0);
+                                    const total = data.datasets[0].data.reduce((a, b) => a + b, 0);
                                     return data.labels.map((label, i) => {
                                         const value = data.datasets[0].data[i];
                                         const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
@@ -613,28 +741,23 @@ const allIssues = [
                                 const index = legendItem.index;
                                 const chart = legend.chart;
                                 const label = chart.data.labels[index];
-                                
                                 const currentState = activeSectors.get(label);
                                 activeSectors.set(label, !currentState);
-                                
+
                                 const newColors = chart.data.datasets[0].backgroundColor.map((color, idx) => {
                                     const sectorLabel = chart.data.labels[idx];
                                     return activeSectors.get(sectorLabel) === true ? activeColors[idx % activeColors.length] : inactiveColor;
                                 });
                                 chart.data.datasets[0].backgroundColor = newColors;
-                                
-                                const updatedData = [];
-                                for (let i = 0; i < chart.data.labels.length; i++) {
-                                    const sectorLabel = chart.data.labels[i];
-                                    if (activeSectors.get(sectorLabel) === true) {
-                                        updatedData.push(chart.data.datasets[0].data[i]);
-                                    } else {
-                                        updatedData.push(0);
-                                    }
-                                }
+
+                                const updatedData = chart.data.datasets[0].data.map((value, idx) => {
+                                    const sectorLabel = chart.data.labels[idx];
+                                    return activeSectors.get(sectorLabel) === true ? value : 0;
+                                });
                                 chart.data.datasets[0].data = updatedData;
                                 chart.update();
-                                
+
+                                saveCurrentMonthState();
                                 updateDashboard();
                             }
                         },
@@ -643,115 +766,198 @@ const allIssues = [
                                 label: function(context) {
                                     const label = context.label || '';
                                     const value = context.raw || 0;
-                                    const total = context.dataset.data.reduce((a,b) => a + b, 0);
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
                                     const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
                                     if (value === 0) return `${label}: 0 chamados (0%) - Setor desativado`;
                                     return `${label}: ${value} chamados (${percentage}%)`;
                                 }
                             }
                         }
-                    },
-                    layout: {
-                        padding: 10
                     }
                 }
             }
         });
 
-        const relMap = new Map();
-        filtered.forEach(i => relMap.set(i.relator, (relMap.get(i.relator) || 0) + 1));
-        const topRel = Array.from(relMap.entries()).sort((a,b) => b[1] - a[1]).slice(0,5);
-        if (relatorChart) relatorChart.destroy();
-        relatorChart = new Chart(document.getElementById("relatorChart"), {
-            type: 'bar',
-            data: { labels: topRel.map(r => r[0].length > 22 ? r[0].substring(0,20)+"…" : r[0]), datasets: [{ label: 'Chamados abertos', data: topRel.map(r => r[1]), backgroundColor: '#3f88b6', borderRadius: 8 }] },
-            options: { responsive: true, maintainAspectRatio: true }
-        });
+        // Relator chart
+        let relMap = new Map(); filtered.forEach(i=>relMap.set(i.relator,(relMap.get(i.relator)||0)+1));
+        let topRel = Array.from(relMap.entries()).sort((a,b)=>b[1]-a[1]).slice(0,5);
+        if(relatorChart) relatorChart.destroy();
+        relatorChart = new Chart(document.getElementById('relatorChart'),{type:'bar',data:{labels:topRel.map(r=>r[0].length>22?r[0].substring(0,20)+'…':r[0]),datasets:[{label:'Chamados',data:topRel.map(r=>r[1]),backgroundColor:'#3f88b6'}]}});
 
-        const resolMap = new Map();
-        filtered.forEach(i => resolMap.set(i.resolucao, (resolMap.get(i.resolucao) || 0) + 1));
-        if (resolChart) resolChart.destroy();
-        resolChart = new Chart(document.getElementById("resolucaoChart"), {
-            type: 'bar',
-            data: { labels: Array.from(resolMap.keys()), datasets: [{ label: 'Quantidade', data: Array.from(resolMap.values()), backgroundColor: '#56ab6b', borderRadius: 8 }] },
-            options: { responsive: true, maintainAspectRatio: true }
-        });
+        // Resolução chart
+        let resolMap = new Map(); filtered.forEach(i=>resolMap.set(i.resolucao,(resolMap.get(i.resolucao)||0)+1));
+        if(resolChart) resolChart.destroy();
+        resolChart = new Chart(document.getElementById('resolucaoChart'),{type:'bar',data:{labels:Array.from(resolMap.keys()),datasets:[{label:'Quantidade',data:Array.from(resolMap.values()),backgroundColor:'#56ab6b'}]}});
 
-        const timeMap = new Map();
-        filtered.forEach(i => {
-            if (i.atualizado) {
-                timeMap.set(i.atualizado, (timeMap.get(i.atualizado) || 0) + 1);
-            }
-        });
-        const sortedDates = Array.from(timeMap.keys()).sort();
-        const formattedLabels = sortedDates.map(d => formatDate(d));
-        
-        if (timelineChart) timelineChart.destroy();
-        timelineChart = new Chart(document.getElementById("timelineChart"), {
-            type: 'line',
-            data: { labels: formattedLabels, datasets: [{ label: 'Chamados resolvidos (data de fechamento)', data: sortedDates.map(d => timeMap.get(d)), borderColor: '#e68a2e', backgroundColor: 'rgba(230,138,46,0.05)', tension: 0.2, fill: true, pointBackgroundColor: '#c96f1e' }] },
-            options: { responsive: true, maintainAspectRatio: true, plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.raw} chamados` } } } }
-        });
+        // Timeline
+        let timeMap = new Map(); filtered.forEach(i=>{ if(i.atualizado) timeMap.set(i.atualizado,(timeMap.get(i.atualizado)||0)+1); });
+        let sortedDates = Array.from(timeMap.keys()).sort();
+        if(timelineChart) timelineChart.destroy();
+        timelineChart = new Chart(document.getElementById('timelineChart'),{type:'line',data:{labels:sortedDates.map(d=>d.split('-').reverse().join('/')),datasets:[{label:'Chamados (data de fechamento)',data:sortedDates.map(d=>timeMap.get(d)),borderColor:'#e68a2e',backgroundColor:'rgba(230,138,46,0.05)',fill:true}]}});
 
-        const tbody = document.getElementById("tableBody");
-        const rowsToShow = [...filtered].sort((a,b) => new Date(b.atualizado) - new Date(a.atualizado));
-        tbody.innerHTML = rowsToShow.map(item => `
-            <tr>
-                <td><strong>${item.chave}</strong></td>
-                <td>${item.resumo.length > 75 ? item.resumo.substring(0,72)+"..." : item.resumo}</td>
-                <td>${item.relator}</td>
-                <td><span class="badge-sector">${item.setor && item.setor.trim() !== "" ? item.setor : "-"}</span></td>
-                <td><span class="badge-priority ${item.prioridade === 'Critica' || item.prioridade === 'Gravissima' ? 'badge-critical' : (item.prioridade === 'Alta' ? 'badge-high' : '')}">${item.prioridade}</span></td>
-                <td>${item.resolucao}</td>
-                <td>${formatDate(item.criado)}</td>
-                <td>${formatDate(item.atualizado)}</td>
-            </tr>
-        `).join('');
-        if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">Nenhum chamado encontrado com os filtros selecionados.</td></tr>`;
-        }
+        // Table
+        let tbody = document.getElementById('tableBody');
+        let rows = [...filtered].sort((a,b)=>b.atualizado.localeCompare(a.atualizado));
+        tbody.innerHTML = rows.map(i => {
+            const jiraLink = `${JIRA_BASE_URL}${i.chave}`;
+            return `<tr>
+                <td><a href="${jiraLink}" target="_blank" rel="noopener noreferrer" class="chave-link"><i class="fas fa-external-link-alt" style="font-size:0.7rem;"></i> ${i.chave}</a></td>
+                <td>${i.resumo.length>75?i.resumo.substring(0,72)+'...':i.resumo}</td>
+                <td>${i.relator}</td>
+                <td><span class="badge-sector">${i.setor&&i.setor.trim()?i.setor:'-'}</span></td>
+                <td><span class="badge-priority ${config.criticalPriorities.has(i.prioridade)?'badge-critical':(i.prioridade==='Alta'?'badge-high':'')}">${i.prioridade}</span></td>
+                <td>${i.resolucao}</td>
+                <td>${i.criado.split('-').reverse().join('/')}</td>
+                <td>${i.atualizado.split('-').reverse().join('/')}</td>
+            </tr>`;
+        }).join('');
+        if(!rows.length) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Nenhum chamado encontrado.</td></tr>';
     }
 
     function populateFilters() {
-        const relatores = [...new Set(allIssues.map(i => i.relator))].sort();
-        const setores = [...new Set(allIssues.map(i => i.setor).filter(s => s && s.trim() !== ""))].sort();
-        const prioridades = [...new Set(allIssues.map(i => i.prioridade))];
-        const resolucoes = [...new Set(allIssues.map(i => i.resolucao))];
-
-        const relSelect = document.getElementById("filterRelator");
-        relatores.forEach(r => { let opt = document.createElement("option"); opt.value = r; opt.textContent = r; relSelect.appendChild(opt); });
-
-        const setorSelect = document.getElementById("filterSetor");
-        setores.forEach(s => { let opt = document.createElement("option"); opt.value = s; opt.textContent = s; setorSelect.appendChild(opt); });
-
-        const priorSelect = document.getElementById("filterPrioridade");
-        prioridades.forEach(p => { let opt = document.createElement("option"); opt.value = p; opt.textContent = p; priorSelect.appendChild(opt); });
-
-        const resolSelect = document.getElementById("filterResolucao");
-        resolucoes.forEach(res => { let opt = document.createElement("option"); opt.value = res; opt.textContent = res; resolSelect.appendChild(opt); });
+        let relSel = document.getElementById('filterRelator'), setSel = document.getElementById('filterSetor'), priSel = document.getElementById('filterPrioridade'), resSel = document.getElementById('filterResolucao');
+        relSel.innerHTML = '<option value="all">Todos os relatores</option>';
+        setSel.innerHTML = '<option value="all">Todos os setores</option>';
+        priSel.innerHTML = '<option value="all">Todas</option>';
+        resSel.innerHTML = '<option value="all">Todas</option>';
+        if(!allIssues.length) return;
+        [...new Set(allIssues.map(i=>i.relator))].sort().forEach(r=>{let o=document.createElement('option');o.value=r;o.textContent=r;relSel.appendChild(o);});
+        [...new Set(allIssues.map(i=>i.setor).filter(s=>s&&s.trim()))].sort().forEach(s=>{let o=document.createElement('option');o.value=s;o.textContent=s;setSel.appendChild(o);});
+        [...new Set(allIssues.map(i=>i.prioridade))].forEach(p=>{let o=document.createElement('option');o.value=p;o.textContent=p;priSel.appendChild(o);});
+        [...new Set(allIssues.map(i=>i.resolucao))].forEach(r=>{let o=document.createElement('option');o.value=r;o.textContent=r;resSel.appendChild(o);});
     }
 
-    document.getElementById("filterRelator").addEventListener("change", () => updateDashboard());
-    document.getElementById("filterSetor").addEventListener("change", () => updateDashboard());
-    document.getElementById("filterPrioridade").addEventListener("change", () => updateDashboard());
-    document.getElementById("filterResolucao").addEventListener("change", () => updateDashboard());
-    document.getElementById("searchText").addEventListener("input", () => updateDashboard());
-    document.getElementById("resetFilters").addEventListener("click", () => {
-        document.getElementById("filterRelator").value = "all";
-        document.getElementById("filterSetor").value = "all";
-        document.getElementById("filterPrioridade").value = "all";
-        document.getElementById("filterResolucao").value = "all";
-        document.getElementById("searchText").value = "";
-        
-        for (let [key, value] of activeSectors.entries()) {
-            activeSectors.set(key, true);
+    // Salvar meses padrão no localStorage (se não existirem)
+    function initDefaultMonths() {
+        const months = [
+            { nome: 'Março',   ano: '2026', dados: MARCH_DATA, inicio: '01/03/2026', fim: '31/03/2026' },
+            { nome: 'Abril',   ano: '2026', dados: aprilData,  inicio: '01/04/2026', fim: '30/04/2026' },
+            { nome: 'Maio',    ano: '2026', dados: mayData,     inicio: '01/05/2026', fim: '31/05/2026' }
+        ];
+        months.forEach(m => {
+            const key = buildMonthKey(m.nome, m.ano);
+            const saved = getSavedMonths();
+            if (!saved[key] && m.dados.length) {
+                const sectors = [...new Set(m.dados.map(i => i.setor && i.setor.trim() ? i.setor : 'Não informado'))];
+                saveMonth(key, {
+                    mes: m.nome, ano: m.ano,
+                    dataInicio: m.inicio, dataFim: m.fim,
+                    source: 'Dados fixos (planilhas)',
+                    savedAt: new Date().toLocaleString('pt-BR'),
+                    issues: m.dados,
+                    resolvedTypes: [...new Set(m.dados.map(i=>i.resolucao))],
+                    criticalPriorities: [...new Set(m.dados.map(i=>i.prioridade).filter(p=>/critica|gravíssima/i.test(p)))],
+                    activeSectors: sectors
+                });
+            }
+        });
+    }
+
+    function openSavedModal() { renderSavedMonths(); lockScroll(); document.getElementById('savedModal').classList.add('open'); }
+    function closeSavedModal() { unlockScroll(); document.getElementById('savedModal').classList.remove('open'); }
+
+    function clearDashboardCache() {
+        if (!confirm('Deseja limpar o cache de meses salvos no navegador?')) return;
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+    }
+
+    function renderSavedMonths() {
+        const grid = document.getElementById('savedMonthsGrid');
+        const saved = getSavedMonths();
+        const keys = Object.keys(saved);
+        if (!keys.length) {
+            grid.innerHTML = '<div class="empty-saved"><i class="fas fa-inbox"></i>Nenhum mês disponível.<br>Entre em contato com o administrador.</div>';
+            return;
         }
-        
+        const currentKey = buildMonthKey(config.mes, config.ano);
+        grid.innerHTML = keys.map(k => {
+            const e = saved[k];
+            const isActive = k === currentKey;
+            return `<div class="saved-month-card ${isActive ? 'active-month' : ''}" onclick="loadSavedMonth('${k}')">
+                        <button class="btn-del-month" onclick="event.stopPropagation();if(confirm('Remover ${e.mes}/${e.ano}?')) { deleteMonth('${k}'); renderSavedMonths(); if('${k}'==='${currentKey}') location.reload(); }"><i class="fas fa-trash-alt"></i></button>
+                        <span class="month-name"><i class="fas fa-calendar-check"></i> ${e.mes}/${e.ano}</span>
+                        <span class="month-count"><i class="fas fa-ticket-alt"></i> ${e.issues.length} chamados</span>
+                        <span class="month-source">${e.source || ''}</span>
+                        ${isActive ? '<span style="font-size:0.7rem;color:#0d5533;font-weight:700;margin-top:4px;"><i class="fas fa-dot-circle"></i> Ativo agora</span>' : ''}
+                    </div>`;
+        }).join('');
+    }
+
+    function loadSavedMonth(key) {
+        const saved = getSavedMonths();
+        const entry = saved[key];
+        if (!entry) { alert('Dados não encontrados.'); return; }
+        allIssues = entry.issues;
+        config.mes = entry.mes;
+        config.ano = entry.ano;
+        config.dataInicio = entry.dataInicio;
+        config.dataFim = entry.dataFim;
+        config.resolvedTypes = new Set(entry.resolvedTypes || []);
+        config.criticalPriorities = new Set(entry.criticalPriorities || ['Crítica','Gravíssima']);
+        initActiveSectorsFromIssues();
+        applySavedSectorSelection(entry.activeSectors);
+        populateFilters();
+        updateDashboard();
+        updateHeaderFromConfig();
+        document.getElementById('dataSourceText').innerHTML = `Dados de ${config.mes}/${config.ano} — ${allIssues.length} chamados`;
+        document.getElementById('dataSourceExtra').innerHTML = `(carregado em ${entry.savedAt || '—'})`;
+        closeSavedModal();
+    }
+
+    function lockScroll() {
+        const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth;
+        document.documentElement.style.overflow = 'hidden';
+        document.documentElement.style.paddingRight = scrollBarWidth + 'px';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function unlockScroll() {
+        document.documentElement.style.overflow = '';
+        document.documentElement.style.paddingRight = '';
+        document.body.style.overflow = '';
+    }
+
+    // Event listeners
+    document.getElementById('filterRelator').addEventListener('change', () => updateDashboard());
+    document.getElementById('filterSetor').addEventListener('change', () => updateDashboard());
+    document.getElementById('filterPrioridade').addEventListener('change', () => updateDashboard());
+    document.getElementById('filterResolucao').addEventListener('change', () => updateDashboard());
+    document.getElementById('searchText').addEventListener('input', () => updateDashboard());
+    document.getElementById('resetFilters').addEventListener('click', () => {
+        document.getElementById('filterRelator').value = 'all';
+        document.getElementById('filterSetor').value = 'all';
+        document.getElementById('filterPrioridade').value = 'all';
+        document.getElementById('filterResolucao').value = 'all';
+        document.getElementById('searchText').value = '';
+        for(let [k] of activeSectors) activeSectors.set(k, true);
+        saveCurrentMonthState();
         updateDashboard();
     });
 
-    populateFilters();
-    updateDashboard();
+    // Inicialização
+    (function init() {
+        initDefaultMonths();
+        const saved = getSavedMonths();
+        const keys = Object.keys(saved);
+        if (keys.length) {
+            // Carrega o primeiro mês disponível (geralmente Março)
+            loadSavedMonth(keys[0]);
+        } else {
+            // Fallback (não deve acontecer, pois os meses foram criados)
+            allIssues = [];
+            config.mes = '';
+            config.dataInicio = '';
+            config.dataFim = '';
+            config.resolvedTypes = new Set();
+            config.criticalPriorities = new Set(['Crítica','Gravíssima']);
+            initActiveSectorsFromIssues();
+            populateFilters();
+            updateDashboard();
+            updateHeaderFromConfig();
+            document.getElementById('dataSourceText').innerHTML = 'Nenhum dado carregado — clique em "Selecionar Mês" para começar';
+        }
+    })();
 </script>
 </body>
 </html>
