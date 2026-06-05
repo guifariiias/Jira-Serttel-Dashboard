@@ -17,6 +17,35 @@
     }
 
     .dashboard-container { max-width: 1500px; margin: 0 auto; }
+    .dashboard-shell { transition: filter 0.25s ease; }
+    .dashboard-shell.blurred { filter: blur(10px); pointer-events: none; user-select: none; }
+
+    .access-overlay {
+        position: fixed; inset: 0; z-index: 2000;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(6, 23, 15, 0.62);
+        backdrop-filter: blur(6px);
+        padding: 20px;
+    }
+    .access-card {
+        width: min(420px, 100%); background: rgba(255,255,255,0.96); border-radius: 28px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.25); padding: 28px; text-align: center;
+    }
+    .access-card i { font-size: 2rem; color: #0d5533; margin-bottom: 10px; }
+    .access-card h2 { color: #0d5533; font-size: 1.25rem; margin-bottom: 8px; }
+    .access-card p { color: #5f7382; font-size: 0.95rem; margin-bottom: 16px; }
+    .access-input {
+        width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid #cddae3;
+        font-size: 0.95rem; margin-bottom: 10px; outline: none;
+    }
+    .access-input:focus { border-color: #0d5533; box-shadow: 0 0 0 3px rgba(13,85,51,0.12); }
+    .access-btn {
+        width: 100%; border: none; border-radius: 14px; padding: 12px 14px;
+        background: linear-gradient(125deg, #0d5533, #0b7044); color: white; cursor: pointer;
+        font-weight: 700; font-size: 0.95rem;
+    }
+    .access-btn:hover { transform: translateY(-1px); }
+    .access-error { color: #b3413a; font-size: 0.85rem; min-height: 1em; margin-top: 6px; }
 
     .header {
         background: linear-gradient(125deg, #0d5533, #0b7044);
@@ -68,7 +97,6 @@
     }
     .btn-header:hover { background: rgba(255,255,255,0.28); transform: translateY(0px); }
 
-    /* ── MODAL BASE ── */
     .modal-overlay {
         display: none;
         position: fixed; inset: 0;
@@ -109,7 +137,6 @@
     }
     .btn-cancel:hover { background: #e0e8f0; }
 
-    /* ── STATS ── */
     .stats-grid { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 32px; }
     .stat-card {
         background: white; flex: 1; min-width: 170px;
@@ -120,7 +147,6 @@
     .stat-number { font-size: 2.7rem; font-weight: 800; color: #0d5533; line-height: 1.1; }
     .stat-label { color: #0d5533; font-weight: 500; margin-top: 8px; font-size: 0.9rem; }
 
-    /* ── FILTERS ── */
     .filters-panel {
         background: white; border-radius: 32px; padding: 20px 28px;
         margin-bottom: 32px; display: flex; flex-wrap: wrap; gap: 18px;
@@ -143,7 +169,6 @@
     }
     .btn-reset:hover { background: #e0e8f0; }
 
-    /* ── CHARTS ── */
     .charts-row { display: flex; flex-wrap: wrap; gap: 25px; margin-bottom: 32px; }
     .chart-box {
         background: white; border-radius: 28px; padding: 18px 20px 20px 20px;
@@ -167,7 +192,6 @@
     }
     .timeline-subtitle { font-size: 0.75rem; color: #6b8ba0; margin-top: -12px; margin-bottom: 16px; padding-left: 19px; }
 
-    /* ── TABLE ── */
     .table-wrapper {
         background: white; border-radius: 28px; padding: 20px;
         overflow-x: auto; box-shadow: 0 6px 14px rgba(0,0,0,0.03);
@@ -227,6 +251,20 @@
 </style>
 </head>
 <body>
+<div class="access-overlay" id="accessOverlay" aria-live="polite">
+    <div class="access-card">
+        <i class="fas fa-lock"></i>
+        <h2>Área restrita</h2>
+        <p>Digite a senha para acessar o dashboard.</p>
+        <form id="accessForm" autocomplete="off">
+            <input type="password" id="accessPassword" class="access-input" placeholder="Senha" required>
+            <button type="submit" class="access-btn">Entrar</button>
+        </form>
+        <div class="access-error" id="accessError"></div>
+    </div>
+</div>
+
+<div class="dashboard-shell blurred" id="dashboardShell">
 <div class="dashboard-container">
 
     <div class="header">
@@ -308,7 +346,6 @@
     <div class="footer"><i class="fas fa-database"></i> Dados extraídos do Jira - Serttel</div>
 </div>
 
-<!-- MODAL: MESES SALVOS -->
 <div class="modal-overlay" id="savedModal">
     <div class="modal">
         <h2><i class="fas fa-calendar-alt"></i> Meses Salvos</h2>
@@ -323,7 +360,6 @@
 </div>
 
 <script>
-    // =========================== DADOS MANUAIS DAS PLANILHAS ===========================
     // Dados extraídos de Março.xlsx (período: março/2026)
     const MARCH_DATA = [
     {chave:"TOTSVC-7520",resumo:"Desligamento de autônomo",relator:"Viviana Lyra",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-31",atualizado:"2026-03-31"},
@@ -432,7 +468,7 @@
     {chave:"TOTSVC-7393",resumo:"CRIAR CÓDIGO DE ATIVIDADE PARA SERVIÇOS",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-13",atualizado:"2026-03-02"}
     ];
 
-    // Dados extraídos de "Abril e Maio.xlsx" (inclui abril e maio/2026)
+    // Dados extraídos de "Abril e Maio.xlsx" 
     const APRIL_MAY_DATA = [
         {chave:"TOTSVC-7666",resumo:"Limpar saldo poder terceiro",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
         {chave:"TOTSVC-7665",resumo:"Licenças AUTOCAD",setor:"DER",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
@@ -571,11 +607,9 @@
         {chave:"TOTSVC-7521",resumo:"Alteração de código de cadastro",setor:"FIN",relator:"contasrec1@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-01",atualizado:"2026-04-01"}
     ];
 
-    // Função para separar abril e maio
     const aprilData = APRIL_MAY_DATA.filter(i => i.criado.startsWith('2026-04'));
     const mayData   = APRIL_MAY_DATA.filter(i => i.criado.startsWith('2026-05'));
 
-    // =========================== LÓGICA DO DASHBOARD ===========================
     let allIssues = [];
     let activeSectors = new Map();
     let config = {
@@ -686,7 +720,6 @@
             <div class="stat-card"><i class="fas fa-fire"></i><div class="stat-number">${criticosCount}</div><div class="stat-label">Críticos / Gravíssimos</div></div> -->
         `;
 
-        // Setor chart
         let setorMap = new Map();
         allIssues.forEach(i=>{ let s = i.setor && i.setor.trim()!=='' ? i.setor : 'Não informado'; if(activeSectors.get(s)) setorMap.set(s,(setorMap.get(s)||0)+1); });
         let setorLabels = Array.from(setorMap.keys());
@@ -778,24 +811,20 @@
             }
         });
 
-        // Relator chart
         let relMap = new Map(); filtered.forEach(i=>relMap.set(i.relator,(relMap.get(i.relator)||0)+1));
         let topRel = Array.from(relMap.entries()).sort((a,b)=>b[1]-a[1]).slice(0,5);
         if(relatorChart) relatorChart.destroy();
         relatorChart = new Chart(document.getElementById('relatorChart'),{type:'bar',data:{labels:topRel.map(r=>r[0].length>22?r[0].substring(0,20)+'…':r[0]),datasets:[{label:'Chamados',data:topRel.map(r=>r[1]),backgroundColor:'#3f88b6'}]}});
 
-        // Resolução chart
         let resolMap = new Map(); filtered.forEach(i=>resolMap.set(i.resolucao,(resolMap.get(i.resolucao)||0)+1));
         if(resolChart) resolChart.destroy();
         resolChart = new Chart(document.getElementById('resolucaoChart'),{type:'bar',data:{labels:Array.from(resolMap.keys()),datasets:[{label:'Quantidade',data:Array.from(resolMap.values()),backgroundColor:'#56ab6b'}]}});
 
-        // Timeline
         let timeMap = new Map(); filtered.forEach(i=>{ if(i.atualizado) timeMap.set(i.atualizado,(timeMap.get(i.atualizado)||0)+1); });
         let sortedDates = Array.from(timeMap.keys()).sort();
         if(timelineChart) timelineChart.destroy();
         timelineChart = new Chart(document.getElementById('timelineChart'),{type:'line',data:{labels:sortedDates.map(d=>d.split('-').reverse().join('/')),datasets:[{label:'Chamados (data de fechamento)',data:sortedDates.map(d=>timeMap.get(d)),borderColor:'#e68a2e',backgroundColor:'rgba(230,138,46,0.05)',fill:true}]}});
 
-        // Table
         let tbody = document.getElementById('tableBody');
         let rows = [...filtered].sort((a,b)=>b.atualizado.localeCompare(a.atualizado));
         tbody.innerHTML = rows.map(i => {
@@ -827,7 +856,6 @@
         [...new Set(allIssues.map(i=>i.resolucao))].forEach(r=>{let o=document.createElement('option');o.value=r;o.textContent=r;resSel.appendChild(o);});
     }
 
-    // Salvar meses padrão no localStorage (se não existirem)
     function initDefaultMonths() {
         const months = [
             { nome: 'Março',   ano: '2026', dados: MARCH_DATA, inicio: '01/03/2026', fim: '31/03/2026' },
@@ -854,7 +882,46 @@
     }
 
     function openSavedModal() { renderSavedMonths(); lockScroll(); document.getElementById('savedModal').classList.add('open'); }
-    function closeSavedModal() { unlockScroll(); document.getElementById('savedModal').classList.remove('open'); }
+    function closeSavedModal() {
+        const modal = document.getElementById('savedModal');
+        if (!modal || !modal.classList.contains('open')) return;
+        unlockScroll();
+        modal.classList.remove('open');
+    }
+
+    const ACCESS_TS_KEY = 'dashboard_access_timestamp';
+    const ACCESS_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+
+    function unlockDashboard() {
+        const overlay = document.getElementById('accessOverlay');
+        const shell = document.getElementById('dashboardShell');
+        if (!overlay || !shell) return;
+        overlay.style.display = 'none';
+        shell.classList.remove('blurred');
+        localStorage.setItem(ACCESS_TS_KEY, Date.now().toString());
+        unlockScroll();
+    }
+
+    function isDashboardUnlocked() {
+        const stored = Number(localStorage.getItem(ACCESS_TS_KEY) || 0);
+        return stored > 0 && (Date.now() - stored) < ACCESS_WINDOW_MS;
+    }
+
+    function applyAccessState() {
+        const overlay = document.getElementById('accessOverlay');
+        const shell = document.getElementById('dashboardShell');
+        if (!overlay || !shell) return;
+
+        if (isDashboardUnlocked()) {
+            overlay.style.display = 'none';
+            shell.classList.remove('blurred');
+            unlockScroll();
+        } else {
+            overlay.style.display = 'flex';
+            shell.classList.add('blurred');
+            lockScroll();
+        }
+    }
 
     function clearDashboardCache() {
         if (!confirm('Deseja limpar o cache de meses salvos no navegador?')) return;
@@ -918,7 +985,22 @@
         document.body.style.overflow = '';
     }
 
-    // Event listeners
+    document.getElementById('accessForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        const password = document.getElementById('accessPassword').value;
+        const error = document.getElementById('accessError');
+
+        if (password === 'Serttel@2026') {
+            error.textContent = '';
+            unlockDashboard();
+            return;
+        }
+
+        error.textContent = 'Senha incorreta. Tente novamente.';
+        document.getElementById('accessPassword').value = '';
+        document.getElementById('accessPassword').focus();
+    });
+
     document.getElementById('filterRelator').addEventListener('change', () => updateDashboard());
     document.getElementById('filterSetor').addEventListener('change', () => updateDashboard());
     document.getElementById('filterPrioridade').addEventListener('change', () => updateDashboard());
@@ -935,16 +1017,14 @@
         updateDashboard();
     });
 
-    // Inicialização
     (function init() {
+        applyAccessState();
         initDefaultMonths();
         const saved = getSavedMonths();
         const keys = Object.keys(saved);
         if (keys.length) {
-            // Carrega o primeiro mês disponível (geralmente Março)
             loadSavedMonth(keys[0]);
         } else {
-            // Fallback (não deve acontecer, pois os meses foram criados)
             allIssues = [];
             config.mes = '';
             config.dataInicio = '';
