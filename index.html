@@ -890,6 +890,13 @@
 
     const ACCESS_TS_KEY = 'dashboard_access_timestamp';
     const ACCESS_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+    const ACCESS_PASSWORD_HASH = '28145e68e16f96a42273a163695e91ec6e77af650f03587567620196839162e8';
+
+    async function isValidAccessPassword(password) {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(password));
+        const hashHex = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
+        return hashHex === ACCESS_PASSWORD_HASH;
+    }
 
     function unlockDashboard() {
         const overlay = document.getElementById('accessOverlay');
@@ -984,12 +991,13 @@
         document.body.style.overflow = '';
     }
 
-    document.getElementById('accessForm').addEventListener('submit', function (event) {
+    document.getElementById('accessForm').addEventListener('submit', async function (event) {
         event.preventDefault();
         const password = document.getElementById('accessPassword').value;
         const error = document.getElementById('accessError');
 
-        if (password === 'Serttel@2026') {
+        const isValid = await isValidAccessPassword(password);
+        if (isValid) {
             error.textContent = '';
             unlockDashboard();
             return;
