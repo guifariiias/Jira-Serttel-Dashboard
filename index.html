@@ -208,7 +208,6 @@
 
     .footer { text-align: center; margin-top: 30px; font-size: 0.75rem; color: #0d5533c7; }
 
-    /* ── DATA SOURCE BAR ── */
     .data-source-bar {
         background: #e8f5ee; border-radius: 14px; padding: 8px 18px;
         margin-bottom: 20px; font-size: 0.8rem; color: #0d5533; font-weight: 600;
@@ -221,7 +220,6 @@
     .dot-live { width: 8px; height: 8px; border-radius: 50%; background: #0d5533; display: inline-block; animation: pulse 1.8s infinite; }
     @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(1.4)} }
 
-    /* ── SAVED MONTHS MODAL ── */
     .saved-months-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
     .saved-month-card {
         background: #f0f7f3; border: 2px solid #b8d4c8; border-radius: 20px;
@@ -234,6 +232,7 @@
     .saved-month-card .month-count { font-size: 0.78rem; color: #5a8a6a; }
     .saved-month-card .month-source { font-size: 0.72rem; color: #8fa9a0; margin-top: 2px; display: none;}
     .saved-month-card .btn-del-month {
+        display: none;
         position: absolute; top: 10px; right: 12px; background: none; border: none;
         color: #b3413a; cursor: pointer; font-size: 0.85rem; opacity: 0.5; transition: 0.15s;
     }
@@ -274,7 +273,7 @@
         </div>
         <div class="header-actions">
             <button class="btn-header" onclick="openSavedModal()"><i class="fas fa-calendar-alt"></i> Selecionar Mês</button>
-          <button class="btn-header" onclick="clearDashboardCache()"><i class="fas fa-broom"></i> Limpar cache</button> 
+            <button class="btn-header" onclick="clearDashboardCache()"><i class="fas fa-broom"></i> Limpar cache</button>
         </div>
     </div>
 
@@ -467,7 +466,7 @@
     {chave:"TOTSVC-7393",resumo:"CRIAR CÓDIGO DE ATIVIDADE PARA SERVIÇOS",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-13",atualizado:"2026-03-02"}
     ];
 
-    // Dados extraídos de "Abril e Maio.xlsx" 
+    // Dados extraídos de "Abril e Maio.xlsx"
     const APRIL_MAY_DATA = [
         {chave:"TOTSVC-7666",resumo:"Limpar saldo poder terceiro",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
         {chave:"TOTSVC-7665",resumo:"Licenças AUTOCAD",setor:"DER",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
@@ -518,7 +517,7 @@
         {chave:"TOTSVC-7619",resumo:"criar login de rede Flávioi Vinicius CPF 11558491406 fv.vinixius@gmail.com",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-08",atualizado:"2026-05-11"},
         {chave:"TOTSVC-7618",resumo:"Exclusão de registro",setor:"FIN",relator:"Maíra Jennifer",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-07",atualizado:"2026-05-07"},
         {chave:"TOTSVC-7617",resumo:"Reinstalar Office e Antivirus",setor:"LIC",relator:"francisco.cardoso@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-06",atualizado:"2026-05-07"},
-        {chave:"TOTSVC-7615",resumo:"Mudança de Ubiquit de local",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-05",atualizado:"2026-05-05"},
+        {chave:"TOTSVC-7614",resumo:"Mudança de Ubiquit de local",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-05",atualizado:"2026-05-05"},
         {chave:"TOTSVC-7613",resumo:"Problema com assinador digital",setor:"JUR",relator:"glauce@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-05",atualizado:"2026-05-05"},
         {chave:"TOTSVC-7612",resumo:"Inclusão título 080 - 46-ISS RPA-fol.ABERT.atg.701",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-05",atualizado:"2026-05-05"},
         {chave:"TOTSVC-7611",resumo:"LIBERAÇÃO DE ACESSO AO PORTAL RH - GIVALDO MOREIRA DOS SANTOS",setor:"Filial",relator:"viviane.matias@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-05",atualizado:"2026-05-05"},
@@ -603,11 +602,19 @@
         {chave:"TOTSVC-7524",resumo:"Atualização do menu de estoque",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-01",atualizado:"2026-04-01"},
         {chave:"TOTSVC-7523",resumo:"Retirada de Vinculo de PA",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-01",atualizado:"2026-04-01"},
         {chave:"TOTSVC-7522",resumo:"UPDATE número LOTE (CT2)",setor:"CTB",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-01",atualizado:"2026-04-01"},
-        {chave:"TOTSVC-7521",resumo:"Alteração de código de cadastro",setor:"FIN",relator:"contasrec1@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-01",atualizado:"2026-04-01"}
+        {chave:"TOTSVC-7521",resumo:"Alteração de código de cadastro",setor:"FIN",relator:"contasrec1@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-01",atualizado:"2026-04-01"},
+        {chave:"TOTSVC-7615",resumo:"Verificar máquina de Deivid. Pois",setor:"CPD",relator:"Vera Nubia",prioridade:"Alta",resolucao:"Pendente",criado:"2026-05-15",atualizado:"2026-05-15"},
+        {chave:"TOTSVC-7606",resumo:"A internet está oscilando direto",setor:"CPD",relator:"Vera Nubia",prioridade:"Alta",resolucao:"Pendente",criado:"2026-05-16",atualizado:"2026-05-16"},
+        {chave:"TOTSVC-7561",resumo:"Lançamento referente a um recebimento na Mobilicidade não consta na importação: Banco Itaú (Agência 3175)",setor:"CTB",relator:"Henrique Estevam",prioridade:"Alta",resolucao:"Pendente",criado:"2026-05-17",atualizado:"2026-05-17"},
+        {chave:"TOTSVC-7526",resumo:"Erro: GPE - Mensagem cálculo rescisão: Não será possível efetuar a integração. Há verbas com incidência de IR relacionada a Plano de Saúde",setor:"DP",relator:"Sistema",prioridade:"Crítica",resolucao:"Pendente",criado:"2026-05-18",atualizado:"2026-05-18"},
+        {chave:"TOTSVC-7518",resumo:"Exclusão de registro - PA 005931 R$ 17.040",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Pendente",criado:"2026-05-19",atualizado:"2026-05-19"},
+        {chave:"TOTSVC-7462",resumo:"DESKTOPS LAVRAS",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Trivial",resolucao:"Corrigido",criado:"2026-05-20",atualizado:"2026-05-20"},
+        {chave:"TOTSVC-6817",resumo:"Suporte para tablet",setor:"Filial",relator:"admsaojose@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-21",atualizado:"2026-05-21"},
+        {chave:"TOTSVC-6735",resumo:"TOTVS-22385441 - Erro atualização DBACESS e APPSERVER (22385441)",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-22",atualizado:"2026-05-22"}
     ];
 
-    const aprilData = APRIL_MAY_DATA.filter(i => i.criado.startsWith('2026-04'));
-    const mayData   = APRIL_MAY_DATA.filter(i => i.criado.startsWith('2026-05'));
+    const aprilData = APRIL_MAY_DATA.filter(i => i.criado && i.criado.startsWith('2026-04'));
+    const mayData   = APRIL_MAY_DATA.filter(i => i.criado && i.criado.startsWith('2026-05'));
 
     let allIssues = [];
     let activeSectors = new Map();
@@ -715,8 +722,6 @@
         document.getElementById('statsGrid').innerHTML = `
             <div class="stat-card"><i class="fa-solid fa-ticket"></i><div class="stat-number">${totalFiltrados}</div><div class="stat-label">Chamados filtrados</div></div>
             <div class="stat-card"><i class="fas fa-check-circle"></i><div class="stat-number">${resolvidosCount}</div><div class="stat-label">Resolvidos</div></div>
-<!--            <div class="stat-card"><i class="fas fa-user-tie"></i><div class="stat-number">${uniqueRelatores}</div><div class="stat-label">Relatores distintos</div></div>
-            <div class="stat-card"><i class="fas fa-fire"></i><div class="stat-number">${criticosCount}</div><div class="stat-label">Críticos / Gravíssimos</div></div> -->
         `;
 
         let setorMap = new Map();
