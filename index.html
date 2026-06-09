@@ -1376,7 +1376,7 @@
     }
 
     function clearDashboardCache() {
-        if (!confirm('Deseja forçar uma nova leitura dos dados? (Isso irá limpar o cache da página.)')) return;
+        if (!confirm('Deseja procurar uma nova atualização? (Isso irá limpar o cache da página.)')) return;
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(PREFS_KEY);
         location.reload();
