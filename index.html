@@ -478,7 +478,7 @@
         </div>
         <div class="header-actions">
             <button class="btn-header" onclick="openSavedModal()"><i class="fas fa-calendar-alt"></i> Selecionar Mês</button>
-            <button class="btn-header" onclick="clearDashboardCache()"><i class="fa fa-refresh"></i> Força recarregamento</button>
+            <button class="btn-header" onclick="clearDashboardCache()"><i class="fa fa-refresh"></i> Força atualização</button>
         </div>
     </div>
 
@@ -1522,13 +1522,11 @@
         applyAccessState();
         initDefaultMonths();
 
-        // Restore structural UI prefs (panel collapse, page size) before rendering
         restoreUIPrefs();
 
         const saved = getSavedMonths();
         const keys = Object.keys(saved);
 
-        // Try to reload previously selected months first
         const prefs = getPrefs();
         const savedSelectedKeys = (Array.isArray(prefs.selectedMonthKeys) && prefs.selectedMonthKeys.length)
             ? prefs.selectedMonthKeys.filter(k => saved[k])
@@ -1537,7 +1535,6 @@
         if (savedSelectedKeys.length) {
             selectedMonthKeys = new Set(savedSelectedKeys);
             loadSelectedMonths();
-            // Restore filter values after populateFilters() has run
             restoreFilterValues();
             updateDashboard();
         } else if (keys.length) {
