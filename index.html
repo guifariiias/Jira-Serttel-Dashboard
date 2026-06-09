@@ -147,16 +147,109 @@
     .stat-label { color: #0d5533; font-weight: 500; margin-top: 8px; font-size: 0.9rem; }
 
     .filters-panel {
-        background: white; border-radius: 32px; padding: 20px 28px;
-        margin-bottom: 32px; display: flex; flex-wrap: wrap; gap: 18px;
-        align-items: flex-end; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        background: white; border-radius: 32px; padding: 20px 28px 22px;
+        margin-bottom: 32px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        overflow: hidden;
+    }
+    .filters-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+        min-height: 38px;
+    }
+    .filters-panel-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #0d5533;
+        font-size: 0.95rem;
+        font-weight: 800;
+        letter-spacing: 0.2px;
+        line-height: 1;
+    }
+    .filters-panel-title i { font-size: 1rem; }
+    .filters-panel-toggle {
+        width: 38px;
+        height: 38px;
+        border: none;
+        border-radius: 50%;
+        background: #eef7f2;
+        color: #0d5533;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1), background 0.2s ease, box-shadow 0.2s ease;
+        box-shadow: 0 3px 10px rgba(13, 85, 51, 0.08);
+        flex: 0 0 auto;
+    }
+    .filters-panel-toggle:hover {
+        background: #dff2e8;
+        transform: translateY(-1px);
+    }
+    .filters-panel-toggle i {
+        line-height: 1;
+        transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1);
+    }
+    .filters-panel-content {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        align-items: flex-end;
+        max-height: 220px;
+        opacity: 1;
+        transform: translateY(0);
+        overflow: hidden;
+        transition: max-height 0.38s ease, opacity 0.25s ease, transform 0.35s ease;
+    }
+    .filters-panel.collapsed .filters-panel-content {
+        max-height: 0;
+        opacity: 0;
+        transform: translateY(-8px);
+        pointer-events: none;
+    }
+    .filters-panel.collapsed .filters-panel-toggle i {
+        transform: rotate(180deg);
     }
     .filter-group { display: flex; flex-direction: column; gap: 6px; min-width: 170px; }
     .filter-group label { font-weight: 700; font-size: 0.8rem; color: #0d5533; letter-spacing: 0.3px; }
+    .filter-select-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    .filter-select-wrap select {
+        width: 100%;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        padding-right: 42px;
+    }
+    .filter-select-wrap::after {
+        content: '\f078';
+        font-family: 'Font Awesome 6 Free';
+        font-weight: 900;
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #0d5533;
+        font-size: 0.78rem;
+        opacity: 0.58;
+        pointer-events: none;
+        transition: opacity 0.18s ease, right 0.18s ease;
+    }
+    .filter-select-wrap:hover::after,
+    .filter-select-wrap:focus-within::after {
+        opacity: 1;
+        right: 14px;
+    }
     .filter-group select, .filter-group input {
         padding: 10px 16px; border-radius: 60px; border: 1px solid #cbdde9;
         background: #fefefe; font-size: 0.85rem; font-weight: 500;
-        cursor: pointer; transition: 0.2s; outline: none;
+        cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; outline: none;
     }
     .filter-group select:focus, .filter-group input:focus {
         border-color: #0d5533; box-shadow: 0 0 0 3px rgba(13,85,51,0.12);
@@ -168,7 +261,70 @@
     }
     .btn-reset:hover { background: #e0e8f0; }
 
-    .charts-row { display: flex; flex-wrap: wrap; gap: 25px; margin-bottom: 32px; }
+    .charts-section {
+        background: white;
+        border-radius: 28px;
+        padding: 18px 20px 20px;
+        margin-bottom: 32px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .charts-section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    .charts-section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #0d5533;
+        font-size: 0.95rem;
+        font-weight: 800;
+        letter-spacing: 0.2px;
+    }
+    .charts-section-title i { font-size: 1rem; }
+    .charts-section-toggle {
+        width: 38px;
+        height: 38px;
+        border: none;
+        border-radius: 50%;
+        background: #eef7f2;
+        color: #0d5533;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1), background 0.2s ease, box-shadow 0.2s ease;
+        box-shadow: 0 3px 10px rgba(13, 85, 51, 0.08);
+        flex: 0 0 auto;
+    }
+    .charts-section-toggle:hover {
+        background: #dff2e8;
+        transform: translateY(-1px);
+    }
+    .charts-section-toggle i {
+        transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1);
+    }
+    .charts-section-content {
+        display: block;
+        max-height: 2000px;
+        overflow: hidden;
+        transition: max-height 0.38s ease, opacity 0.25s ease, transform 0.35s ease;
+        opacity: 1;
+        transform: translateY(0);
+    }
+    .charts-section.collapsed .charts-section-content {
+        max-height: 0;
+        opacity: 0;
+        transform: translateY(-8px);
+        pointer-events: none;
+    }
+    .charts-section.collapsed .charts-section-toggle i {
+        transform: rotate(180deg);
+    }
+    .charts-row { display: flex; flex-wrap: wrap; gap: 25px; }
     .chart-box {
         background: white; border-radius: 28px; padding: 18px 20px 20px 20px;
         flex: 1; min-width: 260px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
@@ -206,6 +362,30 @@
     .chave-link { color: #0d5533; font-weight: 700; text-decoration: none; border-bottom: 1px dashed #56ab6b; transition: 0.2s; white-space: nowrap; }
     .chave-link:hover { color: #0b7044; border-bottom: 1px solid #0b7044; }
 
+    .pagination-bar {
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 12px;
+        padding: 16px 4px 4px 4px;
+    }
+    .pagination-info { font-size: 0.8rem; color: #5a7080; font-weight: 500; }
+    .pagination-controls { display: flex; align-items: center; gap: 6px; }
+    .page-btn {
+        min-width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid #dde6ef;
+        background: white; color: #0d5533; font-weight: 600; font-size: 0.82rem;
+        cursor: pointer; display: flex; align-items: center; justify-content: center;
+        transition: all 0.15s; padding: 0 10px;
+    }
+    .page-btn:hover:not(:disabled) { background: #e8f5ee; border-color: #0d5533; }
+    .page-btn.active { background: #0d5533; color: white; border-color: #0d5533; }
+    .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .page-btn.ellipsis { border: none; background: none; cursor: default; color: #8fa9a0; }
+    .page-size-select {
+        padding: 6px 10px; border-radius: 10px; border: 1.5px solid #dde6ef;
+        font-size: 0.82rem; font-weight: 600; color: #0d5533; background: white;
+        cursor: pointer; outline: none;
+    }
+    .page-size-select:focus { border-color: #0d5533; }
+
     .footer { text-align: center; margin-top: 30px; font-size: 0.75rem; color: #0d5533c7; }
 
     .data-source-bar {
@@ -225,8 +405,10 @@
         background: #f0f7f3; border: 2px solid #b8d4c8; border-radius: 20px;
         padding: 16px 20px; cursor: pointer; transition: all 0.2s; flex: 1; min-width: 180px;
         display: flex; flex-direction: column; gap: 4px; position: relative;
+        user-select: none;
     }
-    .saved-month-card:hover { border-color: #0d5533; background: #e8f5ee; transform: translateY(0px); }
+    .saved-month-card:hover { border-color: #0d5533; background: #e8f5ee; }
+    .saved-month-card.selected-month { border-color: #0d5533; background: #dff2e8; box-shadow: 0 0 0 3px rgba(13,85,51,0.18); }
     .saved-month-card.active-month { border-color: #0d5533; background: #dff2e8; }
     .saved-month-card .month-name { font-size: 1rem; font-weight: 700; color: #0d5533; }
     .saved-month-card .month-count { font-size: 0.78rem; color: #5a8a6a; }
@@ -237,8 +419,31 @@
         color: #b3413a; cursor: pointer; font-size: 0.85rem; opacity: 0.5; transition: 0.15s;
     }
     .saved-month-card .btn-del-month:hover { opacity: 1; }
+    .month-check-icon {
+        position: absolute; top: 10px; right: 12px;
+        width: 22px; height: 22px; border-radius: 50%;
+        border: 2px solid #b8d4c8; background: white;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.7rem; color: white; transition: all 0.2s;
+    }
+    .month-check-icon i {
+        line-height: 1;
+        display: block;
+        transform: translateY(1px);
+    }
+    .saved-month-card.selected-month .month-check-icon {
+        background: #0d5533; border-color: #0d5533;
+    }
     .empty-saved { text-align: center; padding: 30px; color: #8fa9a0; font-size: 0.9rem; }
     .empty-saved i { font-size: 2rem; display: block; margin-bottom: 8px; opacity: 0.4; }
+    .modal-select-hint { font-size: 0.8rem; color: #5a8a6a; background: #eef7f2; border-radius: 10px; padding: 8px 14px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+    .btn-load-selected {
+        background: linear-gradient(125deg, #0d5533, #0b7044); border: none; padding: 10px 28px;
+        border-radius: 60px; font-weight: 700; color: white; cursor: pointer; transition: 0.2s;
+        display: flex; align-items: center; gap: 8px; font-size: 0.9rem;
+    }
+    .btn-load-selected:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-load-selected:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 
     @media (max-width: 780px) {
         body { padding: 16px; }
@@ -273,7 +478,7 @@
         </div>
         <div class="header-actions">
             <button class="btn-header" onclick="openSavedModal()"><i class="fas fa-calendar-alt"></i> Selecionar Mês</button>
-<!--            <button class="btn-header" onclick="clearDashboardCache()"><i class="fas fa-broom"></i> Limpar cache</button> -->
+            <button class="btn-header" onclick="clearDashboardCache()"><i class="fa fa-refresh"></i> Força recarregamento</button>
         </div>
     </div>
 
@@ -284,45 +489,81 @@
 
     <div class="stats-grid" id="statsGrid"></div>
 
-    <div class="filters-panel">
-        <div class="filter-group">
-            <label><i class="fas fa-user-circle"></i> Relator</label>
-            <select id="filterRelator"><option value="all">Todos os relatores</option></select>
+    <div class="filters-panel" id="filtersPanel">
+        <div class="filters-panel-header">
+            <div class="filters-panel-title"><i class="fas fa-sliders-h"></i> Filtros</div>
+<!--          <button class="filters-panel-toggle" id="filtersPanelToggle" type="button" onclick="toggleFiltersPanel()" aria-expanded="true" aria-label="Recolher filtros"> 
+                <i class="fas fa-chevron-up"></i> -->  
+            </button>
         </div>
-        <div class="filter-group">
-            <label><i class="fas fa-building"></i> Setor</label>
-            <select id="filterSetor"><option value="all">Todos os setores</option></select>
+        <div class="filters-panel-content" id="filtersPanelContent">
+            <div class="filter-group">
+                <label><i class="fas fa-user-circle"></i> Relator</label>
+                <div class="filter-select-wrap">
+                    <select id="filterRelator"><option value="all">Todos os relatores</option></select>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label><i class="fas fa-building"></i> Setor</label>
+                <div class="filter-select-wrap">
+                    <select id="filterSetor"><option value="all">Todos os setores</option></select>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label><i class="fas fa-exclamation-triangle"></i> Prioridade</label>
+                <div class="filter-select-wrap">
+                    <select id="filterPrioridade"><option value="all">Todas</option></select>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label><i class="fas fa-check-double"></i> Tipo de Resolução</label>
+                <div class="filter-select-wrap">
+                    <select id="filterResolucao"><option value="all">Todas</option></select>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label><i class="fas fa-search"></i> Buscar (resumo/chave)</label>
+                <input type="text" id="searchText" placeholder="Ex: Chave, resumo..." autocomplete="off">
+            </div>
+            <button class="btn-reset" id="resetFilters"><i class="fas fa-undo-alt"></i> Limpar filtros</button>
         </div>
-        <div class="filter-group">
-            <label><i class="fas fa-exclamation-triangle"></i> Prioridade</label>
-            <select id="filterPrioridade"><option value="all">Todas</option></select>
-        </div>
-        <div class="filter-group">
-            <label><i class="fas fa-check-double"></i> Tipo de Resolução</label>
-            <select id="filterResolucao"><option value="all">Todas</option></select>
-        </div>
-        <div class="filter-group">
-            <label><i class="fas fa-search"></i> Buscar (resumo/chave)</label>
-            <input type="text" id="searchText" placeholder="Ex: Chave, resumo..." autocomplete="off">
-        </div>
-        <button class="btn-reset" id="resetFilters"><i class="fas fa-undo-alt"></i> Limpar filtros</button>
     </div>
 
-    <div class="charts-row">
-        <div class="chart-box">
-            <h3><i class="fas fa-chart-pie"></i> Distribuição por Setores</h3>
-            <canvas id="setorChart" width="400" height="300" style="max-height: 300px;"></canvas>
+    <div class="charts-section" id="chartsSection1">
+        <div class="charts-section-header">
+            <div class="charts-section-title"><i class="fas fa-chart-pie"></i> Distribuição por Setores</div>
+            <button class="charts-section-toggle" type="button" onclick="toggleChartsSection('chartsSection1')" aria-expanded="true" aria-label="Recolher gráficos de setores">
+                <i class="fas fa-chevron-up"></i>
+            </button>
+        </div>
+        <div class="charts-section-content">
+            <div class="charts-row">
+                <div class="chart-box">
+ <!--                  <h3><i class="fas fa-chart-pie"></i> Distribuição por Setores</h3> -->  
+                    <canvas id="setorChart" width="400" height="300" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
         </div>
     </div>
 
-    <div class="charts-row">
-        <div class="chart-box">
-            <h3><i class="fas fa-user-friends"></i> Top 5 Relatores</h3>
-            <canvas id="relatorChart" width="400" height="300" style="max-height: 300px;"></canvas>
+    <div class="charts-section" id="chartsSection2">
+        <div class="charts-section-header">
+            <div class="charts-section-title"><i class="fas fa-chart-column"></i> Top Relatores e Resolução</div>
+            <button class="charts-section-toggle" type="button" onclick="toggleChartsSection('chartsSection2')" aria-expanded="true" aria-label="Recolher gráficos de relatores e resolução">
+                <i class="fas fa-chevron-up"></i>
+            </button>
         </div>
-        <div class="chart-box">
-            <h3><i class="fas fa-stamp"></i> Chamados por Resolução</h3>
-            <canvas id="resolucaoChart" width="400" height="300" style="max-height: 300px;"></canvas>
+        <div class="charts-section-content">
+            <div class="charts-row">
+                <div class="chart-box">
+                    <h3><i class="fas fa-user-friends"></i> Top 5 Relatores</h3> 
+                    <canvas id="relatorChart" width="400" height="300" style="max-height: 300px;"></canvas>
+                </div>
+                <div class="chart-box">
+                    <h3><i class="fas fa-stamp"></i> Chamados por Resolução</h3> 
+                    <canvas id="resolucaoChart" width="400" height="300" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -340,25 +581,40 @@
             </thead>
             <tbody id="tableBody"></tbody>
         </table>
+        <div class="pagination-bar" id="paginationBar" style="display:none;">
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span class="pagination-info" id="paginationInfo"></span>
+                <select class="page-size-select" id="pageSizeSelect" onchange="changePageSize(this.value)">
+                    <option value="15">15 por página</option>
+                    <option value="25" selected>25 por página</option>
+                    <option value="50">50 por página</option>
+                    <option value="100">100 por página</option>
+                </select>
+            </div>
+            <div class="pagination-controls" id="paginationControls"></div>
+        </div>
     </div>
     <div class="footer"><i class="fas fa-database"></i> Dados extraídos do Jira - Serttel</div>
 </div>
 
-<div class="modal-overlay" id="savedModal">
+<div class="modal-overlay" id="savedModal" onclick="if (event.target === this) closeSavedModal()">
     <div class="modal">
-        <h2><i class="fas fa-calendar-alt"></i> Meses Salvos</h2>
-        <p class="modal-desc">Selecione um mês para visualizar os chamados.</p>
+        <h2><i class="fas fa-calendar-alt"></i> Selecionar Meses</h2>
+        <p class="modal-desc">Selecione um ou mais meses para visualizar os chamados combinados.</p>
+        <div class="modal-select-hint"><i class="fas fa-info-circle"></i> Clique nos cartões para selecionar/deselecionar.</div>
         <div class="saved-months-grid" id="savedMonthsGrid">
             <div class="empty-saved"><i class="fas fa-inbox"></i>Nenhum mês disponível.</div>
         </div>
         <div class="modal-footer">
             <button class="btn-cancel" onclick="closeSavedModal()">Fechar</button>
+            <button class="btn-load-selected" id="btnLoadSelected" onclick="loadSelectedMonths()" disabled>
+                <i class="fas fa-check"></i> <span id="btnLoadSelectedText">Carregar selecionados</span>
+            </button>
         </div>
     </div>
 </div>
 
 <script>
-    // Dados extraídos de Março.xlsx (período: março/2026)
     const MARCH_DATA = [
     {chave:"TOTSVC-7520",resumo:"Desligamento de autônomo",relator:"Viviana Lyra",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-31",atualizado:"2026-03-31"},
     {chave:"TOTSVC-7518",resumo:"Exclusão de registro - PA 005931 R$ 17.040,01 na data de ontem, 26/03",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-31",atualizado:"2026-03-31"},
@@ -466,7 +722,6 @@
     {chave:"TOTSVC-7393",resumo:"CRIAR CÓDIGO DE ATIVIDADE PARA SERVIÇOS",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-13",atualizado:"2026-03-02"}
     ];
 
-    // Dados extraídos de "Abril e Maio.xlsx"
     const APRIL_MAY_DATA = [
         {chave:"TOTSVC-7666",resumo:"Limpar saldo poder terceiro",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
         {chave:"TOTSVC-7665",resumo:"Licenças AUTOCAD",setor:"DER",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
@@ -617,6 +872,7 @@
     const mayData   = APRIL_MAY_DATA.filter(i => i.criado && i.criado.startsWith('2026-05'));
 
     let allIssues = [];
+    let selectedMonthKeys = new Set();
     let activeSectors = new Map();
     let config = {
         mes: '',
@@ -628,11 +884,108 @@
     };
 
     const STORAGE_KEY = 'jira_dashboard_months';
+    const PREFS_KEY   = 'jira_dashboard_prefs';
     const JIRA_BASE_URL = 'https://zaeserttel.atlassian.net/browse/';
     function getSavedMonths() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) { return {}; } }
     function saveMonth(key, data) { let saved=getSavedMonths(); saved[key]=data; localStorage.setItem(STORAGE_KEY,JSON.stringify(saved)); }
     function deleteMonth(key) { let saved=getSavedMonths(); delete saved[key]; localStorage.setItem(STORAGE_KEY,JSON.stringify(saved)); }
     function buildMonthKey(mes,ano) { return `${mes}_${ano}`; }
+
+    /* ── UI Preferences (filters, panel state, page size, selected months) ── */
+    function getPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch(e) { return {}; } }
+    function savePrefs(prefs) { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }
+
+    function saveUIPrefs() {
+        const prefs = getPrefs();
+        prefs.filterRelator    = document.getElementById('filterRelator').value;
+        prefs.filterSetor      = document.getElementById('filterSetor').value;
+        prefs.filterPrioridade = document.getElementById('filterPrioridade').value;
+        prefs.filterResolucao  = document.getElementById('filterResolucao').value;
+        prefs.searchText       = document.getElementById('searchText').value;
+        prefs.pageSize         = pageSize;
+        prefs.filtersPanelCollapsed = document.getElementById('filtersPanel')
+            ? document.getElementById('filtersPanel').classList.contains('collapsed') : false;
+        prefs.collapsedSections = Array.from(
+            document.querySelectorAll('.charts-section.collapsed')
+        ).map(el => el.id).filter(Boolean);
+        prefs.selectedMonthKeys = Array.from(selectedMonthKeys);
+        savePrefs(prefs);
+    }
+
+    function restoreUIPrefs() {
+        const prefs = getPrefs();
+
+        // Page size
+        if (prefs.pageSize) {
+            pageSize = parseInt(prefs.pageSize) || 25;
+            const psSel = document.getElementById('pageSizeSelect');
+            if (psSel) psSel.value = String(pageSize);
+        }
+
+        // Selected months
+        if (Array.isArray(prefs.selectedMonthKeys) && prefs.selectedMonthKeys.length) {
+            selectedMonthKeys = new Set(prefs.selectedMonthKeys);
+        }
+
+        // Filters panel collapse state
+        if (prefs.filtersPanelCollapsed) {
+            const panel  = document.getElementById('filtersPanel');
+            const toggle = document.getElementById('filtersPanelToggle');
+            if (panel && !panel.classList.contains('collapsed')) {
+                panel.classList.add('collapsed');
+                if (toggle) {
+                    toggle.setAttribute('aria-expanded', 'false');
+                    toggle.setAttribute('aria-label', 'Expandir filtros');
+                }
+            }
+        }
+
+        // Collapsed chart sections
+        if (Array.isArray(prefs.collapsedSections)) {
+            prefs.collapsedSections.forEach(id => {
+                const sec = document.getElementById(id);
+                if (sec) {
+                    sec.classList.add('collapsed');
+                    const toggle = sec.querySelector('.charts-section-toggle');
+                    if (toggle) {
+                        toggle.setAttribute('aria-expanded', 'false');
+                        toggle.setAttribute('aria-label', 'Expandir gráficos');
+                    }
+                }
+            });
+        }
+    }
+
+    function restoreFilterValues() {
+        const prefs = getPrefs();
+        if (prefs.filterRelator)    { const el = document.getElementById('filterRelator');    if (el && [...el.options].some(o=>o.value===prefs.filterRelator))    el.value = prefs.filterRelator;    }
+        if (prefs.filterSetor)      { const el = document.getElementById('filterSetor');      if (el && [...el.options].some(o=>o.value===prefs.filterSetor))      el.value = prefs.filterSetor;      }
+        if (prefs.filterPrioridade) { const el = document.getElementById('filterPrioridade'); if (el && [...el.options].some(o=>o.value===prefs.filterPrioridade)) el.value = prefs.filterPrioridade; }
+        if (prefs.filterResolucao)  { const el = document.getElementById('filterResolucao');  if (el && [...el.options].some(o=>o.value===prefs.filterResolucao))  el.value = prefs.filterResolucao;  }
+        if (prefs.searchText !== undefined) { const el = document.getElementById('searchText'); if (el) el.value = prefs.searchText; }
+    }
+
+    function toggleFiltersPanel() {
+        const panel = document.getElementById('filtersPanel');
+        const toggle = document.getElementById('filtersPanelToggle');
+        if (!panel || !toggle) return;
+        const collapsed = panel.classList.toggle('collapsed');
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.setAttribute('aria-label', collapsed ? 'Expandir filtros' : 'Recolher filtros');
+        saveUIPrefs();
+    }
+
+    function toggleChartsSection(sectionId) {
+        const section = document.getElementById(sectionId);
+        if (!section) return;
+        const toggle = section.querySelector('.charts-section-toggle');
+        const collapsed = section.classList.toggle('collapsed');
+        if (toggle) {
+            toggle.setAttribute('aria-expanded', String(!collapsed));
+            toggle.setAttribute('aria-label', collapsed ? 'Expandir gráficos' : 'Recolher gráficos');
+        }
+        saveUIPrefs();
+    }
 
     function saveCurrentMonthState() {
         if (!allIssues.length || !config.mes) return;
@@ -831,7 +1184,49 @@
 
         let tbody = document.getElementById('tableBody');
         let rows = [...filtered].sort((a,b)=>b.atualizado.localeCompare(a.atualizado));
-        tbody.innerHTML = rows.map(i => {
+        currentRows = rows;
+        currentPage = 1;
+        renderTablePage();
+    }
+
+    let currentRows = [];
+    let currentPage = 1;
+    let pageSize = 25;
+
+    function changePageSize(val) {
+        pageSize = parseInt(val);
+        currentPage = 1;
+        renderTablePage();
+        saveUIPrefs();
+    }
+
+    function goToPage(n) {
+        currentPage = n;
+        renderTablePage();
+        document.querySelector('.table-wrapper').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderTablePage() {
+        const tbody = document.getElementById('tableBody');
+        const bar = document.getElementById('paginationBar');
+        const infoEl = document.getElementById('paginationInfo');
+        const ctrlEl = document.getElementById('paginationControls');
+
+        if (!currentRows.length) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Nenhum chamado encontrado.</td></tr>';
+            bar.style.display = 'none';
+            return;
+        }
+
+        const total = currentRows.length;
+        const totalPages = Math.ceil(total / pageSize);
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const start = (currentPage - 1) * pageSize;
+        const end = Math.min(start + pageSize, total);
+        const pageRows = currentRows.slice(start, end);
+
+        tbody.innerHTML = pageRows.map(i => {
             const jiraLink = `${JIRA_BASE_URL}${i.chave}`;
             return `<tr>
                 <td><a href="${jiraLink}" target="_blank" rel="noopener noreferrer" class="chave-link"><i class="fas fa-external-link-alt" style="font-size:0.7rem;"></i> ${i.chave}</a></td>
@@ -844,7 +1239,53 @@
                 <td>${i.atualizado.split('-').reverse().join('/')}</td>
             </tr>`;
         }).join('');
-        if(!rows.length) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Nenhum chamado encontrado.</td></tr>';
+
+        infoEl.textContent = `${start + 1}–${end} de ${total} chamados`;
+        bar.style.display = 'flex';
+
+        const pages = buildPageRange(currentPage, totalPages);
+        ctrlEl.innerHTML = '';
+
+        const prev = document.createElement('button');
+        prev.className = 'page-btn'; prev.innerHTML = '<i class="fas fa-chevron-left"></i>';
+        prev.disabled = currentPage === 1;
+        prev.onclick = () => goToPage(currentPage - 1);
+        ctrlEl.appendChild(prev);
+
+        pages.forEach(p => {
+            const btn = document.createElement('button');
+            if (p === '…') {
+                btn.className = 'page-btn ellipsis'; btn.textContent = '…';
+            } else {
+                btn.className = 'page-btn' + (p === currentPage ? ' active' : '');
+                btn.textContent = p;
+                btn.onclick = () => goToPage(p);
+            }
+            ctrlEl.appendChild(btn);
+        });
+
+        const next = document.createElement('button');
+        next.className = 'page-btn'; next.innerHTML = '<i class="fas fa-chevron-right"></i>';
+        next.disabled = currentPage === totalPages;
+        next.onclick = () => goToPage(currentPage + 1);
+        ctrlEl.appendChild(next);
+    }
+
+    function buildPageRange(current, total) {
+        if (total <= 7) return Array.from({length: total}, (_, i) => i + 1);
+        const pages = [];
+        if (current <= 4) {
+            for (let i = 1; i <= 5; i++) pages.push(i);
+            pages.push('…'); pages.push(total);
+        } else if (current >= total - 3) {
+            pages.push(1); pages.push('…');
+            for (let i = total - 4; i <= total; i++) pages.push(i);
+        } else {
+            pages.push(1); pages.push('…');
+            for (let i = current - 1; i <= current + 1; i++) pages.push(i);
+            pages.push('…'); pages.push(total);
+        }
+        return pages;
     }
 
     function populateFilters() {
@@ -885,7 +1326,7 @@
         });
     }
 
-    function openSavedModal() { renderSavedMonths(); lockScroll(); document.getElementById('savedModal').classList.add('open'); }
+    function openSavedModal() { selectedMonthKeys = new Set(); renderSavedMonths(); lockScroll(); document.getElementById('savedModal').classList.add('open'); }
     function closeSavedModal() {
         const modal = document.getElementById('savedModal');
         if (!modal || !modal.classList.contains('open')) return;
@@ -935,8 +1376,9 @@
     }
 
     function clearDashboardCache() {
-        if (!confirm('Deseja limpar o cache de meses salvos no navegador?')) return;
+        if (!confirm('Deseja forçar uma nova leitura dos dados? (Isso irá limpar o cache da página.)')) return;
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(PREFS_KEY);
         location.reload();
     }
 
@@ -948,39 +1390,85 @@
             grid.innerHTML = '<div class="empty-saved"><i class="fas fa-inbox"></i>Nenhum mês disponível.<br>Entre em contato com o administrador.</div>';
             return;
         }
-        const currentKey = buildMonthKey(config.mes, config.ano);
         grid.innerHTML = keys.map(k => {
             const e = saved[k];
-            const isActive = k === currentKey;
-            return `<div class="saved-month-card ${isActive ? 'active-month' : ''}" onclick="loadSavedMonth('${k}')">
-                        <button class="btn-del-month" onclick="event.stopPropagation();if(confirm('Remover ${e.mes}/${e.ano}?')) { deleteMonth('${k}'); renderSavedMonths(); if('${k}'==='${currentKey}') location.reload(); }"><i class="fas fa-trash-alt"></i></button>
+            const isSelected = selectedMonthKeys.has(k);
+            return `<div class="saved-month-card ${isSelected ? 'selected-month' : ''}" onclick="toggleMonthSelection('${k}')">
+                        <div class="month-check-icon"><i class="fas fa-check"></i></div>
                         <span class="month-name"><i class="fas fa-calendar-check"></i> ${e.mes}/${e.ano}</span>
                         <span class="month-count"><i class="fas fa-ticket-alt"></i> ${e.issues.length} chamados</span>
                         <span class="month-source">${e.source || ''}</span>
-                        ${isActive ? '<span style="font-size:0.7rem;color:#0d5533;font-weight:700;margin-top:4px;"><i class="fas fa-dot-circle"></i> Ativo agora</span>' : ''}
                     </div>`;
         }).join('');
+        updateLoadButton();
+    }
+
+    function toggleMonthSelection(key) {
+        if (selectedMonthKeys.has(key)) {
+            selectedMonthKeys.delete(key);
+        } else {
+            selectedMonthKeys.add(key);
+        }
+        renderSavedMonths();
+    }
+
+    function updateLoadButton() {
+        const btn = document.getElementById('btnLoadSelected');
+        const txt = document.getElementById('btnLoadSelectedText');
+        const n = selectedMonthKeys.size;
+        btn.disabled = n === 0;
+        if (n === 0) txt.textContent = 'Carregar selecionados';
+        else if (n === 1) txt.textContent = 'Carregar 1 mês';
+        else txt.textContent = `Carregar ${n} meses`;
+    }
+
+    function loadSelectedMonths() {
+        const saved = getSavedMonths();
+        const keys = Array.from(selectedMonthKeys);
+        if (!keys.length) return;
+
+        const entries = keys.map(k => saved[k]).filter(Boolean);
+        entries.sort((a, b) => {
+            const mesOrder = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+            const aIdx = mesOrder.indexOf(a.mes) + (parseInt(a.ano) * 12);
+            const bIdx = mesOrder.indexOf(b.mes) + (parseInt(b.ano) * 12);
+            return aIdx - bIdx;
+        });
+
+        const issueMap = new Map();
+        entries.forEach(e => e.issues.forEach(i => issueMap.set(i.chave, i)));
+        const mergedIssues = Array.from(issueMap.values());
+
+        const mesNames = entries.map(e => `${e.mes}/${e.ano}`);
+        const periodoLabel = mesNames.length === 1 ? mesNames[0] : mesNames.slice(0, -1).join(', ') + ' e ' + mesNames[mesNames.length - 1];
+        const inicio = entries[0].dataInicio || '';
+        const fim = entries[entries.length - 1].dataFim || '';
+
+        allIssues = mergedIssues;
+        config.mes = periodoLabel;
+        config.ano = entries[entries.length - 1].ano;
+        config.dataInicio = inicio;
+        config.dataFim = fim;
+        config.resolvedTypes = new Set(mergedIssues.map(i => i.resolucao).filter(Boolean));
+        config.criticalPriorities = new Set(['Crítica','Gravíssima']);
+        initActiveSectorsFromIssues();
+        populateFilters();
+        updateDashboard();
+
+        document.getElementById('headerDateStart').textContent = inicio || '—';
+        document.getElementById('headerDateEnd').textContent = fim || '—';
+        document.getElementById('badgePeriodText').textContent = `Período: ${periodoLabel}`;
+        document.getElementById('badgeTotal').textContent = mergedIssues.length;
+        document.getElementById('dataSourceText').innerHTML = `${periodoLabel} — ${mergedIssues.length} chamados`;
+        document.getElementById('dataSourceExtra').innerHTML = `(${entries.length} mes${entries.length > 1 ? 'es' : ''} selecionado${entries.length > 1 ? 's' : ''})`;
+
+        closeSavedModal();
+        saveUIPrefs();
     }
 
     function loadSavedMonth(key) {
-        const saved = getSavedMonths();
-        const entry = saved[key];
-        if (!entry) { alert('Dados não encontrados.'); return; }
-        allIssues = entry.issues;
-        config.mes = entry.mes;
-        config.ano = entry.ano;
-        config.dataInicio = entry.dataInicio;
-        config.dataFim = entry.dataFim;
-        config.resolvedTypes = new Set(entry.resolvedTypes || []);
-        config.criticalPriorities = new Set(entry.criticalPriorities || ['Crítica','Gravíssima']);
-        initActiveSectorsFromIssues();
-        applySavedSectorSelection(entry.activeSectors);
-        populateFilters();
-        updateDashboard();
-        updateHeaderFromConfig();
-        document.getElementById('dataSourceText').innerHTML = `Dados de ${config.mes}/${config.ano} — ${allIssues.length} chamados`;
-        document.getElementById('dataSourceExtra').innerHTML = `(carregado em ${entry.savedAt || '—'})`;
-        closeSavedModal();
+        selectedMonthKeys = new Set([key]);
+        loadSelectedMonths();
     }
 
     function lockScroll() {
@@ -1013,11 +1501,11 @@
         document.getElementById('accessPassword').focus();
     });
 
-    document.getElementById('filterRelator').addEventListener('change', () => updateDashboard());
-    document.getElementById('filterSetor').addEventListener('change', () => updateDashboard());
-    document.getElementById('filterPrioridade').addEventListener('change', () => updateDashboard());
-    document.getElementById('filterResolucao').addEventListener('change', () => updateDashboard());
-    document.getElementById('searchText').addEventListener('input', () => updateDashboard());
+    document.getElementById('filterRelator').addEventListener('change', () => { updateDashboard(); saveUIPrefs(); });
+    document.getElementById('filterSetor').addEventListener('change', () => { updateDashboard(); saveUIPrefs(); });
+    document.getElementById('filterPrioridade').addEventListener('change', () => { updateDashboard(); saveUIPrefs(); });
+    document.getElementById('filterResolucao').addEventListener('change', () => { updateDashboard(); saveUIPrefs(); });
+    document.getElementById('searchText').addEventListener('input', () => { updateDashboard(); saveUIPrefs(); });
     document.getElementById('resetFilters').addEventListener('click', () => {
         document.getElementById('filterRelator').value = 'all';
         document.getElementById('filterSetor').value = 'all';
@@ -1027,15 +1515,35 @@
         for(let [k] of activeSectors) activeSectors.set(k, true);
         saveCurrentMonthState();
         updateDashboard();
+        saveUIPrefs();
     });
 
     (function init() {
         applyAccessState();
         initDefaultMonths();
+
+        // Restore structural UI prefs (panel collapse, page size) before rendering
+        restoreUIPrefs();
+
         const saved = getSavedMonths();
         const keys = Object.keys(saved);
-        if (keys.length) {
+
+        // Try to reload previously selected months first
+        const prefs = getPrefs();
+        const savedSelectedKeys = (Array.isArray(prefs.selectedMonthKeys) && prefs.selectedMonthKeys.length)
+            ? prefs.selectedMonthKeys.filter(k => saved[k])
+            : [];
+
+        if (savedSelectedKeys.length) {
+            selectedMonthKeys = new Set(savedSelectedKeys);
+            loadSelectedMonths();
+            // Restore filter values after populateFilters() has run
+            restoreFilterValues();
+            updateDashboard();
+        } else if (keys.length) {
             loadSavedMonth(keys[0]);
+            restoreFilterValues();
+            updateDashboard();
         } else {
             allIssues = [];
             config.mes = '';
