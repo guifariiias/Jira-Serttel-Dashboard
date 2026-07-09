@@ -400,10 +400,10 @@
     .dot-live { width: 8px; height: 8px; border-radius: 50%; background: #0d5533; display: inline-block; animation: pulse 1.8s infinite; }
     @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(1.4)} }
 
-    .saved-months-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+    .saved-months-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
     .saved-month-card {
         background: #f0f7f3; border: 2px solid #b8d4c8; border-radius: 20px;
-        padding: 16px 20px; cursor: pointer; transition: all 0.2s; flex: 1; min-width: 180px;
+        padding: 16px 20px; cursor: pointer; transition: all 0.2s;
         display: flex; flex-direction: column; gap: 4px; position: relative;
         user-select: none;
     }
@@ -871,6 +871,119 @@
     const aprilData = APRIL_MAY_DATA.filter(i => i.criado && i.criado.startsWith('2026-04'));
     const mayData   = APRIL_MAY_DATA.filter(i => i.criado && i.criado.startsWith('2026-05'));
 
+    const JUNE_DATA = [
+    {chave:"TOTSVC-7785",resumo:"Exclusão de registro na CT2",relator:"Adriano Gomes",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-30",atualizado:"2026-06-30"},
+    {chave:"TOTSVC-7784",resumo:"LIBERAÇÃO ACESSO PORTAL RH",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-30",atualizado:"2026-06-30"},
+    {chave:"TOTSVC-7782",resumo:"Criar Serie - Empresa 17",relator:"Deivysson Amorim",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-30",atualizado:"2026-06-30"},
+    {chave:"TOTSVC-7781",resumo:"Ajuste de saldo",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-30",atualizado:"2026-06-30"},
+    {chave:"TOTSVC-7780",resumo:"Problema na impressora",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-30",atualizado:"2026-06-30"},
+    {chave:"TOTSVC-7779",resumo:"login de rede Alana Vitória cpf 070457984406 alanacerqueira02@gmail.com ",relator:"supervisao.callcenter@serttel.com.br",setor:"Call Center",prioridade:"Alta",resolucao:"Concluída",criado:"2026-06-30",atualizado:"2026-06-30"},
+    {chave:"TOTSVC-7778",resumo:"Disponibilizar estrutura 010900126 - PLACA WTDG 2.37 na filial 41",relator:"Kathia Oliveira da Silva",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-29",atualizado:"2026-06-29"},
+    {chave:"TOTSVC-7777",resumo:"CTB - Criação armazém 11",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-29",atualizado:"2026-06-29"},
+    {chave:"TOTSVC-7776C",resumo:"TELA DE ERRO NA IMPORTAÇÃO DE ARQUIVO TXT - SERTTEL",relator:"Luiz Felipe Jeronimo dos Santos",setor:"CTB",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-06-28",atualizado:"2026-06-30"},
+    {chave:"TOTSVC-7775",resumo:"Compra de notebook Marica",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-26",atualizado:"2026-06-26"},
+    {chave:"TOTSVC-7773",resumo:"CENTRO DE CUSTO 140101033 NÃO ESTA SUBINDO PARA O BIS",relator:"Henrique Estevam",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-26",atualizado:"2026-06-26"},
+    {chave:"TOTSVC-7772",resumo:"Solicitação de Saldo Extra - Filial 41",relator:"christopher.carvalho@serttel.com.br",setor:"SUP",prioridade:"Média",resolucao:"Corrigido",criado:"2026-06-26",atualizado:"2026-06-26"},
+    {chave:"TOTSVC-7771",resumo:"Dificuldade de acesso ao Protheus",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-25",atualizado:"2026-06-25"},
+    {chave:"TOTSVC-7770",resumo:"Guarita - Software de câmera não exibe todas as imagens",relator:"Luiz Emanuel",setor:"Guarita",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-25",atualizado:"2026-06-25"},
+    {chave:"TOTSVC-7769",resumo:"Guarita - Monitor sem vídeo",relator:"Luiz Emanuel",setor:"Guarita",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-25",atualizado:"2026-06-25"},
+    {chave:"TOTSVC-7768",resumo:"TransferÊncia de TABELA DE HORÁRIO PADRÃO filial 03 para filial 01",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-25",atualizado:"2026-06-25"},
+    {chave:"TOTSVC-7767",resumo:"Problema para transmitir",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-25",atualizado:"2026-06-25"},
+    {chave:"TOTSVC-7766",resumo:"Liberação de rotinas GPE",relator:"sheylla.albuquerque@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-25",atualizado:"2026-06-25"},
+    {chave:"TOTSVC-7765",resumo:"Erro ao transferir funcionários da filial 03 para a filial 01",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-25",atualizado:"2026-06-25"},
+    {chave:"TOTSVC-7764",resumo:"Solicitaão de Saldo Extra - Filial 41",relator:"christopher.carvalho@serttel.com.br",setor:"SUP",prioridade:"Média",resolucao:"Itens concluídos",criado:"2026-06-22",atualizado:"2026-06-22"},
+    {chave:"TOTSVC-7763",resumo:"Problema para encontrar colaborador no Backoffice",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-22",atualizado:"2026-06-22"},
+    {chave:"TOTSVC-7760",resumo:"Não consigo efetuar o cadastro no consórcio ",relator:"fiscal@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-19",atualizado:"2026-06-19"},
+    {chave:"TOTSVC-7759",resumo:"Cadastro de comprador - Empresa 17",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-19",atualizado:"2026-06-30"},
+    {chave:"TOTSVC-7758",resumo:"INSTALAÇÃO DE CERTIFICADO",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-19",atualizado:"2026-06-19"},
+    {chave:"TOTSVC-7757",resumo:"Compartilhamento tabela empresa 17 - Consórcio PRa Frente Joinville",relator:"Deivysson José de Amorim Barros",setor:"FIN",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-19",atualizado:"2026-06-19"},
+    {chave:"TOTSVC-7756",resumo:"Formatação notebook",relator:"Lucas Vital",setor:"TIC",prioridade:"Média",resolucao:"Itens concluídos",criado:"2026-06-19",atualizado:"2026-06-19"},
+    {chave:"TOTSVC-7755",resumo:"Acesso não-supervisionado Anydesk",relator:"vera.nubia@serttel.com.br",setor:"CPD",prioridade:"Média",resolucao:"Itens concluídos",criado:"2026-06-19",atualizado:"2026-06-19"},
+    {chave:"TOTSVC-7753",resumo:"PEDIDO DE COMPRAS 291750 E 292020 FOI IMPORTADO PARA A COMTABILIDADE SEM VISÃO 03 E CENTO DE CUSTO",relator:"Henrique Estevam",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-18",atualizado:"2026-06-19"},
+    {chave:"TOTSVC-7752",resumo:"Registro não contabilizado para a contabilidade",relator:"sheylla.albuquerque@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-18",atualizado:"2026-06-18"},
+    {chave:"TOTSVC-7750",resumo:"net pa02 oscilando - mau contato",relator:"supervisao.callcenter@serttel.com.br",setor:"Call Center",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-18",atualizado:"2026-06-18"},
+    {chave:"TOTSVC-7749",resumo:"Limpar Flag - Dia 12/05",relator:"Luiz Felipe Jeronimo dos Santos",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-18",atualizado:"2026-06-18"},
+    {chave:"TOTSVC-7748",resumo:"Limpar Flag",relator:"sheylla.albuquerque@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-18",atualizado:"2026-06-18"},
+    {chave:"TOTSVC-7747",resumo:"Erro arredondamento valor unitário",relator:"fiscal@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-18",atualizado:"2026-06-18"},
+    {chave:"TOTSVC-7745",resumo:"Série 45 SPED na filial 41",relator:"fiscal@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-18",atualizado:"2026-06-18"},
+    {chave:"TOTSVC-7744",resumo:"Ajuste no valor de aprovação na mobilicidade",relator:"thuane.silva@serttel.com.br",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-17",atualizado:"2026-06-17"},
+    {chave:"TOTSVC-7743",resumo:"Ajuste do valor -  filial 41",relator:"Luiz Emanuel",setor:"SUP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-17",atualizado:"2026-06-17"},
+    {chave:"TOTSVC-7742",resumo:"Melhoria na rede WIFI - Galpão",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-16",atualizado:"2026-06-16"},
+    {chave:"TOTSVC-7741",resumo:"Erro ao acessar o portal Meu HR",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-16",atualizado:"2026-06-16"},
+    {chave:"TOTSVC-7740",resumo:"Reset de senha Portal Meu RH- Consorcio Semáforo Carioca",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-16",atualizado:"2026-06-16"},
+    {chave:"TOTSVC-7738",resumo:"Cadastro empresa 17 - CONSORCIO PRA FRENTE JOINVILLE",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-15",atualizado:"2026-06-15"},
+    {chave:"TOTSVC-7737",resumo:"Exclusão de transferencias bancarias",relator:"contasrec1@serttel.com.br",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-15",atualizado:"2026-06-15"},
+    {chave:"TOTSVC-7736",resumo:"Erro para anexar documento",relator:"alexandre.sasso@serttel.com.br",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-15",atualizado:"2026-06-15"},
+    {chave:"TOTSVC-7735",resumo:"Disponibilizar registros alterado da tabela SPJ",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-15",atualizado:"2026-06-26"},
+    {chave:"TOTSVC-7734",resumo:"Disponibilizar registros turnos da filial 01 para a filial 03",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-15",atualizado:"2026-06-15"},
+    {chave:"TOTSVC-7733",resumo:"Problema para excluir SC",relator:"alexandre.sasso@serttel.com.br",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-15",atualizado:"2026-06-15"},
+    {chave:"TOTSVC-7731",resumo:"Erro ao transmitir NFe (SPED) filial 41",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-15",atualizado:"2026-06-15"},
+    {chave:"TOTSVC-7730",resumo:"Retornar RPO",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-15",atualizado:"2026-06-15"},
+    {chave:"TOTSVC-7729",resumo:"Criação de acesso ao Power BI",relator:"Luiz Henrique",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-15",atualizado:"2026-06-15"},
+    {chave:"TOTSVC-7727",resumo:"Implantação CORREÇÃO FÉRIAS - Técnica 04/2025 leiaute S-1.3",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-12",atualizado:"2026-06-12"},
+    {chave:"TOTSVC-7726",resumo:"Cadastro de email ao centro de custo",relator:"Viviana Lyra",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-12",atualizado:"2026-06-12"},
+    {chave:"TOTSVC-7725",resumo:"INCLUIR E-MAIL DE SHEYLLA NO E-MAIL DA CONTABILIDADE SERTTEL",relator:"Luiz Felipe Jeronimo dos Santos",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-12",atualizado:"2026-06-26"},
+    {chave:"TOTSVC-7724",resumo:"Sala Jurídico - Cabeamento de Rede",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Recusado",criado:"2026-06-12",atualizado:"2026-06-12"},
+    {chave:"TOTSVC-7723",resumo:"Substituir máquina de Girliard",relator:"Luiz Emanuel",setor:"CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-12",atualizado:"2026-06-12"},
+    {chave:"TOTSVC-7722",resumo:"Erro log mobilicidade",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-12",atualizado:"2026-06-15"},
+    {chave:"TOTSVC-7721",resumo:"Formatação do notebook usado por Tancredo",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Média",resolucao:"Corrigido",criado:"2026-06-12",atualizado:"2026-06-12"},
+    {chave:"TOTSVC-7720",resumo:"Cadastro de usuário BIS CUSTOS",relator:"allan.almeida",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-11",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7718",resumo:"Aplicação de patch PACOTE_DE_CORRECAO_25392422_DSERTSS1-31038_12.1.2410",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-11",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7717",resumo:"Aplicação de patch PACOTE_DE_CORRECAO_26059979_DSERTSS1-35717_12.1.2410",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-11",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7716",resumo:"Aplicação de patch 26-06-02_ATUALIZACAO_12.1.2410_RH_EXPEDICAO_CONTINUA",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-11",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7715",resumo:"Aplicação de patch 26-05-08_ATUALIZACAO_12.1.2410_BACKOFFICE_EXPEDICAO_CONTINUA",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-11",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7714",resumo:"Aplicação de patch 26-05-21_ATUALIZACAO_12.1.2410_TSS_PROTHEUS_EXPEDICAO_CONTINUA",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-11",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7713",resumo:"Backup Lilian - CPD",relator:"Luiz Emanuel",setor:"CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-11",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7712",resumo:"Máquina Lilian - CPD",relator:"Luiz Emanuel",setor:"CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-11",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7711",resumo:"erro login fabio.teixiera \"a conta referenciada está bloqueada no momento e não pode ser possóvel o logon\"",relator:"supervisao.callcenter@serttel.com.br",setor:"Call Center",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-11",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7710",resumo:"Liberação de Ips e redirecionamento",relator:"Luiz Emanuel",setor:"SEMAF",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-11",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7709",resumo:"Ajustes campos CPF dependente (RB_CIC) TORNAR OBRIGATÓRIO",relator:"Joyce Alves Carneiro da Cunha",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-11",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7708",resumo:"Solicito a liberação da opção \"PEDIDO_VENDA(RESIDUO)\" no módulo de Faturamento. Atualmente, essa rotina não se encontra disponível para o meu usuário.",relator:"Henrique Estevam",setor:"CTB",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-10",atualizado:"2026-06-11"},
+    {chave:"TOTSVC-7707",resumo:"Máquina Deisi - CPD",relator:"Luiz Emanuel",setor:"CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-10",atualizado:"2026-06-10"},
+    {chave:"TOTSVC-7706",resumo:"Máquina Deivid - CPD",relator:"Luiz Emanuel",setor:"CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-10",atualizado:"2026-06-10"},
+    {chave:"TOTSVC-7705",resumo:"Reset de senha - Portal meu RH",relator:"ALLEXYA FERNANDES COSTA",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-10",atualizado:"2026-06-10"},
+    {chave:"TOTSVC-7704",resumo:"Exclusão de PA",relator:"Priscila Borges",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-10",atualizado:"2026-06-10"},
+    {chave:"TOTSVC-7703",resumo:"Entrega de notebook - Contabilidade",relator:"Luiz Emanuel",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-10",atualizado:"2026-06-10"},
+    {chave:"TOTSVC-7702",resumo:"Ajuste de saldo - Financeiro",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-10",atualizado:"2026-06-10"},
+    {chave:"TOTSVC-7701",resumo:"Problema no microfone do notebook",relator:"fiscal@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-10",atualizado:"2026-06-10"},
+    {chave:"TOTSVC-7700",resumo:"Liberação de IPs e PORTAS - Cameras",relator:"Luiz Emanuel",setor:"SEMAF",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-09",atualizado:"2026-06-09"},
+    {chave:"TOTSVC-7699",resumo:"Entrega de notebook",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-09",atualizado:"2026-06-09"},
+    {chave:"TOTSVC-7698",resumo:"Troca de notebook Viviana",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-09",atualizado:"2026-06-09"},
+    {chave:"TOTSVC-7697",resumo:"Troca de notebook Alexya",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-09",atualizado:"2026-06-09"},
+    {chave:"TOTSVC-7696",resumo:"rede cabeada do notebook sem funcionar",relator:"supervisao.callcenter@serttel.com.br",setor:"Call Center",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-09",atualizado:"2026-06-10"},
+    {chave:"TOTSVC-7695",resumo:"configurar a tela principal para o note book ao invés da tv",relator:"supervisao.callcenter@serttel.com.br",setor:"Call Center",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-09",atualizado:"2026-06-10"},
+    {chave:"TOTSVC-7694",resumo:"configurar impressora do wifi",relator:"supervisao.callcenter@serttel.com.br",setor:"Call Center",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-09",atualizado:"2026-06-10"},
+    {chave:"TOTSVC-7693",resumo:"Problema com Scanner",relator:"Luiz Emanuel",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-09",atualizado:"2026-06-09"},
+    {chave:"TOTSVC-7692",resumo:"Problema para acessar as cameras",relator:"Luiz Emanuel",setor:"Guarita",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-09",atualizado:"2026-06-09"},
+    {chave:"TOTSVC-7691",resumo:"Mudança formato de CC para o ESOCIAL",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-08",atualizado:"2026-06-08"},
+    {chave:"TOTSVC-7690",resumo:"Criação de Serie Fiscal",relator:"fiscal@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-08",atualizado:"2026-06-08"},
+    {chave:"TOTSVC-7689",resumo:"LIBERAÇÃO ACESSO PORTAL RH - LUIS CARLOS",relator:"viviane.matias@serttel.com.br",setor:"Filial",prioridade:"Alta",resolucao:"Recusado",criado:"2026-06-08",atualizado:"2026-06-08"},
+    {chave:"TOTSVC-7687",resumo:"LIBERAÇÃO ACESSO PORTAL RH - JAIR PEREIRA",relator:"viviane.matias@serttel.com.br",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-08",atualizado:"2026-06-08"},
+    {chave:"TOTSVC-7686",resumo:"Máquina Nicolas",relator:"Luiz Emanuel",setor:"CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-05",atualizado:"2026-06-08"},
+    {chave:"TOTSVC-7685",resumo:"Máquina Antonio",relator:"Luiz Emanuel",setor:"CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-05",atualizado:"2026-06-08"},
+    {chave:"TOTSVC-7684",resumo:"Máquina Glaucio",relator:"Luiz Emanuel",setor:"CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-05",atualizado:"2026-06-05"},
+    {chave:"TOTSVC-7683",resumo:"rediricionamento de e-mail - Pelotas/RS",relator:"Marlon Valezzi",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-05",atualizado:"2026-06-05"},
+    {chave:"TOTSVC-7682",resumo:"Adicionar o e-mail SESMt@serttel.com.br ao CC 110105025",relator:"sesmt@serttel.com.br",setor:"SST",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-05",atualizado:"2026-06-12"},
+    {chave:"TOTSVC-7681",resumo:"Mudança de Tipo de documento",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-05",atualizado:"2026-06-05"},
+    {chave:"TOTSVC-7680",resumo:"Dificuldade para Eliminar Residuo",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-05",atualizado:"2026-06-05"},
+    {chave:"TOTSVC-7679",resumo:"exclui um pedido de venda da filial 41",relator:"fiscal@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-04",atualizado:"2026-06-04"},
+    {chave:"TOTSVC-7678",resumo:"Instalação de certificado",relator:"Luiz Felipe Jeronimo dos Santos",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-04",atualizado:"2026-06-04"},
+    {chave:"TOTSVC-7677",resumo:"Configuração notebook para Alexya",relator:"Luiz Emanuel",setor:"TIC",prioridade:"Média",resolucao:"Corrigido",criado:"2026-06-04",atualizado:"2026-06-04"},
+    {chave:"TOTSVC-7676",resumo:"Instalação AUTOCAD",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-04",atualizado:"2026-06-04"},
+    {chave:"TOTSVC-7675",resumo:"Exclusão de titulo VEX",relator:"thuane.silva@serttel.com.br",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-04",atualizado:"2026-06-04"},
+    {chave:"TOTSVC-7674",resumo:"Dificuldade no pedido de compra",relator:"Danusia Maria Freitas Brandao Melo",setor:"Filial",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-03",atualizado:"2026-06-03"},
+    {chave:"TOTSVC-7673",resumo:"Ajustar acesso a filiais",relator:"Marlon Valezzi",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-03",atualizado:"2026-06-03"},
+    {chave:"TOTSVC-7672",resumo:"Monitor para Priscila",relator:"Luiz Emanuel",setor:"SUP",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-03",atualizado:"2026-06-26"},
+    {chave:"TOTSVC-7671",resumo:"cotação de cabeamento para carregador de Francisco",relator:"Luiz Emanuel",setor:"JUR",prioridade:"Alta",resolucao:"Recusado",criado:"2026-06-03",atualizado:"2026-06-03"},
+    {chave:"TOTSVC-7670",resumo:"Folha Serttel - 31/12/2025",relator:"Luiz Emanuel",setor:"Controller",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-02",atualizado:"2026-06-02"},
+    {chave:"TOTSVC-7669",resumo:"Usuário preso em sistema",relator:"henrique.estavam@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-01",atualizado:"2026-06-01"},
+    {chave:"TOTSVC-7668",resumo:"Problema para acessar maquina",relator:"fiscal@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-01",atualizado:"2026-06-01"},
+    {chave:"TOTSVC-7667",resumo:"Atualização DAL - SESMT",relator:"Luiz Henrique",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-01",atualizado:"2026-06-01"},
+    {chave:"TOTSVC-7616",resumo:"Criação de CC",relator:"Luiz Emanuel",setor:"Controller",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-06",atualizado:"2026-06-26"},
+    ];
+
+    const juneData = JUNE_DATA.filter(i => i.criado && i.criado.startsWith('2026-06'));
+
     let allIssues = [];
     let selectedMonthKeys = new Set();
     let activeSectors = new Map();
@@ -1305,7 +1418,8 @@
         const months = [
             { nome: 'Março',   ano: '2026', dados: MARCH_DATA, inicio: '01/03/2026', fim: '31/03/2026' },
             { nome: 'Abril',   ano: '2026', dados: aprilData,  inicio: '01/04/2026', fim: '30/04/2026' },
-            { nome: 'Maio',    ano: '2026', dados: mayData,     inicio: '01/05/2026', fim: '31/05/2026' }
+            { nome: 'Maio',    ano: '2026', dados: mayData,     inicio: '01/05/2026', fim: '31/05/2026' },
+            { nome: 'Junho',   ano: '2026', dados: juneData,    inicio: '01/06/2026', fim: '30/06/2026' }
         ];
         months.forEach(m => {
             const key = buildMonthKey(m.nome, m.ano);
@@ -1326,7 +1440,7 @@
         });
     }
 
-    function openSavedModal() { selectedMonthKeys = new Set(); renderSavedMonths(); lockScroll(); document.getElementById('savedModal').classList.add('open'); }
+    function openSavedModal() { renderSavedMonths(); lockScroll(); document.getElementById('savedModal').classList.add('open'); }
     function closeSavedModal() {
         const modal = document.getElementById('savedModal');
         if (!modal || !modal.classList.contains('open')) return;
@@ -1538,7 +1652,7 @@
             restoreFilterValues();
             updateDashboard();
         } else if (keys.length) {
-            loadSavedMonth(keys[0]);
+            loadSavedMonth(keys[keys.length - 1]);
             restoreFilterValues();
             updateDashboard();
         } else {
