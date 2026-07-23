@@ -616,16 +616,13 @@
 
 <script>
     // ========================================================================
-    // DADOS POR MÊS – extraídos das planilhas fornecidas
+    // DADOS DOS CHAMADOS MENSAIS
     // ========================================================================
 
     // -------------------- JANEIRO/2026 --------------------
        const JANEIRO_DATA = [
-        // ===== NOVOS REGISTROS ADICIONADOS (datas de criação ajustadas para 2026-01-01) =====
         {chave:"TOTSVC-7312",resumo:"FOLHA COMPT 04/2025 - FILIAL 34 E 06 EXCLUIR AUTONOMO",setor:"CTB",relator:"Hellen",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-01",atualizado:"2026-01-14"},
         {chave:"TOTSVC-7291",resumo:"Gostaria de mais memória para meu PC",setor:"CPD",relator:"Sala CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-01",atualizado:"2026-01-20"},
-
-        // ===== DADOS ORIGINAIS DE JANEIRO =====
         {chave:"TOTSVC-7316",resumo:"trocar senha de rede miguel correia Login é  miguel.souza cpf 16437869461",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-05",atualizado:"2026-01-05"},
         {chave:"TOTSVC-7315",resumo:"Criação de Função - Mobilicidade",setor:"DP",relator:"Luiz Henrique",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-01-05",atualizado:"2026-01-05"},
         {chave:"TOTSVC-7317",resumo:"Máquina sem ligar.",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-06",atualizado:"2026-01-06"},
@@ -724,7 +721,7 @@
         {chave:"TOTSVC-7389",resumo:"Computadores CALL-CENTER",setor:"Call Center",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Concluída",criado:"2026-02-12",atualizado:"2026-02-27"}
     ];
 
-    // -------------------- MARÇO/2026 (já existente) --------------------
+    // -------------------- MARÇO/2026 --------------------
     const MARCH_DATA = [
     {chave:"TOTSVC-7520",resumo:"Desligamento de autônomo",relator:"Viviana Lyra",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-31",atualizado:"2026-03-31"},
     {chave:"TOTSVC-7518",resumo:"Exclusão de registro - PA 005931 R$ 17.040,01 na data de ontem, 26/03",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-31",atualizado:"2026-03-31"},
@@ -832,7 +829,7 @@
     {chave:"TOTSVC-7393",resumo:"CRIAR CÓDIGO DE ATIVIDADE PARA SERVIÇOS",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-13",atualizado:"2026-03-02"}
     ];
 
-    // -------------------- ABRIL E MAIO/2026 (já existente) --------------------
+    // -------------------- ABRIL E MAIO/2026 --------------------
     const APRIL_MAY_DATA = [
         {chave:"TOTSVC-7666",resumo:"Limpar saldo poder terceiro",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
         {chave:"TOTSVC-7665",resumo:"Licenças AUTOCAD",setor:"DER",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
@@ -979,7 +976,7 @@
         {chave:"TOTSVC-6735",resumo:"TOTVS-22385441 - Erro atualização DBACESS e APPSERVER (22385441)",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-22",atualizado:"2026-05-22"}
     ];
 
-    // -------------------- JUNHO/2026 (já existente) --------------------
+    // -------------------- JUNHO/2026 --------------------
     const JUNE_DATA = [
     {chave:"TOTSVC-7785",resumo:"Exclusão de registro na CT2",relator:"Adriano Gomes",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-30",atualizado:"2026-06-30"},
     {chave:"TOTSVC-7784",resumo:"LIBERAÇÃO ACESSO PORTAL RH",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-30",atualizado:"2026-06-30"},
@@ -1091,7 +1088,7 @@
     {chave:"TOTSVC-7616",resumo:"Criação de CC",relator:"Luiz Emanuel",setor:"Controller",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-06",atualizado:"2026-06-26"}
     ];
 
-    // -------------------- JULHO/2026 (novo) --------------------
+    // -------------------- JULHO/2026 --------------------
     const JULHO_DATA = [
         {chave:"TOTSVC-7786",resumo:"Exclusão de movimentação",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-01",atualizado:"2026-07-01"},
         {chave:"TOTSVC-7787",resumo:"Exclusão de movimentação",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-01",atualizado:"2026-07-01"},
@@ -1196,7 +1193,7 @@
     ];
 
     // ========================================================================
-    // FILTROS POR MÊS (para salvar no localStorage)
+    // FILTROS POR MÊS 
     // ========================================================================
     const janeiroData   = JANEIRO_DATA.filter(i => i.criado && i.criado.startsWith('2026-01'));
     const fevereiroData = FEVEREIRO_DATA.filter(i => i.criado && i.criado.startsWith('2026-02'));
@@ -1207,7 +1204,7 @@
     const julhoData     = JULHO_DATA.filter(i => i.criado && i.criado.startsWith('2026-07'));
 
     // ========================================================================
-    // DEMAIS FUNÇÕES (idênticas ao código original)
+    // DEMAIS FUNÇÕES
     // ========================================================================
 
     let allIssues = [];
