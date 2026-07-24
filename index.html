@@ -7,13 +7,49 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+    :root {
+        --brand-900: #0d5533;
+        --brand-700: #0d5533;
+        --brand-600: #0d5533;
+        --brand-500: #0d5533;
+        --brand-400: #0d5533;
+        --brand-100: #e6f5ec;
+        --brand-50: #f2faf5;
+        --accent-blue: #3f7fb6;
+        --accent-orange: #e6903a;
+        --accent-red: #d8564c;
+        --accent-purple: #7c63b0;
+        --ink-900: #10231c;
+        --ink-700: #33473f;
+        --ink-500: #5a7268;
+        --ink-300: #93a89f;
+        --surface: #ffffff;
+        --surface-muted: #f6f9f7;
+        --bg: #eef3f0;
+        --line: #e2eae5;
+        --radius-lg: 24px;
+        --radius-md: 18px;
+        --radius-sm: 12px;
+        --shadow-sm: 0 1px 2px rgba(16, 35, 28, 0.04), 0 1px 1px rgba(16, 35, 28, 0.03);
+        --shadow-md: 0 8px 24px -8px rgba(16, 35, 28, 0.12), 0 2px 8px -2px rgba(16, 35, 28, 0.06);
+        --shadow-lg: 0 20px 48px -12px rgba(16, 35, 28, 0.18), 0 6px 16px -4px rgba(16, 35, 28, 0.08);
+    }
+
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
-        background: #f0f4f9;
-        font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-        padding: 28px 24px;
+        background:
+            radial-gradient(1200px 600px at 100% -10%, rgba(20, 135, 79, 0.07), transparent 60%),
+            radial-gradient(900px 500px at -10% 10%, rgba(63, 127, 182, 0.06), transparent 55%),
+            var(--bg);
+        font-family: 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        color: var(--ink-900);
+        padding: 32px 24px 60px;
+        -webkit-font-smoothing: antialiased;
     }
 
     .dashboard-container { max-width: 1500px; margin: 0 auto; }
@@ -23,67 +59,94 @@
     .access-overlay {
         position: fixed; inset: 0; z-index: 2000;
         display: flex; align-items: center; justify-content: center;
-        background: rgba(6, 23, 15, 0.62);
-        backdrop-filter: blur(6px);
+        background: radial-gradient(1100px 600px at 20% 0%, rgba(20,135,79,0.35), transparent 60%), rgba(8, 20, 15, 0.72);
+        backdrop-filter: blur(8px);
         padding: 20px;
     }
     .access-card {
-        width: min(420px, 100%); background: rgba(255,255,255,0.96); border-radius: 28px;
-        box-shadow: 0 20px 50px rgba(0,0,0,0.25); padding: 28px; text-align: center;
+        width: min(420px, 100%); background: rgba(255,255,255,0.98); border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg); padding: 32px; text-align: center;
+        border: 1px solid rgba(255,255,255,0.6);
     }
-    .access-card i { font-size: 2rem; color: #0d5533; margin-bottom: 10px; }
-    .access-card h2 { color: #0d5533; font-size: 1.25rem; margin-bottom: 8px; }
-    .access-card p { color: #5f7382; font-size: 0.95rem; margin-bottom: 16px; }
+    .access-card i {
+        font-size: 1.6rem; color: var(--brand-600); margin-bottom: 14px;
+        width: 56px; height: 56px; border-radius: 16px; background: var(--brand-100);
+        display: inline-flex; align-items: center; justify-content: center;
+    }
+    .access-card h2 { color: var(--ink-900); font-size: 1.3rem; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.3px; }
+    .access-card p { color: var(--ink-500); font-size: 0.92rem; margin-bottom: 20px; }
     .access-input {
-        width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid #cddae3;
-        font-size: 0.95rem; margin-bottom: 10px; outline: none;
+        width: 100%; padding: 13px 16px; border-radius: var(--radius-sm); border: 1.5px solid var(--line);
+        font-size: 0.95rem; margin-bottom: 12px; outline: none; font-family: inherit;
+        transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .access-input:focus { border-color: #0d5533; box-shadow: 0 0 0 3px rgba(13,85,51,0.12); }
+    .access-input:focus { border-color: var(--brand-500); box-shadow: 0 0 0 4px rgba(20,135,79,0.12); }
     .access-btn {
-        width: 100%; border: none; border-radius: 14px; padding: 12px 14px;
-        background: linear-gradient(125deg, #0d5533, #0b7044); color: white; cursor: pointer;
+        width: 100%; border: none; border-radius: var(--radius-sm); padding: 13px 14px;
+        background: linear-gradient(135deg, var(--brand-600), var(--brand-400)); color: white; cursor: pointer;
         font-weight: 700; font-size: 0.95rem;
+        box-shadow: 0 8px 20px -6px rgba(20,135,79,0.5);
     }
-    .access-error { color: #b3413a; font-size: 0.85rem; min-height: 1em; margin-top: 6px; }
+    .access-error { color: var(--accent-red); font-size: 0.85rem; min-height: 1em; margin-top: 8px; font-weight: 500; }
 
     .header {
-        background: linear-gradient(125deg, #0d5533, #0b7044);
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, var(--brand-900) 0%, var(--brand-700) 48%, var(--brand-500) 100%);
         color: white;
-        border-radius: 32px;
-        padding: 24px 32px;
-        margin-bottom: 30px;
-        box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+        border-radius: var(--radius-lg);
+        padding: 30px 36px;
+        margin-bottom: 24px;
+        box-shadow: var(--shadow-lg);
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 16px;
     }
+    .header::before {
+        content: '';
+        position: absolute; inset: 0;
+        background:
+            radial-gradient(420px 220px at 88% -20%, rgba(255,255,255,0.16), transparent 60%),
+            radial-gradient(320px 200px at 10% 120%, rgba(255,255,255,0.10), transparent 60%);
+        pointer-events: none;
+    }
+    .header-left { position: relative; z-index: 1; }
     .header-left h1 {
-        font-size: 1.9rem;
-        font-weight: 600;
-        letter-spacing: -0.3px;
+        font-size: 1.85rem;
+        font-weight: 700;
+        letter-spacing: -0.5px;
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 14px;
     }
-    .header-left p { margin-top: 8px; opacity: 0.85; font-size: 1rem; }
+    .header-left h1 i {
+        width: 44px; height: 44px; border-radius: 14px;
+        background: rgba(255,255,255,0.16);
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 1.1rem;
+        backdrop-filter: blur(6px);
+    }
+    .header-left p { margin-top: 10px; opacity: 0.88; font-size: 0.95rem; font-weight: 400; }
     .badge-period {
-        background: #ffffff;
-        color: #0d5533;
-        padding: 6px 14px;
+        background: rgba(255,255,255,0.14);
+        border: 1px solid rgba(255,255,255,0.28);
+        color: #ffffff;
+        padding: 7px 16px;
         border-radius: 50px;
         font-size: 0.8rem;
         font-weight: 600;
         display: inline-block;
-        margin-top: 12px;
+        margin-top: 14px;
+        backdrop-filter: blur(6px);
     }
-    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; position: relative; z-index: 1; }
     .btn-header {
-        background: rgba(255,255,255,0.15);
-        border: 1.5px solid rgba(255,255,255,0.4);
+        background: rgba(255,255,255,0.14);
+        border: 1.5px solid rgba(255,255,255,0.32);
         color: white;
-        padding: 10px 20px;
+        padding: 11px 22px;
         border-radius: 60px;
         font-size: 0.85rem;
         font-weight: 600;
@@ -91,16 +154,16 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        transition: all 0.2s;
-        backdrop-filter: blur(4px);
+        backdrop-filter: blur(6px);
+        font-family: inherit;
     }
-    .btn-header:hover { background: rgba(255,255,255,0.28); transform: translateY(0px); }
+    .btn-header:hover { background: rgba(255,255,255,0.24); }
 
     .modal-overlay {
         display: none;
         position: fixed; inset: 0;
-        background: rgba(0,0,0,0.45);
-        backdrop-filter: blur(4px);
+        background: rgba(10, 20, 16, 0.55);
+        backdrop-filter: blur(6px);
         z-index: 1000;
         align-items: center;
         justify-content: center;
@@ -108,86 +171,96 @@
     }
     .modal-overlay.open { display: flex; }
     .modal {
-        background: white;
-        border-radius: 28px;
-        padding: 32px;
+        background: var(--surface);
+        border-radius: var(--radius-lg);
+        padding: 34px;
         max-width: 720px;
         width: 100%;
         max-height: 90vh;
         overflow-y: auto;
-        box-shadow: 0 24px 60px rgba(0,0,0,0.18);
+        box-shadow: var(--shadow-lg);
         animation: modalIn 0.25s ease;
+        border: 1px solid var(--line);
     }
     @keyframes modalIn { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     .modal h2 {
         font-size: 1.3rem;
         font-weight: 700;
-        color: #0d5533;
+        color: var(--ink-900);
         display: flex;
         align-items: center;
         gap: 10px;
         margin-bottom: 6px;
+        letter-spacing: -0.3px;
     }
-    .modal p.modal-desc { font-size: 0.875rem; color: #647a8a; margin-bottom: 24px; }
+    .modal h2 i { color: var(--brand-600); }
+    .modal p.modal-desc { font-size: 0.875rem; color: var(--ink-500); margin-bottom: 24px; }
     .modal-footer { display: flex; gap: 12px; justify-content: flex-end; margin-top: 28px; flex-wrap: wrap; }
     .btn-cancel {
-        background: #eef2f7; border: none; padding: 10px 24px;
-        border-radius: 60px; font-weight: 600; color: #5a7080; cursor: pointer; transition: 0.2s;
+        background: var(--surface-muted); border: 1.5px solid var(--line); padding: 10px 24px;
+        border-radius: 60px; font-weight: 600; color: var(--ink-700); cursor: pointer;
+        font-family: inherit;
     }
-    .btn-cancel:hover { background: #e0e8f0; }
+    .btn-cancel:hover { background: var(--line); }
 
-    .stats-grid { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 32px; }
+    .stats-grid { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; }
     .stat-card {
-        background: white; flex: 1; min-width: 170px;
-        border-radius: 28px; padding: 22px 16px; text-align: center;
-        box-shadow: 0 6px 14px rgba(0,0,0,0.03); transition: transform 0.2s;
+        background: var(--surface); flex: 1; min-width: 170px;
+        border-radius: var(--radius-lg); padding: 24px 20px; text-align: left;
+        box-shadow: var(--shadow-sm);
+        border: 1px solid var(--line);
+        position: relative;
+        overflow: hidden;
     }
-    .stat-card i { font-size: 2.2rem; color: #0d5533; margin-bottom: 12px; }
-    .stat-number { font-size: 2.7rem; font-weight: 800; color: #0d5533; line-height: 1.1; }
-    .stat-label { color: #0d5533; font-weight: 500; margin-top: 8px; font-size: 0.9rem; }
+    .stat-card i {
+        font-size: 1.15rem; color: var(--brand-600); margin-bottom: 14px;
+        width: 42px; height: 42px; border-radius: 12px; background: var(--brand-100);
+        display: inline-flex; align-items: center; justify-content: center;
+    }
+    .stat-number { font-size: 2.4rem; font-weight: 800; color: var(--ink-900); line-height: 1.1; letter-spacing: -1px; }
+    .stat-label { color: var(--ink-500); font-weight: 600; margin-top: 6px; font-size: 0.85rem; }
 
     .filters-panel {
-        background: white; border-radius: 32px; padding: 20px 28px 22px;
-        margin-bottom: 32px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        background: var(--surface); border-radius: var(--radius-lg); padding: 22px 28px 24px;
+        margin-bottom: 24px; box-shadow: var(--shadow-sm);
         overflow: hidden;
+        border: 1px solid var(--line);
     }
     .filters-panel-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        margin-bottom: 16px;
+        margin-bottom: 18px;
         min-height: 38px;
     }
     .filters-panel-title {
         display: flex;
         align-items: center;
         gap: 10px;
-        color: #0d5533;
+        color: var(--ink-900);
         font-size: 0.95rem;
-        font-weight: 800;
-        letter-spacing: 0.2px;
+        font-weight: 700;
+        letter-spacing: 0.1px;
         line-height: 1;
     }
-    .filters-panel-title i { font-size: 1rem; }
+    .filters-panel-title i { font-size: 0.95rem; color: var(--brand-600); }
     .filters-panel-toggle {
         width: 38px;
         height: 38px;
         border: none;
         border-radius: 50%;
-        background: #eef7f2;
-        color: #0d5533;
+        background: var(--brand-50);
+        color: var(--brand-600);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1), background 0.2s ease, box-shadow 0.2s ease;
-        box-shadow: 0 3px 10px rgba(13, 85, 51, 0.08);
+        box-shadow: var(--shadow-sm);
         flex: 0 0 auto;
     }
     .filters-panel-toggle:hover {
-        background: #dff2e8;
-        transform: translateY(-1px);
+        background: var(--brand-100);
     }
     .filters-panel-toggle i {
         line-height: 1;
@@ -196,7 +269,7 @@
     .filters-panel-content {
         display: flex;
         flex-wrap: wrap;
-        gap: 18px;
+        gap: 16px;
         align-items: flex-end;
         max-height: 220px;
         opacity: 1;
@@ -213,8 +286,8 @@
     .filters-panel.collapsed .filters-panel-toggle i {
         transform: rotate(180deg);
     }
-    .filter-group { display: flex; flex-direction: column; gap: 6px; min-width: 170px; }
-    .filter-group label { font-weight: 700; font-size: 0.8rem; color: #0d5533; letter-spacing: 0.3px; }
+    .filter-group { display: flex; flex-direction: column; gap: 7px; min-width: 170px; }
+    .filter-group label { font-weight: 600; font-size: 0.78rem; color: var(--ink-500); letter-spacing: 0.2px; text-transform: uppercase; }
     .filter-select-wrap {
         position: relative;
         display: flex;
@@ -235,74 +308,68 @@
         right: 16px;
         top: 50%;
         transform: translateY(-50%);
-        color: #0d5533;
-        font-size: 0.78rem;
-        opacity: 0.58;
+        color: var(--brand-600);
+        font-size: 0.75rem;
+        opacity: 0.6;
         pointer-events: none;
-        transition: opacity 0.18s ease, right 0.18s ease;
-    }
-    .filter-select-wrap:hover::after,
-    .filter-select-wrap:focus-within::after {
-        opacity: 1;
-        right: 14px;
     }
     .filter-group select, .filter-group input {
-        padding: 10px 16px; border-radius: 60px; border: 1px solid #cbdde9;
-        background: #fefefe; font-size: 0.85rem; font-weight: 500;
-        cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; outline: none;
+        padding: 11px 16px; border-radius: var(--radius-sm); border: 1.5px solid var(--line);
+        background: var(--surface-muted); font-size: 0.85rem; font-weight: 500; color: var(--ink-900);
+        cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; outline: none;
+        font-family: inherit;
     }
     .filter-group select:focus, .filter-group input:focus {
-        border-color: #0d5533; box-shadow: 0 0 0 3px rgba(13,85,51,0.12);
+        border-color: var(--brand-500); box-shadow: 0 0 0 4px rgba(20,135,79,0.12); background: var(--surface);
     }
     .btn-reset {
-        background: #eef2f7; border: none; padding: 25px 35px; border-radius: 60px;
-        font-weight: 600; color: #0d5533; cursor: pointer; transition: 0.2s;
-        margin-left: auto; display: flex; align-items: center; gap: 8px;
+        background: var(--surface-muted); border: 1.5px solid var(--line); padding: 11px 24px; border-radius: var(--radius-sm);
+        font-weight: 600; color: var(--ink-700); cursor: pointer;
+        margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 0.85rem;
+        font-family: inherit;
     }
-    .btn-reset:hover { background: #e0e8f0; }
 
     .charts-section {
-        background: white;
-        border-radius: 28px;
-        padding: 18px 20px 20px;
-        margin-bottom: 32px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        background: var(--surface);
+        border-radius: var(--radius-lg);
+        padding: 22px 24px 24px;
+        margin-bottom: 24px;
+        box-shadow: var(--shadow-sm);
+        border: 1px solid var(--line);
     }
     .charts-section-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        margin-bottom: 16px;
+        margin-bottom: 18px;
     }
     .charts-section-title {
         display: flex;
         align-items: center;
         gap: 10px;
-        color: #0d5533;
+        color: var(--ink-900);
         font-size: 0.95rem;
-        font-weight: 800;
-        letter-spacing: 0.2px;
+        font-weight: 700;
+        letter-spacing: 0.1px;
     }
-    .charts-section-title i { font-size: 1rem; }
+    .charts-section-title i { font-size: 0.95rem; color: var(--brand-600); }
     .charts-section-toggle {
         width: 38px;
         height: 38px;
         border: none;
         border-radius: 50%;
-        background: #eef7f2;
-        color: #0d5533;
+        background: var(--brand-50);
+        color: var(--brand-600);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1), background 0.2s ease, box-shadow 0.2s ease;
-        box-shadow: 0 3px 10px rgba(13, 85, 51, 0.08);
+        box-shadow: var(--shadow-sm);
         flex: 0 0 auto;
     }
     .charts-section-toggle:hover {
-        background: #dff2e8;
-        transform: translateY(-1px);
+        background: var(--brand-100);
     }
     .charts-section-toggle i {
         transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1);
@@ -324,105 +391,116 @@
     .charts-section.collapsed .charts-section-toggle i {
         transform: rotate(180deg);
     }
-    .charts-row { display: flex; flex-wrap: wrap; gap: 25px; }
+    .charts-row { display: flex; flex-wrap: wrap; gap: 20px; }
     .chart-box {
-        background: white; border-radius: 28px; padding: 18px 20px 20px 20px;
-        flex: 1; min-width: 260px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        background: var(--surface-muted); border-radius: var(--radius-md); padding: 20px 22px 22px;
+        flex: 1; min-width: 260px; border: 1px solid var(--line);
     }
     .chart-box:first-child { min-width: 380px; }
     .chart-box h3 {
-        font-size: 1.2rem; font-weight: 700; color: #0d5533;
-        border-left: 5px solid #0d5533; padding-left: 14px; margin-bottom: 18px;
+        font-size: 1rem; font-weight: 700; color: var(--ink-900);
+        display: flex; align-items: center; gap: 10px; margin-bottom: 18px;
     }
+    .chart-box h3 i { color: var(--brand-600); font-size: 0.9rem; }
+    .chart-box.no-hover:hover { box-shadow: none; background: var(--surface-muted); }
     #setorChart { max-height: 350px !important; min-height: 280px !important; }
     canvas { max-height: 260px; width: 100%; }
 
     .timeline-box {
-        background: white; border-radius: 28px; padding: 18px 20px;
-        margin-bottom: 32px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        background: var(--surface); border-radius: var(--radius-lg); padding: 22px 24px;
+        margin-bottom: 24px; box-shadow: var(--shadow-sm);
+        border: 1px solid var(--line);
     }
     .timeline-box h3 {
-        font-size: 1.2rem; font-weight: 700; color: #0d5533;
-        border-left: 5px solid #0d5533; padding-left: 14px; margin-bottom: 18px;
+        font-size: 1rem; font-weight: 700; color: var(--ink-900);
+        display: flex; align-items: center; gap: 10px; margin-bottom: 4px;
     }
-    .timeline-subtitle { font-size: 0.75rem; color: #6b8ba0; margin-top: -12px; margin-bottom: 16px; padding-left: 19px; }
+    .timeline-box h3 i { color: var(--brand-600); font-size: 0.9rem; }
+    .timeline-subtitle { font-size: 0.78rem; color: var(--ink-500); margin-bottom: 18px; padding-left: 25px; }
 
     .table-wrapper {
-        background: white; border-radius: 28px; padding: 20px;
-        overflow-x: auto; box-shadow: 0 6px 14px rgba(0,0,0,0.03);
+        background: var(--surface); border-radius: var(--radius-lg); padding: 22px;
+        overflow-x: auto; box-shadow: var(--shadow-sm);
+        border: 1px solid var(--line);
     }
-    .table-wrapper h3 { font-size: 1.2rem; margin-bottom: 16px; color: #0d5533; display: flex; align-items: center; gap: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th { text-align: left; padding: 14px 12px; background-color: #eef3fa; color: #0d5533; font-weight: 700; }
-    td { padding: 12px 12px; border-bottom: 1px solid #e6edf4; }
-    .badge-priority { background: #eef2fa; padding: 4px 12px; border-radius: 40px; font-size: 0.7rem; font-weight: 600; display: inline-block; }
-    .badge-critical { background: #fde7e7; color: #b3413a; }
-    .badge-high { background: #fff3e0; color: #e68a2e; }
-    .badge-sector { background: #e8f0fe; padding: 4px 12px; border-radius: 40px; font-size: 0.7rem; font-weight: 600; display: inline-block; color: #0d5533; }
-    .chave-link { color: #0d5533; font-weight: 700; text-decoration: none; border-bottom: 1px dashed #56ab6b; transition: 0.2s; white-space: nowrap; }
-    .chave-link:hover { color: #0b7044; border-bottom: 1px solid #0b7044; }
+    .table-wrapper h3 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--ink-900); display: flex; align-items: center; gap: 9px; }
+    .table-wrapper h3 i { color: var(--brand-600); font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th { text-align: left; padding: 13px 14px; background-color: var(--surface-muted); color: var(--ink-500); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.4px; }
+    th:first-child { border-radius: 10px 0 0 10px; }
+    th:last-child { border-radius: 0 10px 10px 0; }
+    td { padding: 13px 14px; border-bottom: 1px solid var(--line); color: var(--ink-700); }
+    tbody tr { }
+    tbody tr:hover { background: var(--brand-50); }
+    .badge-priority { background: #eef2f7; color: var(--ink-500); padding: 4px 12px; border-radius: 40px; font-size: 0.7rem; font-weight: 700; display: inline-block; }
+    .badge-critical { background: #fbe9e7; color: var(--accent-red); }
+    .badge-high { background: #fdf1e2; color: var(--accent-orange); }
+    .badge-sector { background: var(--brand-50); padding: 4px 12px; border-radius: 40px; font-size: 0.7rem; font-weight: 700; display: inline-block; color: var(--brand-700); }
+    .chave-link { color: var(--brand-700); font-weight: 700; text-decoration: none; border-bottom: 1px dashed var(--brand-400); white-space: nowrap; }
+    .chave-link:hover { color: var(--brand-600); border-bottom: 1px solid var(--brand-600); }
 
     .pagination-bar {
         display: flex; align-items: center; justify-content: space-between;
         flex-wrap: wrap; gap: 12px;
-        padding: 16px 4px 4px 4px;
+        padding: 18px 4px 4px 4px;
     }
-    .pagination-info { font-size: 0.8rem; color: #5a7080; font-weight: 500; }
+    .pagination-info { font-size: 0.8rem; color: var(--ink-500); font-weight: 500; }
     .pagination-controls { display: flex; align-items: center; gap: 6px; }
     .page-btn {
-        min-width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid #dde6ef;
-        background: white; color: #0d5533; font-weight: 600; font-size: 0.82rem;
+        min-width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid var(--line);
+        background: var(--surface); color: var(--brand-700); font-weight: 600; font-size: 0.82rem;
         cursor: pointer; display: flex; align-items: center; justify-content: center;
-        transition: all 0.15s; padding: 0 10px;
+        padding: 0 10px; font-family: inherit;
     }
-    .page-btn:hover:not(:disabled) { background: #e8f5ee; border-color: #0d5533; }
-    .page-btn.active { background: #0d5533; color: white; border-color: #0d5533; }
+    .page-btn:hover:not(:disabled) { background: var(--brand-50); border-color: var(--brand-500); }
+    .page-btn.active { background: var(--brand-700); color: white; border-color: var(--brand-700); }
     .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .page-btn.ellipsis { border: none; background: none; cursor: default; color: #8fa9a0; }
+    .page-btn.ellipsis { border: none; background: none; cursor: default; color: var(--ink-300); }
     .page-size-select {
-        padding: 6px 10px; border-radius: 10px; border: 1.5px solid #dde6ef;
-        font-size: 0.82rem; font-weight: 600; color: #0d5533; background: white;
-        cursor: pointer; outline: none;
+        padding: 7px 10px; border-radius: 10px; border: 1.5px solid var(--line);
+        font-size: 0.82rem; font-weight: 600; color: var(--brand-700); background: var(--surface);
+        cursor: pointer; outline: none; font-family: inherit;
     }
-    .page-size-select:focus { border-color: #0d5533; }
+    .page-size-select:focus { border-color: var(--brand-500); }
 
-    .footer { text-align: center; margin-top: 30px; font-size: 0.75rem; color: #0d5533c7; }
+    .footer { text-align: center; margin-top: 36px; font-size: 0.78rem; color: var(--ink-300); font-weight: 500; }
 
     .data-source-bar {
-        background: #e8f5ee; border-radius: 14px; padding: 8px 18px;
-        margin-bottom: 20px; font-size: 0.8rem; color: #0d5533; font-weight: 600;
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 20px;
+        margin-bottom: 24px; font-size: 0.82rem; color: var(--ink-700); font-weight: 600;
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 10px;
         flex-wrap: wrap;
+        box-shadow: var(--shadow-sm);
     }
     .data-source-bar span { display: flex; align-items: center; gap: 8px; }
-    .dot-live { width: 8px; height: 8px; border-radius: 50%; background: #0d5533; display: inline-block; animation: pulse 1.8s infinite; }
+    .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--brand-500); display: inline-block; animation: pulse 1.8s infinite; }
     @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(1.4)} }
 
     .saved-months-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
     .saved-month-card {
-        background: #f0f7f3; border: 2px solid #b8d4c8; border-radius: 20px;
-        padding: 16px 20px; cursor: pointer; transition: all 0.2s;
+        background: var(--surface-muted); border: 2px solid var(--line); border-radius: var(--radius-md);
+        padding: 16px 20px; cursor: pointer;
         display: flex; flex-direction: column; gap: 4px; position: relative;
         user-select: none;
     }
-    .saved-month-card:hover { border-color: #0d5533; background: #e8f5ee; }
-    .saved-month-card.selected-month { border-color: #0d5533; background: #dff2e8; box-shadow: 0 0 0 3px rgba(13,85,51,0.18); }
-    .saved-month-card.active-month { border-color: #0d5533; background: #dff2e8; }
-    .saved-month-card .month-name { font-size: 1rem; font-weight: 700; color: #0d5533; }
-    .saved-month-card .month-count { font-size: 0.78rem; color: #5a8a6a; }
-    .saved-month-card .month-source { font-size: 0.72rem; color: #8fa9a0; margin-top: 2px; display: none;}
+    .saved-month-card:hover { border-color: var(--brand-400); background: var(--brand-50); }
+    .saved-month-card.selected-month { border-color: var(--brand-600); background: var(--brand-100); box-shadow: 0 0 0 3px rgba(20,135,79,0.15); }
+    .saved-month-card.active-month { border-color: var(--brand-600); background: var(--brand-100); }
+    .saved-month-card .month-name { font-size: 1rem; font-weight: 700; color: var(--ink-900); }
+    .saved-month-card .month-count { font-size: 0.78rem; color: var(--ink-500); }
+    .saved-month-card .month-source { font-size: 0.72rem; color: var(--ink-300); margin-top: 2px; display: none;}
     .saved-month-card .btn-del-month {
         display: none;
         position: absolute; top: 10px; right: 12px; background: none; border: none;
-        color: #b3413a; cursor: pointer; font-size: 0.85rem; opacity: 0.5; transition: 0.15s;
+        color: var(--accent-red); cursor: pointer; font-size: 0.85rem; opacity: 0.5;
     }
-    .saved-month-card .btn-del-month:hover { opacity: 1; }
     .month-check-icon {
         position: absolute; top: 10px; right: 12px;
         width: 22px; height: 22px; border-radius: 50%;
-        border: 2px solid #b8d4c8; background: white;
+        border: 2px solid var(--line); background: white;
         display: flex; align-items: center; justify-content: center;
         font-size: 0.7rem; color: white; transition: all 0.2s;
     }
@@ -432,18 +510,18 @@
         transform: translateY(1px);
     }
     .saved-month-card.selected-month .month-check-icon {
-        background: #0d5533; border-color: #0d5533;
+        background: var(--brand-600); border-color: var(--brand-600);
     }
-    .empty-saved { text-align: center; padding: 30px; color: #8fa9a0; font-size: 0.9rem; }
-    .empty-saved i { font-size: 2rem; display: block; margin-bottom: 8px; opacity: 0.4; }
-    .modal-select-hint { font-size: 0.8rem; color: #5a8a6a; background: #eef7f2; border-radius: 10px; padding: 8px 14px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+    .empty-saved { text-align: center; padding: 30px; color: var(--ink-300); font-size: 0.9rem; }
+    .empty-saved i { font-size: 2rem; display: block; margin-bottom: 8px; opacity: 0.5; }
+    .modal-select-hint { font-size: 0.8rem; color: var(--brand-700); background: var(--brand-50); border-radius: 10px; padding: 9px 14px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
     .btn-load-selected {
-        background: linear-gradient(125deg, #0d5533, #0b7044); border: none; padding: 10px 28px;
-        border-radius: 60px; font-weight: 700; color: white; cursor: pointer; transition: 0.2s;
-        display: flex; align-items: center; gap: 8px; font-size: 0.9rem;
+        background: linear-gradient(135deg, var(--brand-600), var(--brand-400)); border: none; padding: 11px 28px;
+        border-radius: 60px; font-weight: 700; color: white; cursor: pointer;
+        display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-family: inherit;
+        box-shadow: 0 8px 20px -6px rgba(20,135,79,0.45);
     }
-    .btn-load-selected:hover { opacity: 0.9; transform: translateY(-1px); }
-    .btn-load-selected:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .btn-load-selected:disabled { opacity: 0.4; cursor: not-allowed; }
 
     @media (max-width: 780px) {
         body { padding: 16px; }
@@ -563,14 +641,18 @@
                     <h3><i class="fas fa-stamp"></i> Chamados por Resolução</h3> 
                     <canvas id="resolucaoChart" width="400" height="300" style="max-height: 300px;"></canvas>
                 </div>
+                <div class="chart-box no-hover">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Chamados por Prioridade</h3>
+                    <canvas id="prioridadeChart" width="400" height="300" style="max-height: 300px;"></canvas>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="timeline-box">
         <h3><i class="fas fa-calendar-week"></i> Linha do tempo</h3>
-        <div class="timeline-subtitle"><i class="fas fa-chart-line"></i> Chamados resolvidos por data de fechamento</div>
-        <canvas id="timelineChart" width="800" height="260" style="max-height: 270px;"></canvas>
+        <div class="timeline-subtitle"><i class="fas fa-chart-line"></i> Chamados criados vs. resolvidos por data</div>
+        <canvas id="timelineChart" width="800" height="300" style="max-height: 310px;"></canvas>
     </div>
 
     <div class="table-wrapper">
@@ -615,6 +697,15 @@
 </div>
 
 <script>
+    Chart.defaults.font.family = "'Inter', 'Segoe UI', Roboto, sans-serif";
+    Chart.defaults.color = '#5a7268';
+    Chart.defaults.plugins.tooltip.backgroundColor = '#10231c';
+    Chart.defaults.plugins.tooltip.padding = 10;
+    Chart.defaults.plugins.tooltip.cornerRadius = 10;
+    Chart.defaults.plugins.tooltip.titleFont = { weight: '600' };
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;
+    Chart.defaults.scale.grid.color = '#eef2ef';
+
     // ========================================================================
     // DADOS DOS CHAMADOS MENSAIS
     // ========================================================================
@@ -628,14 +719,14 @@
         {chave:"TOTSVC-7317",resumo:"Máquina sem ligar.",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-06",atualizado:"2026-01-06"},
         {chave:"TOTSVC-7318",resumo:"Instalação de Certificados",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-06",atualizado:"2026-01-06"},
         {chave:"TOTSVC-7319",resumo:"Colocar Allan para receber uma cópia dos e-mais enviados para Lidiana",setor:"SUP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-06",atualizado:"2026-01-06"},
-        {chave:"TOTSVC-7320",resumo:"Retroceder thiago.marcelino",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-07",atualizado:"2026-01-07"},
-        {chave:"TOTSVC-7321",resumo:"Computador sem imprimir",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-07",atualizado:"2026-01-07"},
-        {chave:"TOTSVC-7322",resumo:"Dispositivo com vazamento",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-07",atualizado:"2026-01-07"},
+        {chave:"TOTSVC-7320",resumo:"Retroceder thiago.marcelino",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-07",atualizado:"2026-01-07"},
+        {chave:"TOTSVC-7321",resumo:"Computador sem imprimir",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-07",atualizado:"2026-01-07"},
+        {chave:"TOTSVC-7322",resumo:"Dispositivo com vazamento",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-07",atualizado:"2026-01-07"},
         {chave:"TOTSVC-7323",resumo:"IMPORTAÇÃO FINANCEIRO - CONSÓRCIO JOINVILLE (16). PER. 04/2025 A 12/2025",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-07",atualizado:"2026-01-07"},
         {chave:"TOTSVC-7324",resumo:"Sem acesso ao Meu RH - Felipe Soares",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-08",atualizado:"2026-01-08"},
         {chave:"TOTSVC-7325",resumo:"Dúvidas no lançamento de NF ou não - Lucas Filial 03",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-08",atualizado:"2026-01-08"},
-        {chave:"TOTSVC-7326",resumo:"Ero no envio do S-1200 e S-1210 - JADSON - CPF: 06930742481",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-08",atualizado:"2026-01-08"},
-        {chave:"TOTSVC-7327",resumo:"Erro envio S-1200 e S-1210 - 16508542770 - MARCOS VANDERSON",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-08",atualizado:"2026-01-08"},
+        {chave:"TOTSVC-7326",resumo:"Ero no envio do S-1200 e S-1210 - JADSON - CPF: 06930742481",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-08",atualizado:"2026-01-08"},
+        {chave:"TOTSVC-7327",resumo:"Erro envio S-1200 e S-1210 - 16508542770 - MARCOS VANDERSON",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-08",atualizado:"2026-01-08"},
         {chave:"TOTSVC-7329",resumo:"Computador sem Rede",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-09",atualizado:"2026-01-09"},
         {chave:"TOTSVC-7330",resumo:"Instalação de Software",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-09",atualizado:"2026-01-09"},
         {chave:"TOTSVC-7331",resumo:"EVENTO 847 - INTEGRAÇÃO FOLHA DE 13º SAL. - CONSÓRCIO SEMAFORO CARIOCA (12)",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-12",atualizado:"2026-01-12"},
@@ -655,23 +746,23 @@
         {chave:"TOTSVC-7347",resumo:"estabilizador da pa 01 está com cheiro de borracha queimada, acho q tem algo queimando, mas funciona normal",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-20",atualizado:"2026-01-21"},
         {chave:"TOTSVC-7348",resumo:"erro net segue anexo",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-20",atualizado:"2026-01-21"},
         {chave:"TOTSVC-7332",resumo:"LIBERAR FERRAMENTA DE TRANSFERENCIA DE CONTAS NA MOBILICIDADE",setor:"CTB",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-12",atualizado:"2026-01-21"},
-        {chave:"TOTSVC-7350",resumo:"Problema para acessar site",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-21",atualizado:"2026-01-21"},
+        {chave:"TOTSVC-7350",resumo:"Problema para acessar site",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-21",atualizado:"2026-01-21"},
         {chave:"TOTSVC-7349",resumo:"LIBERAR FERRAMENTA DE TRANSFERENCIA DE CONTAS NA MOBILICIDADE",setor:"CTB",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Concluída",criado:"2026-01-21",atualizado:"2026-01-21"},
-        {chave:"TOTSVC-7352",resumo:"Exclusão de PA -",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-21",atualizado:"2026-01-21"},
+        {chave:"TOTSVC-7352",resumo:"Exclusão de PA -",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-21",atualizado:"2026-01-21"},
         {chave:"TOTSVC-7345",resumo:"CRIAR CODIGO DE ATIVIDADE PARA SERVIÇOS",setor:"FIS",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-19",atualizado:"2026-01-21"},
         {chave:"TOTSVC-7353",resumo:"REUNIÃO - DIRF Mensal",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-22",atualizado:"2026-01-22"},
-        {chave:"TOTSVC-7354",resumo:"Bloqueio Site call center ZENDESK",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-22",atualizado:"2026-01-22"},
+        {chave:"TOTSVC-7354",resumo:"Bloqueio Site call center ZENDESK",setor:"Call Center",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-22",atualizado:"2026-01-22"},
         {chave:"TOTSVC-7355",resumo:"Uma máquina na rede 192.168.0... Não PINGA para um IP, agora, essa mesma máquina na rede 192.168.1... PINGA Por gentileza, verificar essa situação",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-22",atualizado:"2026-01-22"},
-        {chave:"TOTSVC-7356",resumo:"192.168.0.175 esse IP não acessa o link https://www.localiza.com/Empresas/Login/Corporativo?culturaPais=Brasil",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-22",atualizado:"2026-01-22"},
+        {chave:"TOTSVC-7356",resumo:"192.168.0.175 esse IP não acessa o link https://www.localiza.com/Empresas/Login/Corporativo?culturaPais=Brasil",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-22",atualizado:"2026-01-22"},
         {chave:"TOTSVC-7314",resumo:"Rotina de Espelho de Ponto",setor:"",relator:"Luiz Henrique",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-01-05",atualizado:"2026-01-22"},
-        {chave:"TOTSVC-7358",resumo:"Análise estoque SB2",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-23",atualizado:"2026-01-23"},
+        {chave:"TOTSVC-7358",resumo:"Análise estoque SB2",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-23",atualizado:"2026-01-23"},
         {chave:"TOTSVC-7360",resumo:"Ajuste de Saldo Inicial - Santander 13011100",setor:"FIN",relator:"Maíra Jennifer",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-23",atualizado:"2026-01-26"},
-        {chave:"TOTSVC-7361",resumo:"Problema para scannear",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-26",atualizado:"2026-01-26"},
-        {chave:"TOTSVC-7362",resumo:"Problema para gerar relatorio",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-26",atualizado:"2026-01-26"},
+        {chave:"TOTSVC-7361",resumo:"Problema para scannear",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-26",atualizado:"2026-01-26"},
+        {chave:"TOTSVC-7362",resumo:"Problema para gerar relatorio",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-26",atualizado:"2026-01-26"},
         {chave:"TOTSVC-7351",resumo:"ANALISE DE CENTRO DE CUSTO",setor:"CTB",relator:"Henrique Estevam",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-01-21",atualizado:"2026-01-26"},
         {chave:"TOTSVC-7363",resumo:"Relatório PROVISÃO 13 Sal",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-26",atualizado:"2026-01-26"},
-        {chave:"TOTSVC-7364",resumo:"problema no Tss - reportado por Marcos",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-26",atualizado:"2026-01-26"},
-        {chave:"TOTSVC-7365",resumo:"mudar local do computador",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-27",atualizado:"2026-01-27"},
+        {chave:"TOTSVC-7364",resumo:"problema no Tss - reportado por Marcos",setor:"FIS",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-26",atualizado:"2026-01-26"},
+        {chave:"TOTSVC-7365",resumo:"mudar local do computador",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-27",atualizado:"2026-01-27"},
         {chave:"TOTSVC-7357",resumo:"LIBERAÇÃO DE PARAMETROS PARA GERAÇÃO DE RELATÓRIO DA FOLHA DE PAGAMENTO SERTTEL",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-22",atualizado:"2026-01-28"},
         {chave:"TOTSVC-7366",resumo:"CRIAR CODIGO DE ATIVIDADE PARA SERVIÇOS",setor:"FIS",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-28",atualizado:"2026-01-28"},
         {chave:"TOTSVC-7367",resumo:"Erro importação FOLHA 131 SALÁRIO filial 03",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-28",atualizado:"2026-01-28"},
@@ -706,7 +797,7 @@
         {chave:"TOTSVC-7397",resumo:"RELATÓRIO BALANCETE GERENCIAL CONSÓRCIOS E MOBILICIDADE - LIVROS 102 E 103",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-02-24",atualizado:"2026-02-24"},
         {chave:"TOTSVC-7399",resumo:"Empréstimo consginado em MOBILICIDADE",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-02-24",atualizado:"2026-02-24"},
         {chave:"TOTSVC-7400",resumo:"Provisionamento empréstimo CLT nas férias - Mobilicidade",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-02-25",atualizado:"2026-02-25"},
-        {chave:"TOTSVC-7401",resumo:"Liberar informe de rendimento portal meu RH - Ano 2025",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-02-25",atualizado:"2026-02-25"},
+        {chave:"TOTSVC-7401",resumo:"Liberar informe de rendimento portal meu RH - Ano 2025",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-02-25",atualizado:"2026-02-25"},
         {chave:"TOTSVC-7402",resumo:"Atualização APPSERVER - 24.3.1.5",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-02-25",atualizado:"2026-02-25"},
         {chave:"TOTSVC-7403",resumo:"Atualização APPSERVER - 24.3.1.5 - Servidor - APP-2",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-02-25",atualizado:"2026-02-25"},
         {chave:"TOTSVC-7407",resumo:"Computador de Glaucio sem ligar",setor:"CPD",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-26",atualizado:"2026-02-26"},
@@ -1090,65 +1181,65 @@
 
     // -------------------- JULHO/2026 --------------------
     const JULHO_DATA = [
-        {chave:"TOTSVC-7786",resumo:"Exclusão de movimentação",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-01",atualizado:"2026-07-01"},
-        {chave:"TOTSVC-7787",resumo:"Exclusão de movimentação",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-01",atualizado:"2026-07-01"},
-        {chave:"TOTSVC-7788",resumo:"Ajuste de saldo",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-01",atualizado:"2026-07-01"},
-        {chave:"TOTSVC-7789",resumo:"Rede instável e Rack desligado",setor:"",relator:"Luiz Emanuel",prioridade:"Gravíssima",resolucao:"Corrigido",criado:"2026-07-02",atualizado:"2026-07-02"},
+        {chave:"TOTSVC-7786",resumo:"Exclusão de movimentação",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-01",atualizado:"2026-07-01"},
+        {chave:"TOTSVC-7787",resumo:"Exclusão de movimentação",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-01",atualizado:"2026-07-01"},
+        {chave:"TOTSVC-7788",resumo:"Ajuste de saldo",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-01",atualizado:"2026-07-01"},
+        {chave:"TOTSVC-7789",resumo:"Rede instável e Rack desligado",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Gravíssima",resolucao:"Corrigido",criado:"2026-07-02",atualizado:"2026-07-02"},
         {chave:"TOTSVC-7791",resumo:"Parametrização de sistema",setor:"",relator:"glauber.silva@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-02",atualizado:"2026-07-02"},
-        {chave:"TOTSVC-7792",resumo:"Notebook com problemas de rede - Thuane",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-02",atualizado:"2026-07-02"},
-        {chave:"TOTSVC-7793",resumo:"Modulo de Estoque",setor:"",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-02",atualizado:"2026-07-02"},
-        {chave:"TOTSVC-7794",resumo:"Retroceder mais dias",setor:"",relator:"Gislene Peruzzi Garcia Dos Santos",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
-        {chave:"TOTSVC-7795",resumo:"Liberação de acesso - Concorsio Joinville",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
-        {chave:"TOTSVC-7796",resumo:"Redefinição de senha",setor:"",relator:"TATIANE MACIEL BARROS ALMEIDA DE SOUZA",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
-        {chave:"TOTSVC-7797",resumo:"Exclusão de registros",setor:"",relator:"constasrec@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
-        {chave:"TOTSVC-7798",resumo:"Criação de usuário - Protheus",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
-        {chave:"TOTSVC-7799",resumo:"Notebook Contabilidade",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-03",atualizado:"2026-07-03"},
-        {chave:"TOTSVC-7800",resumo:"Problema marcação - FACE_ID",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
-        {chave:"TOTSVC-7801",resumo:"Atualizar TABELA S-047 - Empresa 14 - Sinales",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-04",atualizado:"2026-07-04"},
-        {chave:"TOTSVC-7802",resumo:"Entrega do Scanner Zebra DS2278",setor:"",relator:"roberto.croccia",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-06",atualizado:"2026-07-06"},
-        {chave:"TOTSVC-7803",resumo:"Criação de usuário - Protheus",setor:"",relator:"ALLEXYA FERNANDES COSTA",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
-        {chave:"TOTSVC-7804",resumo:"Problema para lançar Pré nota",setor:"",relator:"adm.dnit@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
-        {chave:"TOTSVC-7805",resumo:"Colaborador não consta no Backoffice",setor:"",relator:"Luiz Henrique",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
-        {chave:"TOTSVC-7806",resumo:"Acesso ao UNIFI",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
-        {chave:"TOTSVC-7807",resumo:"Instalação do Roteador Ubiquit - Refeitorio",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
-        {chave:"TOTSVC-7808",resumo:"Problema na conexão de rede",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
+        {chave:"TOTSVC-7792",resumo:"Notebook com problemas de rede - Thuane",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-02",atualizado:"2026-07-02"},
+        {chave:"TOTSVC-7793",resumo:"Modulo de Estoque",setor:"CTB",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-02",atualizado:"2026-07-02"},
+        {chave:"TOTSVC-7794",resumo:"Retroceder mais dias",setor:"Filial",relator:"Gislene Peruzzi Garcia Dos Santos",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
+        {chave:"TOTSVC-7795",resumo:"Liberação de acesso - Concorsio Joinville",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
+        {chave:"TOTSVC-7796",resumo:"Redefinição de senha",setor:"Filial",relator:"TATIANE MACIEL BARROS ALMEIDA DE SOUZA",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
+        {chave:"TOTSVC-7797",resumo:"Exclusão de registros",setor:"FIN",relator:"constasrec@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
+        {chave:"TOTSVC-7798",resumo:"Criação de usuário - Protheus",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
+        {chave:"TOTSVC-7799",resumo:"Notebook Contabilidade",setor:"CTB",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-03",atualizado:"2026-07-03"},
+        {chave:"TOTSVC-7800",resumo:"Problema marcação - FACE_ID",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-03",atualizado:"2026-07-03"},
+        {chave:"TOTSVC-7801",resumo:"Atualizar TABELA S-047 - Empresa 14 - Sinales",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-04",atualizado:"2026-07-04"},
+        {chave:"TOTSVC-7802",resumo:"Entrega do Scanner Zebra DS2278",setor:"CTB",relator:"roberto.croccia",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-06",atualizado:"2026-07-06"},
+        {chave:"TOTSVC-7803",resumo:"Criação de usuário - Protheus",setor:"TIC",relator:"ALLEXYA FERNANDES COSTA",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
+        {chave:"TOTSVC-7804",resumo:"Problema para lançar Pré nota",setor:"Filial",relator:"adm.dnit@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
+        {chave:"TOTSVC-7805",resumo:"Colaborador não consta no Backoffice",setor:"DP",relator:"Luiz Henrique",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
+        {chave:"TOTSVC-7806",resumo:"Acesso ao UNIFI",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
+        {chave:"TOTSVC-7807",resumo:"Instalação do Roteador Ubiquit - Refeitorio",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
+        {chave:"TOTSVC-7808",resumo:"Problema na conexão de rede",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
         {chave:"TOTSVC-7809",resumo:"Erro ao realizar marcação",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-06",atualizado:"2026-07-06"},
         {chave:"TOTSVC-7811",resumo:"Ativação Office",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
-        {chave:"TOTSVC-7812",resumo:"Exclusão de movimentação",setor:"",relator:"contasrec@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
-        {chave:"TOTSVC-7813",resumo:"Extrato bancario",setor:"",relator:"contasrec@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
-        {chave:"TOTSVC-7814",resumo:"Acesso Guarita",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-07",atualizado:"2026-07-07"},
-        {chave:"TOTSVC-7815",resumo:"Excluir registro de PA",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
-        {chave:"TOTSVC-7816",resumo:"Exclusão de movimentação bancarias",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
-        {chave:"TOTSVC-7817",resumo:"Alterar o tipo de documento",setor:"",relator:"Deivysson José de Amorim Barros",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
-        {chave:"TOTSVC-7818",resumo:"Erro ao salvar Ficha medica",setor:"",relator:"Maria Luíza Vasconcelos de Carvalho",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
-        {chave:"TOTSVC-7819",resumo:"Cadatro de Email - Event View",setor:"",relator:"lucas.henrique@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
+        {chave:"TOTSVC-7812",resumo:"Exclusão de movimentação",setor:"FIN",relator:"contasrec@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
+        {chave:"TOTSVC-7813",resumo:"Extrato bancario",setor:"FIN",relator:"contasrec@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
+        {chave:"TOTSVC-7814",resumo:"Acesso Guarita",setor:"Guarita",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-07",atualizado:"2026-07-07"},
+        {chave:"TOTSVC-7815",resumo:"Excluir registro de PA",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
+        {chave:"TOTSVC-7816",resumo:"Exclusão de movimentação bancarias",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
+        {chave:"TOTSVC-7817",resumo:"Alterar o tipo de documento",setor:"FIN",relator:"Deivysson José de Amorim Barros",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
+        {chave:"TOTSVC-7818",resumo:"Erro ao salvar Ficha medica",setor:"SST",relator:"Maria Luíza Vasconcelos de Carvalho",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
+        {chave:"TOTSVC-7819",resumo:"Cadatro de Email - Event View",setor:"DP",relator:"lucas.henrique@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-07",atualizado:"2026-07-07"},
         {chave:"TOTSVC-7820",resumo:"Problema para acessar a maquina",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-08",atualizado:"2026-07-08"},
-        {chave:"TOTSVC-7823",resumo:"Configuração de Leitor de codigo de barras",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-08",atualizado:"2026-07-08"},
+        {chave:"TOTSVC-7823",resumo:"Configuração de Leitor de codigo de barras",setor:"CTB",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-08",atualizado:"2026-07-08"},
         {chave:"TOTSVC-7822",resumo:"Problema para reculcular uma rescisão",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-08",atualizado:"2026-07-08"},
         {chave:"TOTSVC-7824",resumo:"Incluir colaboradores na empresa 18",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-08",atualizado:"2026-07-08"},
         {chave:"TOTSVC-7825",resumo:"Cadastro de comprador - empresa 12",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-08",atualizado:"2026-07-08"},
         {chave:"TOTSVC-7826",resumo:"Transferencias de estruturas",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-08",atualizado:"2026-07-08"},
-        {chave:"TOTSVC-7827",resumo:"Cadastro de usuário portal MEU RH",setor:"",relator:"poliana.dias@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-08",atualizado:"2026-07-08"},
-        {chave:"TOTSVC-7821",resumo:"CRIAR CÓDIGO PARA CONSIGNADO CONS SINALES 14",setor:"",relator:"dp-pe@serttel.com.br",prioridade:"Gravíssima",resolucao:"Corrigido",criado:"2026-07-08",atualizado:"2026-07-09"},
-        {chave:"TOTSVC-7829",resumo:"Solicitação de Saldo Extra - Filial 21",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Recusado",criado:"2026-07-09",atualizado:"2026-07-09"},
+        {chave:"TOTSVC-7827",resumo:"Cadastro de usuário portal MEU RH",setor:"Filial",relator:"poliana.dias@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-08",atualizado:"2026-07-08"},
+        {chave:"TOTSVC-7821",resumo:"CRIAR CÓDIGO PARA CONSIGNADO CONS SINALES 14",setor:"DP",relator:"dp-pe@serttel.com.br",prioridade:"Gravíssima",resolucao:"Corrigido",criado:"2026-07-08",atualizado:"2026-07-09"},
+        {chave:"TOTSVC-7829",resumo:"Solicitação de Saldo Extra - Filial 21",setor:"SUP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Recusado",criado:"2026-07-09",atualizado:"2026-07-09"},
         {chave:"TOTSVC-7830",resumo:"Adicionar como Aprovador e comprador - Empresa 16",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-09",atualizado:"2026-07-09"},
         {chave:"TOTSVC-7790",resumo:"TRNASMISSÃO NOTA FISCAL: FILIAL 41 - REMESSA - REJEIÇÃO 930",setor:"",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-02",atualizado:"2026-07-09"},
         {chave:"TOTSVC-7832",resumo:"Problema ao acessar a Trasf. Contabil",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-09",atualizado:"2026-07-09"},
         {chave:"TOTSVC-7833",resumo:"Exclusão de PA´s Antigas",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-09",atualizado:"2026-07-09"},
-        {chave:"TOTSVC-7834",resumo:"Ajustes envio evento admissão S-2200 - YURI LIMA SOARES - 092.103.034-74",setor:"",relator:"viviane.matias@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-09",atualizado:"2026-07-09"},
-        {chave:"TOTSVC-7835",resumo:"Enviar o evento de transferência do funcionário para o ESOCIAL - ESOCIAL S-2206 - YURI LIMA SOARES - 092.103.034-74",setor:"",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-09",atualizado:"2026-07-09"},
-        {chave:"TOTSVC-7836",resumo:"Reset senha MeuRH - Miguel Eduardo da Rosa",setor:"",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
-        {chave:"TOTSVC-7838",resumo:"Instalação PlacaPRO",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
-        {chave:"TOTSVC-7839",resumo:"Retirada da câmera localizada na copa.",setor:"",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
-        {chave:"TOTSVC-7840",resumo:"Jurídico - Falha na tela e arquivo suspeito",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
-        {chave:"TOTSVC-7841",resumo:"Falha ao carregar Google Drive - Christopher",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
-        {chave:"TOTSVC-7842",resumo:"Cabeamento de rede para P&D - Leonardo",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
-        {chave:"TOTSVC-7843",resumo:"Erro base INSS e FGTS ESOCIAL",setor:"",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
-        {chave:"TOTSVC-7844",resumo:"Aberto chamado junto a Trust",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
-        {chave:"TOTSVC-7845",resumo:"Aberto chamado UMTELECOM",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
+        {chave:"TOTSVC-7834",resumo:"Ajustes envio evento admissão S-2200 - YURI LIMA SOARES - 092.103.034-74",setor:"Filial",relator:"viviane.matias@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-09",atualizado:"2026-07-09"},
+        {chave:"TOTSVC-7835",resumo:"Enviar o evento de transferência do funcionário para o ESOCIAL - ESOCIAL S-2206 - YURI LIMA SOARES - 092.103.034-74",setor:"DP",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-09",atualizado:"2026-07-09"},
+        {chave:"TOTSVC-7836",resumo:"Reset senha MeuRH - Miguel Eduardo da Rosa",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
+        {chave:"TOTSVC-7838",resumo:"Instalação PlacaPRO",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
+        {chave:"TOTSVC-7839",resumo:"Retirada da câmera localizada na copa.",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
+        {chave:"TOTSVC-7840",resumo:"Jurídico - Falha na tela e arquivo suspeito",setor:"JUR",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
+        {chave:"TOTSVC-7841",resumo:"Falha ao carregar Google Drive - Christopher",setor:"SUP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
+        {chave:"TOTSVC-7842",resumo:"Cabeamento de rede para P&D - Leonardo",setor:"P&D",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-13",atualizado:"2026-07-13"},
+        {chave:"TOTSVC-7843",resumo:"Erro base INSS e FGTS ESOCIAL",setor:"DP",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
+        {chave:"TOTSVC-7844",resumo:"Aberto chamado junto a Trust",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
+        {chave:"TOTSVC-7845",resumo:"Aberto chamado UMTELECOM",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
         {chave:"TOTSVC-7846",resumo:"Retirar empréstimo 03 - 101769 - CRISTIANO",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
-        {chave:"TOTSVC-7847",resumo:"Boleto TOTVS NF 04499679",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
-        {chave:"TOTSVC-7848",resumo:"Ajustes transferências funcionário NIVIA",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
+        {chave:"TOTSVC-7847",resumo:"Boleto TOTVS NF 04499679",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
+        {chave:"TOTSVC-7848",resumo:"Ajustes transferências funcionário NIVIA",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
         {chave:"TOTSVC-7849",resumo:"Exclusão registro SRE (Trnasferência) errado",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-13",atualizado:"2026-07-13"},
         {chave:"TOTSVC-7850",resumo:"LIBERAÇÃO DA EMPRESA 18 - CONSORCIO BRT",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-14",atualizado:"2026-07-14"},
         {chave:"TOTSVC-7851",resumo:"Cadastro de Certificado",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-14",atualizado:"2026-07-14"},
@@ -1158,38 +1249,38 @@
         {chave:"TOTSVC-7855",resumo:"não está constando no BackOffice",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-14",atualizado:"2026-07-14"},
         {chave:"TOTSVC-7856",resumo:"Adicionar impressora - ADM PORTO",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-14",atualizado:"2026-07-14"},
         {chave:"TOTSVC-7831",resumo:"Adicionar como Aprovador e comprador - Empresa 18",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Falha no hardware",criado:"2026-07-09",atualizado:"2026-07-14"},
-        {chave:"TOTSVC-7857",resumo:"Teclado de Nivia Sem funcionar",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-14",atualizado:"2026-07-14"},
-        {chave:"TOTSVC-7858",resumo:"Cadastro de Autocad",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-14",atualizado:"2026-07-14"},
-        {chave:"TOTSVC-7859",resumo:"Exclusão de registro contas a pagar",setor:"",relator:"Alana Messias",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-15",atualizado:"2026-07-15"},
-        {chave:"TOTSVC-7860",resumo:"Máquina Filipe - CPD",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-15",atualizado:"2026-07-15"},
-        {chave:"TOTSVC-7828",resumo:"Valor de 5,88 R$ Banco BANCO SANTANDER  13.000527-6 CC 110200006 dia 05/06/2026  não passou para a contabilidade",setor:"",relator:"Henrique Estevam",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-09",atualizado:"2026-07-15"},
+        {chave:"TOTSVC-7857",resumo:"Teclado de Nivia Sem funcionar",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-14",atualizado:"2026-07-14"},
+        {chave:"TOTSVC-7858",resumo:"Cadastro de Autocad",setor:"DER",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-14",atualizado:"2026-07-14"},
+        {chave:"TOTSVC-7859",resumo:"Exclusão de registro contas a pagar",setor:"Filial",relator:"Alana Messias",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-15",atualizado:"2026-07-15"},
+        {chave:"TOTSVC-7860",resumo:"Máquina Filipe - CPD",setor:"CPD",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-15",atualizado:"2026-07-15"},
+        {chave:"TOTSVC-7828",resumo:"Valor de 5,88 R$ Banco BANCO SANTANDER  13.000527-6 CC 110200006 dia 05/06/2026  não passou para a contabilidade",setor:"CTB",relator:"Henrique Estevam",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-09",atualizado:"2026-07-15"},
         {chave:"TOTSVC-7861",resumo:"Ao alterar o cadastro do funcionário apresenta o erro: Funcionário não enviado ao TAF. Erro: 000025",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-15",atualizado:"2026-07-15"},
-        {chave:"TOTSVC-7862",resumo:"Criação de usuário - Protheus",setor:"",relator:"paulo cesar bongatti lombardi",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-15",atualizado:"2026-07-15"},
-        {chave:"TOTSVC-7863",resumo:"Liberação de cadastro Clock-in",setor:"",relator:"poliana.dias@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-15",atualizado:"2026-07-15"},
-        {chave:"TOTSVC-7864",resumo:"Máquina Vera - CPD",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-15",atualizado:"2026-07-15"},
-        {chave:"TOTSVC-7865",resumo:"Certificado - SINALES",setor:"",relator:"leandro.silva@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-15",atualizado:"2026-07-15"},
+        {chave:"TOTSVC-7862",resumo:"Criação de usuário - Protheus",setor:"Filial",relator:"paulo cesar bongatti lombardi",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-15",atualizado:"2026-07-15"},
+        {chave:"TOTSVC-7863",resumo:"Liberação de cadastro Clock-in",setor:"Filial",relator:"poliana.dias@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-15",atualizado:"2026-07-15"},
+        {chave:"TOTSVC-7864",resumo:"Máquina Vera - CPD",setor:"CPD",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-15",atualizado:"2026-07-15"},
+        {chave:"TOTSVC-7865",resumo:"Certificado - SINALES",setor:"FIlial",relator:"leandro.silva@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-15",atualizado:"2026-07-15"},
         {chave:"TOTSVC-7866",resumo:"Ajustes erro TRANSFERÊNCIAS",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-15",atualizado:"2026-07-15"},
         {chave:"TOTSVC-7868",resumo:"Ajustes transferências funcionário",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-15",atualizado:"2026-07-15"},
-        {chave:"TOTSVC-7867",resumo:"Ajustes erro TRANSFERÊNCIAS",setor:"",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-15",atualizado:"2026-07-15"},
+        {chave:"TOTSVC-7867",resumo:"Ajustes erro TRANSFERÊNCIAS",setor:"DP",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-15",atualizado:"2026-07-15"},
         {chave:"TOTSVC-7869",resumo:"Ajustes transferências funcionário",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-15",atualizado:"2026-07-15"},
-        {chave:"TOTSVC-7870",resumo:"Reset de senha MeuRH - SP",setor:"",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7873",resumo:"Problema ao imprimir - PORTO",setor:"",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7875",resumo:"Configuração impressora - Marcus",setor:"",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7874",resumo:"AnyDesk - Tomaz - CPD",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7876",resumo:"Impressora - Filipe - CPD",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7877",resumo:"Impressora - Vera - CPD",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7872",resumo:"Problema de acesso Anydesk  máquina Tomaz",setor:"",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7871",resumo:"KELVYN ANDRADE DIAS - CRIAR USUÁRIO TOTVS - (ESTAGIÁRIO ADMNISTRATIVO)",setor:"",relator:"marcio.silva@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7878",resumo:"Reset cadastro Portal Meu RH",setor:"",relator:"gelson.santos@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7879",resumo:"Criação de um novo grupo DAL",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7880",resumo:"Erro de numeração - Pedido de compra",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7881",resumo:"Reset de senha - notebook",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7870",resumo:"Reset de senha MeuRH - SP",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7873",resumo:"Problema ao imprimir - PORTO",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7875",resumo:"Configuração impressora - Marcus",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7874",resumo:"AnyDesk - Tomaz - CPD",setor:"CPD",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7876",resumo:"Impressora - Filipe - CPD",setor:"CPD",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7877",resumo:"Impressora - Vera - CPD",setor:"CPD",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7872",resumo:"Problema de acesso Anydesk  máquina Tomaz",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7871",resumo:"KELVYN ANDRADE DIAS - CRIAR USUÁRIO TOTVS - (ESTAGIÁRIO ADMNISTRATIVO)",setor:"Filial",relator:"marcio.silva@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7878",resumo:"Reset cadastro Portal Meu RH",setor:"INFRA",relator:"gelson.santos@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7879",resumo:"Criação de um novo grupo DAL",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7880",resumo:"Erro de numeração - Pedido de compra",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-20",atualizado:"2026-07-20"},
+        {chave:"TOTSVC-7881",resumo:"Reset de senha - notebook",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-20",atualizado:"2026-07-20"},
         {chave:"TOTSVC-7882",resumo:"Mudança de data de movimentação",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-20",atualizado:"2026-07-20"},
-        {chave:"TOTSVC-7883",resumo:"Problema na impressora - Porto",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-21",atualizado:"2026-07-21"},
-        {chave:"TOTSVC-7884",resumo:"AnyDesk - Vera - Acesso fixo",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-21",atualizado:"2026-07-21"},
-        {chave:"TOTSVC-7885",resumo:"Exclusão de registros - Prod. x Cod. v. decl",setor:"",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-21",atualizado:"2026-07-21"},
+        {chave:"TOTSVC-7883",resumo:"Problema na impressora - Porto",setor:"FIlial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-21",atualizado:"2026-07-21"},
+        {chave:"TOTSVC-7884",resumo:"AnyDesk - Vera - Acesso fixo",setor:"CPD",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-21",atualizado:"2026-07-21"},
+        {chave:"TOTSVC-7885",resumo:"Exclusão de registros - Prod. x Cod. v. decl",setor:"CTB",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-21",atualizado:"2026-07-21"},
         {chave:"TOTSVC-7886",resumo:"Exclusão de registros duplicados",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-21",atualizado:"2026-07-21"},
-        {chave:"TOTSVC-7891",resumo:"Erro lançamento Nota FIscal eletrônica -  DOC ENTRADA - COnsorcio 17",setor:"",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-23",atualizado:"2026-07-23"}
+        {chave:"TOTSVC-7891",resumo:"Erro lançamento Nota FIscal eletrônica -  DOC ENTRADA - COnsorcio 17",setor:"FIS",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-23",atualizado:"2026-07-23"}
     ];
 
     // ========================================================================
@@ -1204,11 +1295,7 @@
     const julhoData     = JULHO_DATA.filter(i => i.criado && i.criado.startsWith('2026-07'));
 
     // ========================================================================
-<<<<<<< HEAD
     // DEMAIS FUNÇÕES 
-=======
-    // DEMAIS FUNÇÕES
->>>>>>> 3a984608725b596b6ebe22edde03baf72b2dfe88
     // ========================================================================
 
     let allIssues = [];
@@ -1395,23 +1482,31 @@
         return filtered;
     }
 
-    let setorChart, relatorChart, resolChart, timelineChart;
+    let setorChart, relatorChart, resolChart, prioridadeChart, timelineChart;
+    const priorityColors = { 'Gravíssima': '#d8564c', 'Crítica': '#e6903a', 'Alta': '#3f7fb6', 'Média': '#7c63b0', 'Baixa': '#2fa066' };
+    const priorityOrder = ['Gravíssima', 'Crítica', 'Alta', 'Média', 'Baixa'];
 
     function updateDashboard() {
         let filtered = getFilteredData();
         let totalFiltrados = filtered.length;
         let resolvidosCount = filtered.filter(i=>config.resolvedTypes.has(i.resolucao)).length;
+        let criticosCount = filtered.filter(i=>config.criticalPriorities.has(i.prioridade)).length;
+        let taxaResolucao = totalFiltrados > 0 ? Math.round((resolvidosCount / totalFiltrados) * 100) : 0;
+        let setoresAtivos = Array.from(activeSectors.values()).filter(v=>v===true).length;
         document.getElementById('statsGrid').innerHTML = `
             <div class="stat-card"><i class="fa-solid fa-ticket"></i><div class="stat-number">${totalFiltrados}</div><div class="stat-label">Chamados filtrados</div></div>
             <div class="stat-card"><i class="fas fa-check-circle"></i><div class="stat-number">${resolvidosCount}</div><div class="stat-label">Resolvidos</div></div>
+            <div class="stat-card"><i class="fas fa-percent"></i><div class="stat-number">${taxaResolucao}%</div><div class="stat-label">Taxa de resolução</div></div>
+<!--            <div class="stat-card"><i class="fas fa-exclamation-triangle"></i><div class="stat-number">${criticosCount}</div><div class="stat-label">Prioridade crítica</div></div> -->
+            <div class="stat-card"><i class="fas fa-building"></i><div class="stat-number">${setoresAtivos}</div><div class="stat-label">Setores</div></div>
         `;
 
         let setorMap = new Map();
         allIssues.forEach(i=>{ let s = i.setor && i.setor.trim()!=='' ? i.setor : 'Não informado'; if(activeSectors.get(s)) setorMap.set(s,(setorMap.get(s)||0)+1); });
         let setorLabels = Array.from(setorMap.keys());
         let setorData = Array.from(setorMap.values());
-        let activeColors = ['#0d5533','#56ab6b','#3f88b6','#e68a2e','#b3413a','#6a4c9c','#f4b942','#89a7b1','#d9738a','#9b9b7a','#4a8c8c','#c46d5e'];
-        let inactiveColor = '#cccccc';
+        let activeColors = ['#0d5533','#2fa066','#3f7fb6','#e6903a','#d8564c','#7c63b0','#f4c542','#89a7b1','#d9738a','#9b9b7a','#4a8c8c','#c46d5e'];
+        let inactiveColor = '#d8dfda';
         let bgColors = setorLabels.map((label, idx) => activeSectors.get(label) === true ? activeColors[idx % activeColors.length] : inactiveColor);
         if(setorChart) setorChart.destroy();
         setorChart = new Chart(document.getElementById('setorChart'), {
@@ -1500,16 +1595,26 @@
         let relMap = new Map(); filtered.forEach(i=>relMap.set(i.relator,(relMap.get(i.relator)||0)+1));
         let topRel = Array.from(relMap.entries()).sort((a,b)=>b[1]-a[1]).slice(0,5);
         if(relatorChart) relatorChart.destroy();
-        relatorChart = new Chart(document.getElementById('relatorChart'),{type:'bar',data:{labels:topRel.map(r=>r[0].length>22?r[0].substring(0,20)+'…':r[0]),datasets:[{label:'Chamados',data:topRel.map(r=>r[1]),backgroundColor:'#3f88b6'}]}});
+        relatorChart = new Chart(document.getElementById('relatorChart'),{type:'bar',data:{labels:topRel.map(r=>r[0].length>22?r[0].substring(0,20)+'…':r[0]),datasets:[{label:'Chamados',data:topRel.map(r=>r[1]),backgroundColor:'#3f7fb6',borderRadius:8,maxBarThickness:42}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
 
         let resolMap = new Map(); filtered.forEach(i=>resolMap.set(i.resolucao,(resolMap.get(i.resolucao)||0)+1));
         if(resolChart) resolChart.destroy();
-        resolChart = new Chart(document.getElementById('resolucaoChart'),{type:'bar',data:{labels:Array.from(resolMap.keys()),datasets:[{label:'Quantidade',data:Array.from(resolMap.values()),backgroundColor:'#56ab6b'}]}});
+        resolChart = new Chart(document.getElementById('resolucaoChart'),{type:'bar',data:{labels:Array.from(resolMap.keys()),datasets:[{label:'Quantidade',data:Array.from(resolMap.values()),backgroundColor:'#2fa066',borderRadius:8,maxBarThickness:42}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+
+        let priMap = new Map(); filtered.forEach(i=>priMap.set(i.prioridade,(priMap.get(i.prioridade)||0)+1));
+        let priLabels = priorityOrder.filter(p=>priMap.has(p)).concat(Array.from(priMap.keys()).filter(p=>!priorityOrder.includes(p)));
+        if(prioridadeChart) prioridadeChart.destroy();
+        prioridadeChart = new Chart(document.getElementById('prioridadeChart'),{type:'doughnut',data:{labels:priLabels,datasets:[{data:priLabels.map(p=>priMap.get(p)),backgroundColor:priLabels.map(p=>priorityColors[p]||'#93a89f'),borderWidth:2,borderColor:'#ffffff',hoverOffset:0}]},options:{responsive:true,maintainAspectRatio:true,cutout:'62%',plugins:{legend:{position:'right',labels:{boxWidth:12,boxHeight:12,padding:8}}}}});
 
         let timeMap = new Map(); filtered.forEach(i=>{ if(i.atualizado) timeMap.set(i.atualizado,(timeMap.get(i.atualizado)||0)+1); });
-        let sortedDates = Array.from(timeMap.keys()).sort();
+        let createdMap = new Map(); filtered.forEach(i=>{ if(i.criado) createdMap.set(i.criado,(createdMap.get(i.criado)||0)+1); });
+        let allDatesSet = new Set([...timeMap.keys(), ...createdMap.keys()]);
+        let sortedDates = Array.from(allDatesSet).sort();
         if(timelineChart) timelineChart.destroy();
-        timelineChart = new Chart(document.getElementById('timelineChart'),{type:'line',data:{labels:sortedDates.map(d=>d.split('-').reverse().join('/')),datasets:[{label:'Chamados (data de fechamento)',data:sortedDates.map(d=>timeMap.get(d)),borderColor:'#e68a2e',backgroundColor:'rgba(230,138,46,0.05)',fill:true}]}});
+        timelineChart = new Chart(document.getElementById('timelineChart'),{type:'line',data:{labels:sortedDates.map(d=>d.split('-').reverse().join('/')),datasets:[
+            {label:'Criados',data:sortedDates.map(d=>createdMap.get(d)||0),borderColor:'#3f7fb6',backgroundColor:'rgba(63,127,182,0.08)',fill:true,tension:0.3,pointRadius:2},
+            {label:'Resolvidos',data:sortedDates.map(d=>timeMap.get(d)||0),borderColor:'#2fa066',backgroundColor:'rgba(47,160,102,0.08)',fill:true,tension:0.3,pointRadius:2}
+        ]},options:{responsive:true,maintainAspectRatio:true,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
 
         let tbody = document.getElementById('tableBody');
         let rows = [...filtered].sort((a,b)=>b.atualizado.localeCompare(a.atualizado));
@@ -1638,7 +1743,7 @@
             { nome: 'Abril',    ano: '2026', dados: abrilData,     inicio: '01/04/2026', fim: '30/04/2026' },
             { nome: 'Maio',     ano: '2026', dados: maioData,      inicio: '01/05/2026', fim: '31/05/2026' },
             { nome: 'Junho',    ano: '2026', dados: junhoData,     inicio: '01/06/2026', fim: '30/06/2026' },
-    //        { nome: 'Julho',    ano: '2026', dados: julhoData,     inicio: '01/07/2026', fim: '31/07/2026' }
+            { nome: 'Julho',    ano: '2026', dados: julhoData,     inicio: '01/07/2026', fim: '31/07/2026' }
         ];
         months.forEach(m => {
             const key = buildMonthKey(m.nome, m.ano);
