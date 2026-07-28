@@ -69,9 +69,9 @@
                 datasets: [{
                     data: setorData,
                     backgroundColor: bgColors,
-                    borderWidth: 2,
+                    borderWidth: 1,
                     borderColor: '#ffffff',
-                    hoverOffset: 10
+                    hoverOffset: 1
                 }]
             },
             options: {
@@ -202,6 +202,8 @@
 
         if (meses.length < 2) {
             if (setorTimelineChart) { setorTimelineChart.destroy(); setorTimelineChart = null; }
+            const tip = document.getElementById('setorTimelineTooltip');
+            if (tip) tip.classList.remove('active');
             if (wrap) wrap.style.display = 'none';
             if (emptyState) emptyState.style.display = 'flex';
             return;
@@ -239,13 +241,77 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 interaction: { mode: 'index', intersect: false },
-                plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, boxHeight: 12, padding: 8 } } },
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, boxHeight: 12, padding: 8 } },
+                    tooltip: { enabled: false, external: setorTimelineExternalTooltip }
+                },
                 scales: {
                     y: { beginAtZero: true, stacked: true, ticks: { precision: 0 } },
                     x: { stacked: true }
                 }
             }
         });
+    }
+
+    function setorTimelineExternalTooltip(context) {
+        const el = document.getElementById('setorTimelineTooltip');
+        if (!el) return;
+        const tooltipModel = context.tooltip;
+
+        if (!tooltipModel || tooltipModel.opacity === 0) {
+            el.classList.remove('active');
+            return;
+        }
+
+        const titleLines = tooltipModel.title || [];
+        const items = (tooltipModel.dataPoints || [])
+            .filter(dp => typeof dp.raw === 'number' && dp.raw > 0)
+            .sort((a, b) => b.raw - a.raw);
+        const total = items.reduce((sum, dp) => sum + dp.raw, 0);
+        const MAX_ITEMS = 20; // acima disso, resume em vez de rolar
+        const visibleItems = items.slice(0, MAX_ITEMS);
+        const restCount = items.length - visibleItems.length;
+        const restTotal = items.slice(MAX_ITEMS).reduce((sum, dp) => sum + dp.raw, 0);
+
+        let html = '';
+        if (titleLines.length) html += `<div class="ctt-title">${titleLines.join(' ')}</div>`;
+        if (!items.length) {
+            html += `<div class="ctt-row"><span class="ctt-label">Nenhum chamado neste mês</span></div>`;
+        } else {
+            html += '<div class="ctt-body">';
+            visibleItems.forEach(dp => {
+                const color = dp.dataset.borderColor || dp.dataset.backgroundColor;
+                html += `<div class="ctt-row">
+                    <span class="ctt-dot" style="background:${color};"></span>
+                    <span class="ctt-label">${dp.dataset.label}</span>
+                    <span class="ctt-value">${dp.raw}</span>
+                </div>`;
+            });
+            if (restCount > 0) {
+                html += `<div class="ctt-row ctt-more">
+                    <span class="ctt-label">+${restCount} outro${restCount > 1 ? 's' : ''} setor${restCount > 1 ? 'es' : ''}</span>
+                    <span class="ctt-value">${restTotal}</span>
+                </div>`;
+            }
+            html += '</div>';
+            html += `<div class="ctt-total"><span>Total</span><span>${total}</span></div>`;
+        }
+        el.innerHTML = html;
+
+        const canvasRect = context.chart.canvas.getBoundingClientRect();
+        el.classList.add('active');
+        // Mede o tooltip já visível para poder ajustar a posição sem estourar a viewport
+        const elRect = el.getBoundingClientRect();
+        let left = canvasRect.left + tooltipModel.caretX + 14;
+        let top = canvasRect.top + tooltipModel.caretY - elRect.height / 2;
+
+        if (left + elRect.width > window.innerWidth - 8) left = canvasRect.left + tooltipModel.caretX - elRect.width - 14;
+        if (left < 8) left = 8;
+        if (top + elRect.height > window.innerHeight - 8) top = window.innerHeight - elRect.height - 8;
+        if (top < 8) top = 8;
+
+        el.style.left = left + 'px';
+        el.style.top = top + 'px';
     }
 
     function renderHeatmap(filtered) {

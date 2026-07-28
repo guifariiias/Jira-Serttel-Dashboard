@@ -93,7 +93,12 @@
             { nome: 'Abril',    ano: '2026', dados: abrilData,     inicio: '01/04/2026', fim: '30/04/2026' },
             { nome: 'Maio',     ano: '2026', dados: maioData,      inicio: '01/05/2026', fim: '31/05/2026' },
             { nome: 'Junho',    ano: '2026', dados: junhoData,     inicio: '01/06/2026', fim: '30/06/2026' },
-            { nome: 'Julho',    ano: '2026', dados: julhoData,     inicio: '01/07/2026', fim: '31/07/2026' }
+            { nome: 'Julho',    ano: '2026', dados: julhoData,     inicio: '01/07/2026', fim: '31/07/2026' },
+            { nome: 'Agosto',   ano: '2026', dados: agostoData,    inicio: '01/08/2026', fim: '31/08/2026' },
+            { nome: 'Setembro', ano: '2026', dados: setembroData,  inicio: '01/09/2026', fim: '30/09/2026' },
+            { nome: 'Outubro',  ano: '2026', dados: outubroData,   inicio: '01/10/2026', fim: '31/10/2026' },
+            { nome: 'Novembro', ano: '2026', dados: novembroData,  inicio: '01/11/2026', fim: '30/11/2026' },
+            { nome: 'Dezembro', ano: '2026', dados: dezembroData,  inicio: '01/12/2026', fim: '31/12/2026' },
         ];
         months.forEach(m => {
             const key = buildMonthKey(m.nome, m.ano);

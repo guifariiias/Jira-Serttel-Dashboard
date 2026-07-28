@@ -585,3 +585,13 @@
     const maioData      = APRIL_MAY_DATA.filter(i => i.criado && i.criado.startsWith('2026-05'));
     const junhoData     = JUNE_DATA.filter(i => i.criado && i.criado.startsWith('2026-06'));
     const julhoData     = JULHO_DATA.filter(i => i.criado && i.criado.startsWith('2026-07'));
+
+    // -------------------- PRÓXIMOS MESES (aguardando dados reais) --------------------
+    // Estes meses foram referenciados em Months.js mas ainda não têm chamados importados.
+    // Mantidos como arrays vazios para não quebrar o carregamento; substitua por dados reais
+    // (mesmo formato dos meses acima) assim que a planilha de cada mês estiver disponível.
+    const agostoData    = [];
+    const setembroData  = [];
+    const outubroData   = [];
+    const novembroData  = [];
+    const dezembroData  = [];
