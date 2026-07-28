@@ -1,5 +1,3 @@
-// ChartManager.js — configuração padrão do Chart.js e construção de todos os gráficos do dashboard
-
     Chart.defaults.font.family = "'Inter', 'Segoe UI', Roboto, sans-serif";
     Chart.defaults.color = '#5a7268';
     Chart.defaults.plugins.tooltip.backgroundColor = '#10231c';
@@ -31,6 +29,42 @@
         return { label, avgHours };
     }
 
+    const MESES_ORDEM = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+    function getMesAnterior(mesNome, ano) {
+        const idx = MESES_ORDEM.indexOf(mesNome);
+        if (idx === -1) return null;
+        const totalIdx = idx + parseInt(ano, 10) * 12 - 1;
+        const novoAno = Math.floor(totalIdx / 12);
+        const novoIdx = ((totalIdx % 12) + 12) % 12;
+        return { mes: MESES_ORDEM[novoIdx], ano: String(novoAno) };
+    }
+
+    function buildTrendBadge(current, previous, lowerIsBetter) {
+        if (previous === null || previous === undefined || (previous === 0 && current === 0)) return '';
+        const diff = current - previous;
+        const pct = previous !== 0 ? Math.round((diff / previous) * 100) : 100;
+        if (pct === 0) return `<span class="stat-trend stat-trend-flat"><i class="fas fa-equals"></i> Igual ao mês anterior</span>`;
+        const isUp = pct > 0;
+        const isGood = lowerIsBetter ? !isUp : isUp;
+        const cls = isGood ? 'stat-trend-down' : 'stat-trend-up';
+        const icon = isUp ? 'fa-arrow-up' : 'fa-arrow-down';
+        return `<span class="stat-trend ${cls}"><i class="fas ${icon}"></i> ${Math.abs(pct)}% vs. mês anterior</span>`;
+    }
+
+    function calcularAging(issues, thresholdDays) {
+        const now = new Date();
+        let count = 0;
+        issues.forEach(i => {
+            if (i.resolucao || !i.criado) return;
+            const dCriado = new Date(i.criado + 'T00:00:00');
+            if (isNaN(dCriado.getTime())) return;
+            const diffDays = Math.floor((now - dCriado) / (1000 * 60 * 60 * 24));
+            if (diffDays > thresholdDays) count++;
+        });
+        return count;
+    }
+
     function updateDashboard() {
         let filtered = getFilteredData();
         let totalFiltrados = filtered.length;
@@ -39,13 +73,35 @@
         let taxaResolucao = totalFiltrados > 0 ? Math.round((resolvidosCount / totalFiltrados) * 100) : 0;
         let setoresAtivos = Array.from(activeSectors.values()).filter(v=>v===true).length;
         let tempoMedioResolucao = calcularTempoMedioResolucao(filtered);
+        const AGING_THRESHOLD_DAYS = 7;
+        let agingCount = calcularAging(filtered, AGING_THRESHOLD_DAYS);
+
+        let trendTotalHTML = '';
+        let trendTempoHTML = '';
+        if (!isMergedView && config.mes) {
+            const anterior = getMesAnterior(config.mes, config.ano);
+            if (anterior) {
+                const savedMonths = getSavedMonths();
+                const prevEntry = savedMonths[buildMonthKey(anterior.mes, anterior.ano)];
+                if (prevEntry && prevEntry.issues && prevEntry.issues.length) {
+                    const prevFiltered = getSelectFilteredIssues(prevEntry.issues);
+                    trendTotalHTML = buildTrendBadge(totalFiltrados, prevFiltered.length, true);
+                    const prevTempo = calcularTempoMedioResolucao(prevFiltered);
+                    if (prevTempo.avgHours > 0 || tempoMedioResolucao.avgHours > 0) {
+                        trendTempoHTML = buildTrendBadge(tempoMedioResolucao.avgHours, prevTempo.avgHours, true);
+                    }
+                }
+            }
+        }
+
         document.getElementById('statsGrid').innerHTML = `
-            <div class="stat-card"><i class="fa-solid fa-ticket"></i><span class="info-tip" data-tip="Total de chamados que atendem aos filtros e setores selecionados no momento.">i</span><div class="stat-number">${totalFiltrados}</div><div class="stat-label">Chamados filtrados</div></div>
+            <div class="stat-card"><i class="fa-solid fa-ticket"></i><span class="info-tip" data-tip="Total de chamados que atendem aos filtros e setores selecionados no momento.">i</span><div class="stat-number">${totalFiltrados}</div><div class="stat-label">Chamados filtrados</div>${trendTotalHTML}</div>
             <div class="stat-card"><i class="fas fa-check-circle"></i><span class="info-tip" data-tip="Chamados que já possuem um tipo de resolução preenchido (ex: Corrigido, Cancelado, etc).">i</span><div class="stat-number">${resolvidosCount}</div><div class="stat-label">Resolvidos</div></div>
             <div class="stat-card"><i class="fas fa-percent"></i><span class="info-tip" data-tip="Percentual de chamados resolvidos em relação ao total filtrado (Resolvidos ÷ Filtrados).">i</span><div class="stat-number">${taxaResolucao}%</div><div class="stat-label">Taxa de resolução</div></div>
 <!--            <div class="stat-card"><i class="fas fa-exclamation-triangle"></i><div class="stat-number">${criticosCount}</div><div class="stat-label">Prioridade crítica</div></div> -->
             <div class="stat-card"><i class="fas fa-building"></i><span class="info-tip" data-tip="Quantidade de setores ativos (visíveis) no gráfico de distribuição por setores.">i</span><div class="stat-number">${setoresAtivos}</div><div class="stat-label">Setores</div></div>
-<!--            <div class="stat-card"><i class="fas fa-hourglass-half"></i><span class="info-tip" data-tip="Média de dias entre a criação e a última atualização dos chamados resolvidos. Como a planilha só registra datas (sem hora), o valor é uma aproximação por dia.">i</span><div class="stat-number">${tempoMedioResolucao.label}</div><div class="stat-label">Tempo médio de resolução</div></div> -->
+<!--            <div class="stat-card"><i class="fas fa-hourglass-half"></i><span class="info-tip" data-tip="Média de dias entre a criação e a última atualização dos chamados resolvidos. Como a planilha só registra datas (sem hora), o valor é uma aproximação por dia.">i</span><div class="stat-number">${tempoMedioResolucao.label}</div><div class="stat-label">Tempo médio de resolução</div>${trendTempoHTML}</div> -->
+<!--           <div class="stat-card ${agingCount>0?'stat-card-alert':''}"><i class="fas fa-stopwatch"></i><span class="info-tip" data-tip="Chamados ainda sem resolução preenchida, abertos há mais de ${AGING_THRESHOLD_DAYS} dias (considerando a data de criação até hoje).">i</span><div class="stat-number">${agingCount}</div><div class="stat-label">Abertos há +${AGING_THRESHOLD_DAYS} dias</div></div> -->
         `;
 
         let setorMap = new Map();
@@ -53,14 +109,8 @@
         let setorEntries = Array.from(setorMap.entries()).sort((a,b)=>b[1]-a[1]);
         let setorLabels = setorEntries.map(e=>e[0]);
         let setorData = setorEntries.map(e=>e[1]);
-        let activeColors = ['#0d5533','#2fa066','#3f7fb6','#e6903a','#d8564c','#7c63b0','#f4c542','#89a7b1','#d9738a','#9b9b7a','#4a8c8c','#c46d5e','#5b8c3e','#b0559c','#4477aa','#aa6c39','#3f8f7a','#8c5e4a','#6b7fd7','#c9a227'];
-        function corParaIndice(idx) {
-            if (idx < activeColors.length) return activeColors[idx];
-            const hue = (idx * 137.508) % 360; // ângulo áureo — cores adicionais sempre distintas
-            return `hsl(${hue.toFixed(0)}, 55%, 45%)`;
-        }
         let inactiveColor = '#d8dfda';
-        let bgColors = setorLabels.map((label, idx) => activeSectors.get(label) === true ? corParaIndice(idx) : inactiveColor);
+        let bgColors = setorLabels.map(label => activeSectors.get(label) === true ? (setorColorMap.get(label) || corDaPaletaSetor(0)) : inactiveColor);
         if(setorChart) setorChart.destroy();
         setorChart = new Chart(document.getElementById('setorChart'), {
             type: 'pie',
@@ -69,7 +119,7 @@
                 datasets: [{
                     data: setorData,
                     backgroundColor: bgColors,
-                    borderWidth: 1,
+                    borderWidth: 2,
                     borderColor: '#ffffff',
                     hoverOffset: 1
                 }]
@@ -77,6 +127,16 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: true,
+                onClick: function(evt, elements, chart) {
+                    if (!elements.length) return;
+                    const label = chart.data.labels[elements[0].index];
+                    const setorSelect = document.getElementById('filterSetor');
+                    if (!setorSelect) return;
+                    const jaSelecionado = setorSelect.value === label;
+                    setorSelect.value = jaSelecionado ? 'all' : label;
+                    updateDashboard();
+                    saveUIPrefs();
+                },
                 plugins: {
                     legend: {
                         position: 'right',
@@ -113,7 +173,7 @@
 
                                 const newColors = chart.data.datasets[0].backgroundColor.map((color, idx) => {
                                     const sectorLabel = chart.data.labels[idx];
-                                    return activeSectors.get(sectorLabel) === true ? corParaIndice(idx) : inactiveColor;
+                                    return activeSectors.get(sectorLabel) === true ? (setorColorMap.get(sectorLabel) || corDaPaletaSetor(0)) : inactiveColor;
                                 });
                                 chart.data.datasets[0].backgroundColor = newColors;
 
@@ -219,18 +279,20 @@
 
         const setoresOrdenados = Array.from(totalsPorSetor.entries()).sort((a,b) => b[1]-a[1]).map(e => e[0]);
 
-        const activeColors = ['#0d5533','#2fa066','#3f7fb6','#e6903a','#d8564c','#7c63b0','#f4c542','#89a7b1','#d9738a','#9b9b7a','#4a8c8c','#c46d5e'];
-
-        const datasets = setoresOrdenados.map((setor, idx) => ({
-            label: setor,
-            data: meses.map(m => monthSetorMap.get(m).get(setor) || 0),
-            backgroundColor: activeColors[idx % activeColors.length] + 'cc',
-            borderColor: activeColors[idx % activeColors.length],
-            borderWidth: 1,
-            fill: true,
-            tension: 0.25,
-            pointRadius: 1
-        }));
+        const datasets = setoresOrdenados.map((setor) => {
+            const cor = setorColorMap.get(setor) || corDaPaletaSetor(0);
+            const corFundo = cor.startsWith('#') ? cor + 'cc' : cor.replace('hsl(', 'hsla(').replace(')', ', 0.8)');
+            return {
+                label: setor,
+                data: meses.map(m => monthSetorMap.get(m).get(setor) || 0),
+                backgroundColor: corFundo,
+                borderColor: cor,
+                borderWidth: 1,
+                fill: true,
+                tension: 0.25,
+                pointRadius: 1
+            };
+        });
 
         if (setorTimelineChart) setorTimelineChart.destroy();
 
@@ -268,7 +330,7 @@
             .filter(dp => typeof dp.raw === 'number' && dp.raw > 0)
             .sort((a, b) => b.raw - a.raw);
         const total = items.reduce((sum, dp) => sum + dp.raw, 0);
-        const MAX_ITEMS = 20; // acima disso, resume em vez de rolar
+        const MAX_ITEMS = 20;
         const visibleItems = items.slice(0, MAX_ITEMS);
         const restCount = items.length - visibleItems.length;
         const restTotal = items.slice(MAX_ITEMS).reduce((sum, dp) => sum + dp.raw, 0);
@@ -300,7 +362,7 @@
 
         const canvasRect = context.chart.canvas.getBoundingClientRect();
         el.classList.add('active');
-        // Mede o tooltip já visível para poder ajustar a posição sem estourar a viewport
+
         const elRect = el.getBoundingClientRect();
         let left = canvasRect.left + tooltipModel.caretX + 14;
         let top = canvasRect.top + tooltipModel.caretY - elRect.height / 2;
@@ -332,7 +394,7 @@
         function colorFor(count) {
             if (count === 0) return 'var(--surface-muted)';
             const intensity = count / max;
-            // interpola entre brand-100 e brand-600
+
             const start = [230, 245, 236]; // e6f5ec
             const end = [13, 85, 51]; // 0d5533
             const rgb = start.map((s, idx) => Math.round(s + (end[idx] - s) * intensity));

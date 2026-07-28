@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Dashboard - Chamados Jira - Serttel</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -193,8 +196,24 @@
     </div>
 
     <div class="table-wrapper">
-        <h3><i class="fas fa-list-ul"></i> Chamados filtrados</h3>
+        <div class="table-header-row">
+            <h3><i class="fas fa-list-ul"></i> Chamados filtrados</h3>
+            <div class="table-export-actions">
+                <button class="btn-export" id="exportExcelBtn" type="button" onclick="exportToExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+                <button class="btn-export" id="exportPdfBtn" type="button" onclick="exportToPdf()"><i class="fas fa-file-pdf"></i> PDF</button>
+            </div>
+        </div>
         <table>
+            <colgroup>
+                <col style="width:11%">
+                <col style="width:23%">
+                <col style="width:13%">
+                <col style="width:11%">
+                <col style="width:9%">
+                <col style="width:11%">
+                <col style="width:11%">
+                <col style="width:11%">
+            </colgroup>
             <thead>
                 <tr>
                     <th class="sortable-th" onclick="setSortColumn('chave')">Chave<span class="sort-icon" id="sortIcon-chave"></span></th>
@@ -252,6 +271,7 @@
 <script src="src/assets/scripts/Filters.js"></script>
 <script src="src/assets/scripts/ChartManager.js"></script>
 <script src="src/assets/scripts/Table.js"></script>
+<script src="src/assets/scripts/Export.js"></script>
 <script src="src/assets/scripts/Tooltip.js"></script>
 <script src="src/assets/scripts/app.js"></script>
 </body>

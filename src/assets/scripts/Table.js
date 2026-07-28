@@ -86,11 +86,11 @@
             const jiraLink = `${JIRA_BASE_URL}${i.chave}`;
             return `<tr>
                 <td><a href="${jiraLink}" target="_blank" rel="noopener noreferrer" class="chave-link"><i class="fas fa-external-link-alt" style="font-size:0.7rem;"></i> ${i.chave}</a></td>
-                <td>${i.resumo.length>75?i.resumo.substring(0,72)+'...':i.resumo}</td>
-                <td>${i.relator}</td>
-                <td><span class="badge-sector">${i.setor&&i.setor.trim()?i.setor:'-'}</span></td>
+                <td title="${i.resumo.replace(/"/g,'&quot;')}">${i.resumo.length>75?i.resumo.substring(0,72)+'...':i.resumo}</td>
+                <td title="${i.relator.replace(/"/g,'&quot;')}">${i.relator}</td>
+                <td><span class="badge-sector" title="${(i.setor&&i.setor.trim()?i.setor:'-').replace(/"/g,'&quot;')}">${i.setor&&i.setor.trim()?i.setor:'-'}</span></td>
                 <td><span class="badge-priority ${config.criticalPriorities.has(i.prioridade)?'badge-critical':(i.prioridade==='Alta'?'badge-high':'')}">${i.prioridade}</span></td>
-                <td>${i.resolucao}</td>
+                <td title="${i.resolucao.replace(/"/g,'&quot;')}">${i.resolucao}</td>
                 <td>${i.criado.split('-').reverse().join('/')}</td>
                 <td>${i.atualizado.split('-').reverse().join('/')}</td>
             </tr>`;

@@ -20,6 +20,7 @@
     function initActiveSectorsFromIssues() {
         let unique = [...new Set(allIssues.map(i=>i.setor && i.setor.trim()!=='' ? i.setor : 'Não informado'))];
         activeSectors = new Map(unique.map(s=>[s,true]));
+        buildSetorColorMap();
     }
 
     function applySavedSectorSelection(savedActiveSectors) {
