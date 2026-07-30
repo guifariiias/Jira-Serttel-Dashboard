@@ -214,7 +214,7 @@
 
     // -------------------- ABRIL E MAIO/2026 --------------------
     const APRIL_MAY_DATA = [
-        {chave:"TOTSVC-7666",resumo:"Limpar saldo poder terceiro",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
+        {chave:"TOTSVC-7666",resumo:"Limpar saldo poder terceiro",setor:"FIS",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
         {chave:"TOTSVC-7665",resumo:"Licenças AUTOCAD",setor:"DER",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
         {chave:"TOTSVC-7664",resumo:"Cálculo custo médio Filiais: 01 e 14",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-28",atualizado:"2026-05-28"},
         {chave:"TOTSVC-7663",resumo:"Login BIS CUSTOS",setor:"CTB",relator:"sheylla.albuquerque@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-27",atualizado:"2026-05-27"},
@@ -254,7 +254,7 @@
         {chave:"TOTSVC-7629",resumo:"PC do backoffice está muito lento",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-18",atualizado:"2026-05-18"},
         {chave:"TOTSVC-7628",resumo:"Erro relatório estrutura: Relação simplificada das Estruturas",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-15",atualizado:"2026-05-15"},
         {chave:"TOTSVC-7626",resumo:"Bloqueio de produto - 010100186",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-11",atualizado:"2026-05-11"},
-        {chave:"TOTSVC-7625",resumo:"Criação código 081 - geração título Mobilicidade",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-11",atualizado:"2026-05-11"},
+        {chave:"TOTSVC-7625",resumo:"Criação código 081 - geração título Mobilicidade",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-11",atualizado:"2026-05-11"},
         {chave:"TOTSVC-7624",resumo:"monitor sem oferecer imagem",setor:"SST",relator:"leandro.silva@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-11",atualizado:"2026-05-11"},
         {chave:"TOTSVC-7623",resumo:"Problema no monitor",setor:"SST",relator:"Lucas Vital",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-11",atualizado:"2026-05-11"},
         {chave:"TOTSVC-7622",resumo:"Instalação certificado",setor:"SST",relator:"jose.erick@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-11",atualizado:"2026-05-11"},
