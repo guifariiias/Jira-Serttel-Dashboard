@@ -337,7 +337,7 @@
         {chave:"TOTSVC-7537",resumo:"Alteração parâmetros (MV_TCFDFOL ) liberação contra cheque",setor:"DP",relator:"Viviana Lyra",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-07",atualizado:"2026-04-07"},
         {chave:"TOTSVC-7536",resumo:"Parâmetros MV_TCFDFOL - Data liberação contra cheque",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-07",atualizado:"2026-04-07"},
         {chave:"TOTSVC-7535",resumo:"Erro ao abrir CAT",setor:"SST",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-06",atualizado:"2026-04-06"},
-        {chave:"TOTSVC-7534",resumo:"Disponibilizar relatório SMARTVIEW - PCPR400",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-06",atualizado:"2026-04-06"},
+        {chave:"TOTSVC-7534",resumo:"Disponibilizar relatório SMARTVIEW - PCPR400",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-06",atualizado:"2026-04-06"},
         {chave:"TOTSVC-7533",resumo:"Aumentar numero de acessos protheus",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-06",atualizado:"2026-04-06"},
         {chave:"TOTSVC-7532",resumo:"Contas à pagar da Serttel",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-04-06",atualizado:"2026-04-06"},
         {chave:"TOTSVC-7531",resumo:"Criação de usuário para a colaboradora Rafaela Ferreira",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-06",atualizado:"2026-04-08"},
