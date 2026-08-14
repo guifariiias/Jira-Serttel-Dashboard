@@ -51,8 +51,8 @@
             restoreFilterValues();
             updateDashboard();
         } else if (keys.length) {
-            const julhoKey = buildMonthKey('Julho', '2026');
-            const defaultMonthKey = keys.includes(julhoKey) ? julhoKey : keys[keys.length - 1];
+            const agostoKey = buildMonthKey('Agosto', '2026');
+            const defaultMonthKey = keys.includes(agostoKey) ? agostoKey : keys[keys.length - 1];
             loadSavedMonth(defaultMonthKey);
             restoreFilterValues();
             updateDashboard();
