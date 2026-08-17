@@ -42,7 +42,7 @@
         {chave:"TOTSVC-7349",resumo:"LIBERAR FERRAMENTA DE TRANSFERENCIA DE CONTAS NA MOBILICIDADE",setor:"CTB",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Concluída",criado:"2026-01-21",atualizado:"2026-01-21"},
         {chave:"TOTSVC-7352",resumo:"Exclusão de PA -",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-21",atualizado:"2026-01-21"},
         {chave:"TOTSVC-7345",resumo:"CRIAR CODIGO DE ATIVIDADE PARA SERVIÇOS",setor:"FIS",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-19",atualizado:"2026-01-21"},
-        {chave:"TOTSVC-7353",resumo:"REUNIÃO - DIRF Mensal",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-22",atualizado:"2026-01-22"},
+        {chave:"TOTSVC-7353",resumo:"REUNIÃO - DIRF Mensal",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-22",atualizado:"2026-01-22"},
         {chave:"TOTSVC-7354",resumo:"Bloqueio Site call center ZENDESK",setor:"Call Center",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-22",atualizado:"2026-01-22"},
         {chave:"TOTSVC-7355",resumo:"Uma máquina na rede 192.168.0... Não PINGA para um IP, agora, essa mesma máquina na rede 192.168.1... PINGA Por gentileza, verificar essa situação",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-22",atualizado:"2026-01-22"},
         {chave:"TOTSVC-7356",resumo:"192.168.0.175 esse IP não acessa o link https://www.localiza.com/Empresas/Login/Corporativo?culturaPais=Brasil",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-22",atualizado:"2026-01-22"},
@@ -74,7 +74,7 @@
         {chave:"TOTSVC-7378",resumo:"Desktop para Serra",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-03",atualizado:"2026-02-03"},
         {chave:"TOTSVC-7377",resumo:"LIBERAÇÃO DE PARAMETROS PARA GERAÇÃO DE RELATÓRIO DE PROVISÕES DE FÉRIAS E 13º SAL. - SERTTEL",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-03",atualizado:"2026-02-03"},
         {chave:"TOTSVC-7379",resumo:"Login máquina  Girliard",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-04",atualizado:"2026-02-04"},
-        {chave:"TOTSVC-7381",resumo:"Alterado código título 005 - FGTS FOLHA NO MES",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-02-04",atualizado:"2026-02-04"},
+        {chave:"TOTSVC-7381",resumo:"Alterado código título 005 - FGTS FOLHA NO MES",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-02-04",atualizado:"2026-02-04"},
         {chave:"TOTSVC-7371",resumo:"LP-500 008 - NÃO CONTABILIZANDO CONTA A CREDITO",setor:"CTB",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-02",atualizado:"2026-02-04"},
         {chave:"TOTSVC-7383",resumo:"LIBERAÇÃO DE PARAMETROS NO MÓDULO GESTÃO DE PESSOAL (07) - \"GENÉRICOS\"",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-05",atualizado:"2026-02-05"},
         {chave:"TOTSVC-7380",resumo:"Leonardo Alves Moura",setor:"Filial",relator:"marcio.silva@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-04",atualizado:"2026-02-09"},
@@ -358,9 +358,9 @@
         {chave:"TOTSVC-6817",resumo:"Suporte para tablet",setor:"Filial",relator:"admsaojose@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-21",atualizado:"2026-05-21"},
         {chave:"TOTSVC-6735",resumo:"TOTVS-22385441 - Erro atualização DBACESS e APPSERVER (22385441)",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-22",atualizado:"2026-05-22"},
         // Chamado adicionado (verificação da planilha jira-search-73754e20)
-        {chave:"TOTSVC-7627",resumo:"Por favor, verificar máquina de Deivid. sem pegar o windows.",setor:"",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-15",atualizado:"2026-05-15"},
+        {chave:"TOTSVC-7627",resumo:"Por favor, verificar máquina de Deivid. sem pegar o windows.",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-15",atualizado:"2026-05-15"},
         // Chamado adicionado (verificação da planilha jira-search-73754e20)
-        {chave:"TOTSVC-7529",resumo:"Relação de usuários ATIVO Protheus",setor:"",relator:"Lucas Vital",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-02",atualizado:"2026-07-30"}
+        {chave:"TOTSVC-7529",resumo:"Relação de usuários ATIVO Protheus",setor:"TIC",relator:"Lucas Vital",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-02",atualizado:"2026-07-30"}
     ];
 
     // -------------------- JUNHO/2026 --------------------
@@ -474,19 +474,19 @@
         {chave:"TOTSVC-7667",resumo:"Atualização DAL - SESMT",relator:"Luiz Henrique",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-01",atualizado:"2026-06-01"},
         {chave:"TOTSVC-7616",resumo:"Criação de CC",relator:"Luiz Emanuel",setor:"Controller",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-06",atualizado:"2026-06-26"},
         // Chamado adicionado (verificação da planilha jira-search-73754e20)
-        {chave:"TOTSVC-7751",resumo:"Erro ao enviar retorno demonstração PUMATRONIX",setor:"",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-18",atualizado:"2026-07-08"},
+        {chave:"TOTSVC-7751",resumo:"Erro ao enviar retorno demonstração PUMATRONIX",setor:"FIS",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-18",atualizado:"2026-07-08"},
         // Chamado adicionado (verificação da planilha jira-search-73754e20)
-        {chave:"TOTSVC-7754",resumo:"Garantia Notebook Priscila",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-19",atualizado:"2026-07-28"},
+        {chave:"TOTSVC-7754",resumo:"Garantia Notebook Priscila",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-19",atualizado:"2026-07-28"},
         // Chamado adicionado (verificação da planilha jira-search-73754e20)
-        {chave:"TOTSVC-7761",resumo:"COPIA DE CADASTROS PARAMETRIZAÇÕES PARA NOVO CONSÓRCIO PRA FRENTE JOINVILLE (17)",setor:"",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-22",atualizado:"2026-07-23"},
+        {chave:"TOTSVC-7761",resumo:"COPIA DE CADASTROS PARAMETRIZAÇÕES PARA NOVO CONSÓRCIO PRA FRENTE JOINVILLE (17)",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-22",atualizado:"2026-07-23"},
         // Chamado adicionado (verificação da planilha jira-search-73754e20)
-        {chave:"TOTSVC-7762",resumo:"TELA DE ERRO NA IMPORTAÇÃO DE MÓDULOS",setor:"",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Média",resolucao:"Corrigido",criado:"2026-06-22",atualizado:"2026-07-08"},
+        {chave:"TOTSVC-7762",resumo:"TELA DE ERRO NA IMPORTAÇÃO DE MÓDULOS",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Média",resolucao:"Corrigido",criado:"2026-06-22",atualizado:"2026-07-08"},
         // Chamado adicionado (verificação da planilha jira-search-73754e20)
-        {chave:"TOTSVC-7774",resumo:"Erro ao Transmitir uma Nfe",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-26",atualizado:"2026-07-15"},
+        {chave:"TOTSVC-7774",resumo:"Erro ao Transmitir uma Nfe",setor:"FIS",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-26",atualizado:"2026-07-15"},
         // Chamado adicionado (verificação da planilha jira-search-73754e20)
-        {chave:"TOTSVC-7776",resumo:"TELA DE ERRO NA IMPORTAÇÃO DE ARQUIVO TXT - SERTTEL",setor:"",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-06-28",atualizado:"2026-06-30"},
+        {chave:"TOTSVC-7776",resumo:"TELA DE ERRO NA IMPORTAÇÃO DE ARQUIVO TXT - SERTTEL",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-06-28",atualizado:"2026-06-30"},
         // Chamado adicionado (verificação da planilha jira-search-73754e20)
-        {chave:"TOTSVC-7783",resumo:"alterar a senha do BIS",setor:"",relator:"sheylla.albuquerque@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-30",atualizado:"2026-07-07"}
+        {chave:"TOTSVC-7783",resumo:"alterar a senha do BIS",setor:"CTB",relator:"sheylla.albuquerque@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-30",atualizado:"2026-07-07"}
     ];
 
     // -------------------- JULHO/2026 --------------------
@@ -591,13 +591,13 @@
         {chave:"TOTSVC-7885",resumo:"Exclusão de registros - Prod. x Cod. v. decl",setor:"CTB",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-21",atualizado:"2026-07-21"},
         {chave:"TOTSVC-7886",resumo:"Exclusão de registros duplicados",setor:"CTB",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-21",atualizado:"2026-07-21"},
         {chave:"TOTSVC-7891",resumo:"Erro lançamento Nota FIscal eletrônica -  DOC ENTRADA - COnsorcio 17",setor:"FIS",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-23",atualizado:"2026-07-23"},
-        {chave:"TOTSVC-7810",resumo:"Rejeição 930 - CST",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-06",atualizado:"2026-07-27"},
-        {chave:"TOTSVC-7887",resumo:"Ativo Fixo",setor:"",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-21",atualizado:"2026-07-30"},
-        {chave:"TOTSVC-7888",resumo:"ACESSO AS PASTAS NO GOOGLE DRIVE - Thiago",setor:"",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-22",atualizado:"2026-07-31"},
-        {chave:"TOTSVC-7890",resumo:"PROBLEMA NA IMPORTAÇÃO MODULO COMPRAS (008810)",setor:"",relator:"Henrique Estevam",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-07-22",atualizado:"2026-07-24"},
+        {chave:"TOTSVC-7810",resumo:"Rejeição 930 - CST",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-06",atualizado:"2026-07-27"},
+        {chave:"TOTSVC-7887",resumo:"Ativo Fixo",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-21",atualizado:"2026-07-30"},
+        {chave:"TOTSVC-7888",resumo:"ACESSO AS PASTAS NO GOOGLE DRIVE - Thiago",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Média",resolucao:"Corrigido",criado:"2026-07-22",atualizado:"2026-07-31"},
+        {chave:"TOTSVC-7890",resumo:"PROBLEMA NA IMPORTAÇÃO MODULO COMPRAS (008810)",setor:"CTB",relator:"Henrique Estevam",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-07-22",atualizado:"2026-07-24"},
         {chave:"TOTSVC-7892",resumo:"Falha na estrutura de Centro de Custo e Conta Contábil na importação (Módulo CTB)",setor:"CTB",relator:"Henrique Estevam",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-07-23",atualizado:"2026-07-24"},
         {chave:"TOTSVC-7893",resumo:"Bloquear Youtube CPD",setor:"CPD",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-23",atualizado:"2026-08-14"},
-        {chave:"TOTSVC-7894",resumo:"Relatório SMARTVIEW RElação das Estruturas\"",setor:"Filial",relator:"geovana.abreu@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-24",atualizado:"2026-07-24"},
+        {chave:"TOTSVC-7894",resumo:"Relatório SMARTVIEW RElação das Estruturas",setor:"Filial",relator:"geovana.abreu@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-24",atualizado:"2026-07-24"},
         {chave:"TOTSVC-7895",resumo:"Acesso a Matriz",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-27",atualizado:"2026-07-27"},
         {chave:"TOTSVC-7896",resumo:"Configuração e troca de Notebook para Christopher - Suprimentos",setor:"SUP",relator:"christopher.carvalho@serttel.com.br",prioridade:"Trivial",resolucao:"Itens concluídos",criado:"2026-07-27",atualizado:"2026-07-27"},
         {chave:"TOTSVC-7897",resumo:"criação de CC CONSORCIO FAIXA AZUL - SERTTEL/RADIUM",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-27",atualizado:"2026-07-27"},
