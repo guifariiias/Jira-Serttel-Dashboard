@@ -120,7 +120,13 @@
         });
     }
 
-    function openSavedModal() { renderSavedMonths(); lockScroll(); document.getElementById('savedModal').classList.add('open'); }
+    function openSavedModal() {
+        renderSavedMonths();
+        if (typeof refreshImportAvailability === 'function') refreshImportAvailability();
+        if (typeof clearImportForm === 'function') clearImportForm();
+        lockScroll();
+        document.getElementById('savedModal').classList.add('open');
+    }
     function closeSavedModal() {
         const modal = document.getElementById('savedModal');
         if (!modal || !modal.classList.contains('open')) return;
@@ -140,11 +146,19 @@
         grid.innerHTML = keys.map(k => {
             const e = saved[k];
             const isSelected = selectedMonthKeys.has(k);
-            return `<div class="saved-month-card ${isSelected ? 'selected-month' : ''}" onclick="toggleMonthSelection('${k}')">
+            const isImported = e.source === 'Importado manualmente';
+            return `<div class="saved-month-card ${isSelected ? 'selected-month' : ''} ${isImported ? 'is-imported' : ''}" onclick="toggleMonthSelection('${k}')">
                         <div class="month-check-icon"><i class="fas fa-check"></i></div>
                         <span class="month-name"><i class="fas fa-calendar-check"></i> ${e.mes}/${e.ano}</span>
                         <span class="month-count"><i class="fas fa-ticket-alt"></i> ${e.issues.length} chamados</span>
-                        <span class="month-source">${e.source || ''}</span>
+                        ${isImported ? `<div class="saved-month-card-footer">
+                            <span class="month-source">${e.source}</span>
+                            <button type="button" class="btn-del-month" title="Excluir mês importado" onclick="event.stopPropagation(); deleteImportedMonth('${k}')">
+                                <i class="fas fa-trash"></i> Excluir
+                            </button>
+                        </div>` : `<div class="saved-month-card-footer">
+                            <span class="month-source">Base do sistema</span>
+                        </div>`}
                     </div>`;
         }).join('');
         updateLoadButton();
