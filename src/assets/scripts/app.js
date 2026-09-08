@@ -34,6 +34,33 @@
 
     initGlobalTooltip();
 
+    const sheetImage = document.querySelector('.import-columns-example img');
+    const sheetImagePreview = document.getElementById('sheetImagePreview');
+    const sheetImagePreviewClose = document.getElementById('sheetImagePreviewClose');
+
+    function closeSheetImagePreview() {
+        if (!sheetImagePreview) return;
+        sheetImagePreview.classList.remove('open');
+        sheetImagePreview.setAttribute('aria-hidden', 'true');
+    }
+
+    function openSheetImagePreview() {
+        if (!sheetImagePreview) return;
+        sheetImagePreview.classList.add('open');
+        sheetImagePreview.setAttribute('aria-hidden', 'false');
+    }
+
+    if (sheetImage) sheetImage.addEventListener('click', openSheetImagePreview);
+    if (sheetImagePreviewClose) sheetImagePreviewClose.addEventListener('click', closeSheetImagePreview);
+    if (sheetImagePreview) {
+        sheetImagePreview.addEventListener('click', event => {
+            if (event.target === sheetImagePreview) closeSheetImagePreview();
+        });
+    }
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeSheetImagePreview();
+    });
+
     (function init() {
         applyAccessState();
         cleanupCorruptedSavedMonths();

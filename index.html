@@ -314,20 +314,24 @@
                 </summary>
                 <div class="import-columns-help-body">
                     <p>A primeira linha do arquivo (cabeçalho) precisa conter exatamente estas colunas. Elas espelham a estrutura interna usada pela plataforma:</p>
+                    <figure class="import-columns-example">
+                        <img src="src/assets/images/sheets.webp" alt="Exemplo de planilha com as colunas B, C, D, F, G, I, J e K preenchidas">
+                        <figcaption>Exemplo visual da organização das colunas na planilha.</figcaption>
+                    </figure>
                     <div class="import-columns-table-wrap">
                         <table class="import-columns-table">
                             <thead>
                                 <tr><th>Campo</th><th>Coluna</th><th>Formato</th><th>Exemplo</th></tr>
                             </thead>
                             <tbody>
-                                <tr><td><code>chave</code></td><td>A</td><td>Texto</td><td>TOTSVC-7312</td></tr>
-                                <tr><td><code>resumo</code></td><td>B</td><td>Texto</td><td>FOLHA COMPT 04/2025 - FILIAL 34...</td></tr>
-                                <tr><td><code>setor</code></td><td>C</td><td>Texto</td><td>DP</td></tr>
-                                <tr><td><code>relator</code></td><td>D</td><td>Texto</td><td>Luiz Henrique</td></tr>
-                                <tr><td><code>prioridade</code></td><td>E</td><td>Texto</td><td>Alta</td></tr>
-                                <tr><td><code>resolucao</code></td><td>F</td><td>Texto</td><td>Corrigido</td></tr>
-                                <tr><td><code>criado</code></td><td>G</td><td>Data (AAAA-MM-DD)</td><td>2026-01-01</td></tr>
-                                <tr><td><code>atualizado</code></td><td>H</td><td>Data (AAAA-MM-DD)</td><td>2026-01-14</td></tr>
+                                <tr><td><code>chave</code></td><td>B</td><td>Texto</td><td>TOTSVC-7312</td></tr>
+                                <tr><td><code>resumo</code></td><td>C</td><td>Texto</td><td>FOLHA COMPT 04/2025 - FILIAL 34...</td></tr>
+                                <tr><td><code>setor</code></td><td>D</td><td>Texto</td><td>DP</td></tr>
+                                <tr><td><code>relator</code></td><td>F</td><td>Texto</td><td>Luiz Henrique</td></tr>
+                                <tr><td><code>prioridade</code></td><td>G</td><td>Texto</td><td>Alta</td></tr>
+                                <tr><td><code>resolucao</code></td><td>I</td><td>Texto</td><td>Corrigido</td></tr>
+                                <tr><td><code>criado</code></td><td>J</td><td>Data (AAAA-MM-DD)</td><td>2026-01-01</td></tr>
+                                <tr><td><code>atualizado</code></td><td>K</td><td>Data (AAAA-MM-DD)</td><td>2026-01-14</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -373,6 +377,16 @@
                 <i class="fas fa-check"></i> <span id="btnLoadSelectedText">Carregar selecionados</span>
             </button>
         </div>
+    </div>
+</div>
+
+<div class="sheet-image-preview" id="sheetImagePreview" aria-hidden="true">
+    <div class="sheet-image-preview-card" role="dialog" aria-modal="false" aria-label="Prévia da planilha">
+        <button class="sheet-image-preview-close" id="sheetImagePreviewClose" type="button" aria-label="Fechar prévia" title="Fechar">
+            <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+        <img src="src/assets/images/sheets.webp" alt="Prévia ampliada da planilha com as colunas necessárias">
+        <p>Exemplo visual da organização das colunas na planilha.</p>
     </div>
 </div>
 

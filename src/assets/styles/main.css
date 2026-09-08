@@ -804,6 +804,81 @@ tbody tr:hover { background: var(--brand-50); }
 
 .import-columns-help-body { padding: 18px 20px 20px; }
 .import-columns-help-body > p { font-size: 0.82rem; color: var(--ink-500); line-height: 1.5; margin-bottom: 14px; }
+.import-columns-example {
+    margin: 0 0 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--surface);
+}
+.import-columns-example img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 150px;
+    object-fit: contain;
+    object-position: left center;
+}
+.import-columns-example figcaption {
+    padding: 8px 12px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-500);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+.import-columns-example img { cursor: pointer; }
+
+.sheet-image-preview {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2100;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    background: rgba(6, 15, 11, 0.38);
+}
+.sheet-image-preview.open { display: flex; }
+.sheet-image-preview-card {
+    position: relative;
+    width: min(920px, 88vw);
+    max-height: 76vh;
+    padding: 16px;
+    border: 1px solid rgba(255,255,255,0.42);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.3);
+    animation: sheetPreviewIn 0.18s ease;
+}
+.sheet-image-preview-card img {
+    display: block;
+    width: 100%;
+    max-height: calc(76vh - 32px);
+    object-fit: contain;
+}
+.sheet-image-preview-card p {
+    margin: 10px 0 0;
+    color: var(--ink-500);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-align: center;
+}
+.sheet-image-preview-close {
+    position: absolute;
+    top: -14px;
+    right: -14px;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink-700);
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+.sheet-image-preview-close:hover { background: var(--accent-red); color: #fff; transform: scale(1.05); }
+@keyframes sheetPreviewIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
 
 .import-columns-table-wrap { overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); }
 .import-columns-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 440px; }
