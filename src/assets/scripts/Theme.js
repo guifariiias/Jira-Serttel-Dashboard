@@ -17,7 +17,7 @@
             btn.setAttribute('aria-label', isDark ? 'Ativar tema claro' : 'Ativar tema escuro');
         }
         if (icon) {
-            icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+            icon.className = isDark ? 'fas fa-sun theme-toggle-sun' : 'fas fa-moon theme-toggle-moon';
         }
         if (typeof updateDashboard === 'function') updateDashboard();
     }

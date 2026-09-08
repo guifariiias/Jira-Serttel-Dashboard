@@ -52,15 +52,15 @@
     <aside class="sidebar" id="appSidebar">
         <div class="sidebar-brand">
             <div class="sidebar-brand-text">
-                <strong></strong>
+                <strong>SERTTEL</strong>
             </div>
         </div>
 
         <nav class="sidebar-nav">
             <span class="sidebar-nav-label">Visão geral</span>
             <a class="sidebar-link" href="#statsGrid"><i class="fas fa-gauge-high"></i> Indicadores</a>
-            <a class="sidebar-link" href="#filtersPanel"><i class="fas fa-sliders-h"></i> Filtros</a>
-<!--           <a class="sidebar-link" href="#chartsSection1"><i class="fas fa-chart-pie"></i> Setores</a> -->
+            <a class="sidebar-link" href="#filtersPanel"><i class="fas fa-sliders-h"></i> Filtros &amp; Setores</a>
+<!--            <a class="sidebar-link" href="#chartsSection1"><i class="fas fa-chart-pie"></i> Setores</a> -->
             <a class="sidebar-link" href="#chartsSection2"><i class="fas fa-chart-column"></i> Relatores &amp; Resolução</a>
 
             <span class="sidebar-nav-label">Tendências</span>
@@ -86,18 +86,16 @@
                 <i class="fas fa-bars"></i>
             </button>
             <div class="topbar-titles">
-                <h1>Chamados — Serttel</h1>
+                <h1>DASHBOARD DE CHAMADOS</h1>
                 <p id="headerDesc">Chamados resolvidos entre <strong id="headerDateStart">—</strong> e <strong id="headerDateEnd">—</strong></p>
             </div>
-            <div class="topbar-meta" id="badgePeriod">
-                <span class="topbar-chip"><span class="header-dot"></span> <span id="badgePeriodText">Período: Não selecionado</span></span>
-                <span class="topbar-chip"><i class="fas fa-ticket-alt"></i> <span id="badgeTotal">Nenhum</span>&nbsp;chamado(s)</span>
-            </div>
             <div class="topbar-actions">
-                <button class="btn-header btn-header-ghost" id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Alternar tema">
-                    <i id="themeToggleIcon" class="fas fa-moon"></i>
+                <button class="theme-toggle" id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Alternar tema" title="Alternar tema">
+                    <i id="themeToggleIcon" class="fas fa-moon theme-toggle-moon" aria-hidden="true"></i>
                 </button>
-                <button class="btn-header btn-header-primary" onclick="openSavedModal()"><i class="fas fa-calendar-alt"></i> Selecionar Mês</button>
+                <button class="btn-header btn-header-primary" type="button" onclick="openSavedModal()" aria-label="Selecionar mês" title="Selecionar mês">
+                    <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                </button>
             </div>
         </header>
 
@@ -296,7 +294,47 @@
         </div>
 
         <div class="import-month-section">
-            <div class="import-month-divider"><span><i class="fas fa-file-import"></i> Adicionar novo mês</span></div>
+            <div class="import-month-divider">
+                <span><i class="fas fa-file-import"></i> Adicionar novo mês</span>
+            </div>
+
+            <details class="import-columns-help" id="importColumnsHelp">
+                <summary>
+                    <div class="sheet-icon" aria-hidden="true">
+                        <div class="sheet-icon-header"><span></span><span></span><span></span><span></span></div>
+                        <div class="sheet-icon-row"><span></span><span></span><span></span><span></span></div>
+                        <div class="sheet-icon-row"><span></span><span></span><span></span><span></span></div>
+                        <i class="fas fa-check sheet-icon-badge"></i>
+                    </div>
+                    <span class="import-columns-summary-text">
+                        <strong>Colunas necessárias na planilha</strong>
+                        <span>Confira o formato exigido antes de enviar o arquivo .xlsx</span>
+                    </span>
+                    <i class="fas fa-chevron-down import-columns-chevron"></i>
+                </summary>
+                <div class="import-columns-help-body">
+                    <p>A primeira linha do arquivo (cabeçalho) precisa conter exatamente estas colunas. Elas espelham a estrutura interna usada pela plataforma:</p>
+                    <div class="import-columns-table-wrap">
+                        <table class="import-columns-table">
+                            <thead>
+                                <tr><th>Campo</th><th>Coluna</th><th>Formato</th><th>Exemplo</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td><code>chave</code></td><td>A</td><td>Texto</td><td>TOTSVC-7312</td></tr>
+                                <tr><td><code>resumo</code></td><td>B</td><td>Texto</td><td>FOLHA COMPT 04/2025 - FILIAL 34...</td></tr>
+                                <tr><td><code>setor</code></td><td>C</td><td>Texto</td><td>DP</td></tr>
+                                <tr><td><code>relator</code></td><td>D</td><td>Texto</td><td>Luiz Henrique</td></tr>
+                                <tr><td><code>prioridade</code></td><td>E</td><td>Texto</td><td>Alta</td></tr>
+                                <tr><td><code>resolucao</code></td><td>F</td><td>Texto</td><td>Corrigido</td></tr>
+                                <tr><td><code>criado</code></td><td>G</td><td>Data (AAAA-MM-DD)</td><td>2026-01-01</td></tr>
+                                <tr><td><code>atualizado</code></td><td>H</td><td>Data (AAAA-MM-DD)</td><td>2026-01-14</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="import-columns-note"><i class="fas fa-lightbulb"></i> Pequenas variações no nome das colunas (acentos, maiúsculas, "Atualizado(a)") são aceitas automaticamente.</p>
+                </div>
+            </details>
+
             <div class="import-month-form">
                 <div class="import-field">
                     <label for="importMes">Mês</label>
@@ -327,6 +365,7 @@
                 </button>
             </div>
         </div>
+
 
         <div class="modal-footer">
             <button class="btn-cancel" onclick="closeSavedModal()">Fechar</button>

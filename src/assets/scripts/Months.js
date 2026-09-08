@@ -82,8 +82,10 @@
     function updateHeaderFromConfig() {
         document.getElementById('headerDateStart').textContent = config.dataInicio || '—';
         document.getElementById('headerDateEnd').textContent = config.dataFim || '—';
-        document.getElementById('badgePeriodText').textContent = config.mes ? `Período: ${config.mes}/${config.ano}` : 'Nenhum mês selecionado';
-        document.getElementById('badgeTotal').textContent = allIssues.length;
+        const badgePeriodText = document.getElementById('badgePeriodText');
+        const badgeTotal = document.getElementById('badgeTotal');
+        if (badgePeriodText) badgePeriodText.textContent = config.mes ? `Período: ${config.mes}/${config.ano}` : 'Nenhum mês selecionado';
+        if (badgeTotal) badgeTotal.textContent = allIssues.length;
     }
 
     function initDefaultMonths() {
@@ -223,8 +225,10 @@
 
             document.getElementById('headerDateStart').textContent = inicio || '—';
             document.getElementById('headerDateEnd').textContent = fim || '—';
-            document.getElementById('badgePeriodText').textContent = `Período: ${periodoLabel}`;
-            document.getElementById('badgeTotal').textContent = mergedIssues.length;
+            const badgePeriodText = document.getElementById('badgePeriodText');
+            const badgeTotal = document.getElementById('badgeTotal');
+            if (badgePeriodText) badgePeriodText.textContent = `Período: ${periodoLabel}`;
+            if (badgeTotal) badgeTotal.textContent = mergedIssues.length;
             document.getElementById('dataSourceText').innerHTML = `${periodoLabel} — ${mergedIssues.length} chamados`;
             document.getElementById('dataSourceExtra').innerHTML = `(${entries.length} mes${entries.length > 1 ? 'es' : ''} selecionado${entries.length > 1 ? 's' : ''})`;
 
