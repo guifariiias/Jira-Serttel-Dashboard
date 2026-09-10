@@ -61,8 +61,21 @@
         if (event.key === 'Escape') closeSheetImagePreview();
     });
 
-    (function init() {
+    // Chamado sempre que o Supabase avisa (via Realtime) que outro usuário importou,
+    // atualizou ou excluiu um mês salvo. Mantém a lista de "Meses salvos" e o formulário
+    // de importação em sincronia sem precisar dar F5, sem interromper o que já está na tela.
+    function handleRemoteMonthsChange() {
+        const modal = document.getElementById('savedModal');
+        if (modal && modal.classList.contains('open')) {
+            renderSavedMonths();
+            if (typeof refreshImportAvailability === 'function') refreshImportAvailability();
+        }
+    }
+
+    (async function init() {
         applyAccessState();
+        showLoadingOverlay('Sincronizando com o Supabase...');
+        await initSupabaseSync(handleRemoteMonthsChange);
         cleanupCorruptedSavedMonths();
         initDefaultMonths();
         restoreUIPrefs();
@@ -96,4 +109,5 @@
             updateHeaderFromConfig();
             document.getElementById('dataSourceText').innerHTML = 'Nenhum dado carregado — clique em "Selecionar Mês" para começar';
         }
+        hideLoadingOverlay(150);
     })();
