@@ -7,8 +7,8 @@
 // A chave "anon/public" é feita para ser usada no navegador — ela só tem os poderes que as
 // políticas de Row Level Security (RLS) da tabela permitirem (veja supabase/schema.sql).
 
-    const SUPABASE_URL = 'fwgfwwifvbsiqnsvnesahttps://fwgfwwifvbsiqnsvnesa.supabase.co';       // TODO: cole a "Project URL"
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ3Z2Z3d2lmdmJzaXFuc3ZuZXNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMzg0MDQsImV4cCI6MjEwNDYxNDQwNH0.ofwbvF4wAseis-5toKlvQQhioqYOYnfyT2q_Qyv-ce8';       // TODO: cole a "anon public key"
+    const SUPABASE_URL = 'https://fwgfwwifvbsiqnsvnesa.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ3Z2Z3d2lmdmJzaXFuc3ZuZXNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMzg0MDQsImV4cCI6MjEwNDYxNDQwNH0.ofwbvF4wAseis-5toKlvQQhioqYOYnfyT2q_Qyv-ce8';
 
     const SAVED_MONTHS_TABLE = 'saved_months';
 
