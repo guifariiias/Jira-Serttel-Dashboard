@@ -58,7 +58,10 @@
         });
     }
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') closeSheetImagePreview();
+        if (event.key === 'Escape') {
+            closeSheetImagePreview();
+            closeFaqModal();
+        }
     });
 
     // Chamado sempre que o Supabase avisa (via Realtime) que outro usuário importou,
@@ -80,7 +83,7 @@
         initDefaultMonths();
         restoreUIPrefs();
         const saved = getSavedMonths();
-        const keys = Object.keys(saved);
+        const keys = getSortedMonthKeys(saved); // ordem cronológica, não a ordem retornada pelo Supabase
         const prefs = getPrefs();
         const savedSelectedKeys = (Array.isArray(prefs.selectedMonthKeys) && prefs.selectedMonthKeys.length)
             ? prefs.selectedMonthKeys.filter(k => saved[k])

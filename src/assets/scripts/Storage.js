@@ -15,6 +15,24 @@
         if (typeof deleteMonthFromSupabase === 'function') deleteMonthFromSupabase(key);
     }
     function buildMonthKey(mes,ano) { return `${mes}_${ano}`; }
+
+    // Ordem cronológica dos meses. Antes do Supabase, a ordem vinha "de graça" porque
+    // MonthsData.js/initDefaultMonths gravava os meses em sequência (Jan, Fev, ...) e o
+    // localStorage preservava a ordem de inserção nas chaves do objeto. Com o Supabase, os
+    // dados chegam via `select('*')` (sem ORDER BY) e a ordem das linhas retornadas pelo banco
+    // não é garantida — por isso os meses apareciam "fora de ordem" no modal/carregamento.
+    // Esta função deve ser usada em qualquer lugar que precise listar/ordenar meses salvos.
+    const MONTH_ORDER = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    function monthSortIndex(mes, ano) {
+        const idx = MONTH_ORDER.indexOf(mes);
+        return (parseInt(ano, 10) || 0) * 12 + (idx === -1 ? 0 : idx);
+    }
+    function getSortedMonthKeys(saved) {
+        return Object.keys(saved).sort((a, b) => {
+            const A = saved[a] || {}, B = saved[b] || {};
+            return monthSortIndex(A.mes, A.ano) - monthSortIndex(B.mes, B.ano);
+        });
+    }
     function cleanupCorruptedSavedMonths() {
         // Remove entradas de meses "combinados" que foram gravadas indevidamente na biblioteca
         // (nomes de mês reais nunca contêm vírgula ou " e ").
