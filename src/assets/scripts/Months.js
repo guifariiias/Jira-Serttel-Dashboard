@@ -88,6 +88,12 @@
         if (badgeTotal) badgeTotal.textContent = allIssues.length;
     }
 
+    function updateLastUpdateDate() {
+        const el = document.getElementById('lastUpdateDate');
+        if (!el) return;
+        el.textContent = formatLastUpdateDisplay(getLastDataUpdate());
+    }
+
     function initDefaultMonths() {
         const months = [
             { nome: 'Janeiro',  ano: '2026', dados: janeiroData,   inicio: '01/01/2026', fim: '31/01/2026' },

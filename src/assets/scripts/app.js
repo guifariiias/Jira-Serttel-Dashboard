@@ -68,6 +68,7 @@
     // atualizou ou excluiu um mês salvo. Mantém a lista de "Meses salvos" e o formulário
     // de importação em sincronia sem precisar dar F5, sem interromper o que já está na tela.
     function handleRemoteMonthsChange() {
+        updateLastUpdateDate();
         const modal = document.getElementById('savedModal');
         if (modal && modal.classList.contains('open')) {
             renderSavedMonths();
@@ -77,10 +78,15 @@
 
     (async function init() {
         applyAccessState();
+        const storedLastUpdate = getLastDataUpdate();
+        if (!storedLastUpdate) {
+            localStorage.removeItem('jira_dashboard_last_update');
+        }
         showLoadingOverlay('Sincronizando com o Supabase...');
         await initSupabaseSync(handleRemoteMonthsChange);
         cleanupCorruptedSavedMonths();
         initDefaultMonths();
+        updateLastUpdateDate();
         restoreUIPrefs();
         const saved = getSavedMonths();
         const keys = getSortedMonthKeys(saved); // ordem cronológica, não a ordem retornada pelo Supabase

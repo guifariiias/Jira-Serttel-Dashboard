@@ -1,17 +1,47 @@
 // Storage.js — persistência local (localStorage): biblioteca de meses salvos e preferências de UI
     const STORAGE_KEY = 'jira_dashboard_months';
     const PREFS_KEY   = 'jira_dashboard_prefs';
+    const LAST_UPDATE_KEY = 'jira_dashboard_last_update';
     const JIRA_BASE_URL = 'https://zaeserttel.atlassian.net/browse/';
     function getSavedMonths() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) { return {}; } }
+    function getLastDataUpdate() {
+        try {
+            const raw = localStorage.getItem(LAST_UPDATE_KEY);
+            if (!raw || raw === '0') return null;
+            const ts = new Date(raw);
+            if (Number.isNaN(ts.getTime()) || ts.getTime() <= 0) return null;
+            return ts;
+        } catch (e) {
+            return null;
+        }
+    }
+    function setLastDataUpdate(date = new Date()) {
+        const value = date instanceof Date ? date : new Date(date);
+        if (Number.isNaN(value.getTime()) || value.getTime() <= 0) return null;
+        localStorage.setItem(LAST_UPDATE_KEY, value.toISOString());
+        return value;
+    }
+    function formatLastUpdateDisplay(date) {
+        const value = date instanceof Date ? date : new Date(date);
+        if (!(value instanceof Date) || Number.isNaN(value.getTime()) || value.getTime() <= 0) return '—';
+        return new Intl.DateTimeFormat('pt-BR', {
+            dateStyle: 'short',
+            timeStyle: 'short'
+        }).format(value);
+    }
     // Grava localmente de imediato (resposta instantânea na UI) e, se o Supabase estiver
     // configurado (Supabase.js), envia o mesmo mês para a tabela `saved_months` — a partir daí
     // o Realtime do Supabase propaga essa mudança para todos os outros usuários conectados.
     function saveMonth(key, data) {
         let saved=getSavedMonths(); saved[key]=data; localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));
+        setLastDataUpdate(new Date());
+        if (typeof updateLastUpdateDate === 'function') updateLastUpdateDate();
         if (typeof upsertMonthToSupabase === 'function') upsertMonthToSupabase(key, data);
     }
     function deleteMonth(key) {
         let saved=getSavedMonths(); delete saved[key]; localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));
+        setLastDataUpdate(new Date());
+        if (typeof updateLastUpdateDate === 'function') updateLastUpdateDate();
         if (typeof deleteMonthFromSupabase === 'function') deleteMonthFromSupabase(key);
     }
     function buildMonthKey(mes,ano) { return `${mes}_${ano}`; }
