@@ -58,17 +58,13 @@
         });
     }
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') {
-            closeSheetImagePreview();
-            closeFaqModal();
-        }
+        if (event.key === 'Escape') closeSheetImagePreview();
     });
 
     // Chamado sempre que o Supabase avisa (via Realtime) que outro usuário importou,
     // atualizou ou excluiu um mês salvo. Mantém a lista de "Meses salvos" e o formulário
     // de importação em sincronia sem precisar dar F5, sem interromper o que já está na tela.
     function handleRemoteMonthsChange() {
-        updateLastUpdateDate();
         const modal = document.getElementById('savedModal');
         if (modal && modal.classList.contains('open')) {
             renderSavedMonths();
@@ -78,18 +74,13 @@
 
     (async function init() {
         applyAccessState();
-        const storedLastUpdate = getLastDataUpdate();
-        if (!storedLastUpdate) {
-            localStorage.removeItem('jira_dashboard_last_update');
-        }
         showLoadingOverlay('Sincronizando com o Supabase...');
         await initSupabaseSync(handleRemoteMonthsChange);
         cleanupCorruptedSavedMonths();
         initDefaultMonths();
-        updateLastUpdateDate();
         restoreUIPrefs();
         const saved = getSavedMonths();
-        const keys = getSortedMonthKeys(saved); // ordem cronológica, não a ordem retornada pelo Supabase
+        const keys = Object.keys(saved);
         const prefs = getPrefs();
         const savedSelectedKeys = (Array.isArray(prefs.selectedMonthKeys) && prefs.selectedMonthKeys.length)
             ? prefs.selectedMonthKeys.filter(k => saved[k])

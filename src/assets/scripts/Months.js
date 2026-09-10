@@ -88,12 +88,6 @@
         if (badgeTotal) badgeTotal.textContent = allIssues.length;
     }
 
-    function updateLastUpdateDate() {
-        const el = document.getElementById('lastUpdateDate');
-        if (!el) return;
-        el.textContent = formatLastUpdateDisplay(getLastDataUpdate());
-    }
-
     function initDefaultMonths() {
         const months = [
             { nome: 'Janeiro',  ano: '2026', dados: janeiroData,   inicio: '01/01/2026', fim: '31/01/2026' },
@@ -142,22 +136,11 @@
         modal.classList.remove('open');
     }
 
-    function openFaqModal() {
-        lockScroll();
-        document.getElementById('faqModal').classList.add('open');
-    }
-    function closeFaqModal() {
-        const modal = document.getElementById('faqModal');
-        if (!modal || !modal.classList.contains('open')) return;
-        unlockScroll();
-        modal.classList.remove('open');
-    }
-
 
     function renderSavedMonths() {
         const grid = document.getElementById('savedMonthsGrid');
         const saved = getSavedMonths();
-        const keys = getSortedMonthKeys(saved); // sempre em ordem cronológica (Jan..Dez, ano a ano), não a ordem vinda do Supabase
+        const keys = Object.keys(saved);
         if (!keys.length) {
             grid.innerHTML = '<div class="empty-saved"><i class="fas fa-inbox"></i>Nenhum mês disponível.<br>Entre em contato com o administrador.</div>';
             return;
@@ -212,7 +195,12 @@
 
         setTimeout(() => {
             const entries = keys.map(k => saved[k]).filter(Boolean);
-            entries.sort((a, b) => monthSortIndex(a.mes, a.ano) - monthSortIndex(b.mes, b.ano));
+            entries.sort((a, b) => {
+                const mesOrder = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+                const aIdx = mesOrder.indexOf(a.mes) + (parseInt(a.ano) * 12);
+                const bIdx = mesOrder.indexOf(b.mes) + (parseInt(b.ano) * 12);
+                return aIdx - bIdx;
+            });
 
             const issueMap = new Map();
             entries.forEach(e => e.issues.forEach(i => issueMap.set(i.chave, i)));

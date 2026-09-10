@@ -74,8 +74,8 @@
         </nav>
 
         <div class="sidebar-footer">
-<!--            <button class="sidebar-action" onclick="clearDashboardCache()"><i class="fa fa-refresh"></i> Forçar atualização</button> -->
-            <div class="sidebar-footer-meta"><i class="fas fa-database"></i> Dados atualizados em <strong id="lastUpdateDate">—</strong></div>
+            <button class="sidebar-action" onclick="clearDashboardCache()"><i class="fa fa-refresh"></i> Forçar atualização</button>
+            <div class="sidebar-footer-meta"><i class="fas fa-database"></i> Dados extraídos do Jira</div>
         </div>
     </aside>
 
@@ -93,9 +93,6 @@
             <div class="topbar-actions">
                 <button class="theme-toggle" id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Alternar tema" title="Alternar tema">
                     <i id="themeToggleIcon" class="fas fa-moon theme-toggle-moon" aria-hidden="true"></i>
-                </button>
-                <button class="btn-header btn-header-ghost" type="button" onclick="openFaqModal()" aria-label="Perguntas frequentes" title="Perguntas frequentes (FAQ)">
-                    <i class="fas fa-circle-question" aria-hidden="true"></i>
                 </button>
                 <button class="btn-header btn-header-primary" type="button" onclick="openSavedModal()" aria-label="Selecionar mês" title="Selecionar mês">
                     <i class="fas fa-calendar-alt" aria-hidden="true"></i>
@@ -283,7 +280,7 @@
                     <div class="pagination-controls" id="paginationControls"></div>
                 </div>
             </div>
-<!--            <div class="footer"><i class="fas fa-database"></i> Dados extraídos do Jira - Serttel</div> --> 
+            <div class="footer"><i class="fas fa-database"></i> Dados extraídos do Jira - Serttel</div>
         </main>
     </div>
 </div>
@@ -380,96 +377,6 @@
             <button class="btn-load-selected" id="btnLoadSelected" onclick="loadSelectedMonths()" disabled>
                 <i class="fas fa-check"></i> <span id="btnLoadSelectedText">Carregar selecionados</span>
             </button>
-        </div>
-    </div>
-</div>
-
-<div class="modal-overlay" id="faqModal" onclick="if (event.target === this) closeFaqModal()">
-    <div class="modal modal-faq">
-        <h2><i class="fas fa-circle-question"></i> Perguntas Frequentes</h2>
-        <p class="modal-desc">Guia rápido para adicionar e importar chamados no dashboard.</p>
-
-        <div class="faq-list">
-            <details class="faq-item" open>
-                <summary>
-                    <span><i class="fas fa-code"></i> Como adicionar chamados direto no código (hardcode)?</span>
-                    <i class="fas fa-chevron-down faq-item-chevron"></i>
-                </summary>
-                <div class="faq-item-body">
-                    <p>Os dados mensais ficam em arrays de objetos JavaScript no arquivo <code>MonthsData.js</code>. Para adicionar um novo chamado, insira um novo objeto dentro do array do mês desejado (por exemplo, <code>JANEIRO_DATA</code>, <code>FEVEREIRO_DATA</code>, etc.).</p>
-                    <p>Cada objeto de chamado precisa conter obrigatoriamente estas chaves:</p>
-                    <div class="import-columns-table-wrap">
-                        <table class="import-columns-table">
-                            <thead><tr><th>Campo</th><th>Tipo</th><th>Exemplo</th></tr></thead>
-                            <tbody>
-                                <tr><td><code>chave</code></td><td>Texto</td><td>TOTSVC-7312</td></tr>
-                                <tr><td><code>resumo</code></td><td>Texto</td><td>Breve descrição do problema/solicitação</td></tr>
-                                <tr><td><code>setor</code></td><td>Texto</td><td>CTB, TIC, Call Center...</td></tr>
-                                <tr><td><code>relator</code></td><td>Texto</td><td>Nome ou e-mail de quem abriu</td></tr>
-                                <tr><td><code>prioridade</code></td><td>Texto</td><td>Alta, Média, Crítica, Trivial</td></tr>
-                                <tr><td><code>resolucao</code></td><td>Texto</td><td>Corrigido, Itens concluídos, Recusado</td></tr>
-                                <tr><td><code>criado</code></td><td>Data (AAAA-MM-DD)</td><td>2026-09-03</td></tr>
-                                <tr><td><code>atualizado</code></td><td>Data (AAAA-MM-DD)</td><td>2026-09-03</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <p>Exemplo de inserção no final da lista do array correspondente:</p>
-                    <pre class="faq-code-block"><code>{
-    chave: "TOTSVC-9999",
-    resumo: "Exemplo de novo chamado adicionado manualmente",
-    setor: "TIC",
-    relator: "nome.sobrenome@serttel.com.br",
-    prioridade: "Alta",
-    resolucao: "Pendente",
-    criado: "2026-09-03",
-    atualizado: "2026-09-03"
-}</code></pre>
-                </div>
-            </details>
-
-            <details class="faq-item">
-                <summary>
-                    <span><i class="fas fa-file-excel"></i> Como importar chamados em lote pelo dashboard?</span>
-                    <i class="fas fa-chevron-down faq-item-chevron"></i>
-                </summary>
-                <div class="faq-item-body">
-                    <p>Use o botão <strong>Selecionar Mês</strong> no topo do dashboard e, na seção "Adicionar novo mês", envie um arquivo <code>.xlsx</code> seguindo o modelo de <code>Estrutura_Chamados.xlsx</code>.</p>
-                    <p>A primeira linha (cabeçalho) da planilha precisa conter estas colunas:</p>
-                    <div class="import-columns-table-wrap">
-                        <table class="import-columns-table">
-                            <thead><tr><th>Coluna</th><th>Formato</th><th>Exemplo</th></tr></thead>
-                            <tbody>
-                                <tr><td><code>chave</code></td><td>Texto</td><td>TOTSVC-7312</td></tr>
-                                <tr><td><code>resumo</code></td><td>Texto</td><td>FOLHA COMPT 04/2025 - FILIAL 34...</td></tr>
-                                <tr><td><code>setor</code></td><td>Texto</td><td>CTB</td></tr>
-                                <tr><td><code>relator</code></td><td>Texto</td><td>Hellen</td></tr>
-                                <tr><td><code>prioridade</code></td><td>Texto</td><td>Alta</td></tr>
-                                <tr><td><code>resolucao</code></td><td>Texto</td><td>Corrigido</td></tr>
-                                <tr><td><code>criado</code></td><td>Data (AAAA-MM-DD)</td><td>2026-01-01</td></tr>
-                                <tr><td><code>atualizado</code></td><td>Data (AAAA-MM-DD)</td><td>2026-01-14</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </details>
-
-            <details class="faq-item">
-                <summary>
-                    <span><i class="fas fa-lightbulb"></i> Boas práticas antes de importar a planilha</span>
-                    <i class="fas fa-chevron-down faq-item-chevron"></i>
-                </summary>
-                <div class="faq-item-body">
-                    <ul class="faq-list-plain">
-                        <li><strong>Formatação de datas:</strong> as colunas <code>criado</code> e <code>atualizado</code> devem estar como texto em <code>AAAA-MM-DD</code> (ou como data no Excel), para garantir a leitura correta pelo importador.</li>
-                        <li><strong>Prioridade e resolução:</strong> mantenha a padronização exata das nomenclaturas já existentes (ex: "Alta" com inicial maiúscula) para evitar divergências nos filtros e gráficos.</li>
-                        <li><strong>Remoção de fórmulas:</strong> antes de enviar o <code>.xlsx</code>, copie e cole tudo como "Apenas Valores" para evitar erros de processamento vindos de cálculos de outras planilhas.</li>
-                    </ul>
-                </div>
-            </details>
-        </div>
-
-        <div class="modal-footer">
-            <button class="btn-cancel" onclick="closeFaqModal()">Fechar</button>
         </div>
     </div>
 </div>
