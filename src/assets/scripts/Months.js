@@ -136,11 +136,22 @@
         modal.classList.remove('open');
     }
 
+    function openFaqModal() {
+        lockScroll();
+        document.getElementById('faqModal').classList.add('open');
+    }
+    function closeFaqModal() {
+        const modal = document.getElementById('faqModal');
+        if (!modal || !modal.classList.contains('open')) return;
+        unlockScroll();
+        modal.classList.remove('open');
+    }
+
 
     function renderSavedMonths() {
         const grid = document.getElementById('savedMonthsGrid');
         const saved = getSavedMonths();
-        const keys = Object.keys(saved);
+        const keys = getSortedMonthKeys(saved); // sempre em ordem cronológica (Jan..Dez, ano a ano), não a ordem vinda do Supabase
         if (!keys.length) {
             grid.innerHTML = '<div class="empty-saved"><i class="fas fa-inbox"></i>Nenhum mês disponível.<br>Entre em contato com o administrador.</div>';
             return;
@@ -195,12 +206,7 @@
 
         setTimeout(() => {
             const entries = keys.map(k => saved[k]).filter(Boolean);
-            entries.sort((a, b) => {
-                const mesOrder = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-                const aIdx = mesOrder.indexOf(a.mes) + (parseInt(a.ano) * 12);
-                const bIdx = mesOrder.indexOf(b.mes) + (parseInt(b.ano) * 12);
-                return aIdx - bIdx;
-            });
+            entries.sort((a, b) => monthSortIndex(a.mes, a.ano) - monthSortIndex(b.mes, b.ano));
 
             const issueMap = new Map();
             entries.forEach(e => e.issues.forEach(i => issueMap.set(i.chave, i)));

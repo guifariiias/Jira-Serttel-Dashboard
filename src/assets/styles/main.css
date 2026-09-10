@@ -992,3 +992,57 @@ tbody tr:hover { background: var(--brand-50); }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
 }
+
+/* =========================================================================
+   FAQ modal
+   ========================================================================= */
+
+.modal-faq { max-width: 760px; }
+.faq-list { display: flex; flex-direction: column; gap: 12px; }
+.faq-item {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    overflow: hidden;
+}
+.faq-item summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--ink-900);
+    background: var(--surface-alt);
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary span { display: flex; align-items: center; gap: 10px; }
+.faq-item summary i:first-child { color: var(--brand-600); }
+.faq-item-chevron { transition: transform 0.2s ease; color: var(--ink-500); font-size: 0.8rem; }
+.faq-item[open] .faq-item-chevron { transform: rotate(180deg); }
+.faq-item-body { padding: 16px 18px 18px; }
+.faq-item-body > p { font-size: 0.82rem; color: var(--ink-500); line-height: 1.55; margin-bottom: 12px; }
+.faq-item-body > p:last-child { margin-bottom: 0; }
+.faq-item-body code {
+    background: var(--brand-50); color: var(--brand-700, var(--brand-600)); padding: 2px 7px; border-radius: 6px;
+    font-family: 'SFMono-Regular', Consolas, monospace; font-size: 0.76rem; font-weight: 700;
+}
+.faq-list-plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.faq-list-plain li { font-size: 0.82rem; color: var(--ink-500); line-height: 1.55; }
+.faq-list-plain li strong { color: var(--ink-900); }
+.faq-code-block {
+    background: var(--surface-alt);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    font-size: 0.76rem;
+    line-height: 1.6;
+    color: var(--ink-700);
+    margin: 0 0 4px;
+}
+.faq-code-block code { background: none; padding: 0; color: inherit; font-weight: 400; }
