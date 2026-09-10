@@ -448,7 +448,8 @@ body.theme-dark .theme-toggle-sun { color: #f2bf63; transform: rotate(-18deg); }
 #jsTooltip {
     position: fixed; z-index: 5000; background: var(--ink-900); color: #f4fff6;
     font-weight: 500; font-size: 0.72rem; line-height: 1.35; padding: 8px 12px;
-    border-radius: 10px; max-width: 240px; box-shadow: var(--shadow-md);
+    border-radius: 10px; max-width: min(240px, calc(100vw - 16px));
+    box-shadow: var(--shadow-md); white-space: normal; overflow-wrap: anywhere;
     opacity: 0; visibility: hidden; transition: opacity 0.12s ease;
     pointer-events: none;
 }

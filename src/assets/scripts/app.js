@@ -2,17 +2,34 @@
 
     document.getElementById('accessForm').addEventListener('submit', async function (event) {
         event.preventDefault();
+        const email = document.getElementById('accessEmail').value.trim();
         const password = document.getElementById('accessPassword').value;
-        const error = document.getElementById('accessError');
-        const isValid = await isValidAccessPassword(password);
-        if (isValid) {
-            error.textContent = '';
-            unlockDashboard();
+        const errorEl = document.getElementById('accessError');
+        const submitBtn = document.getElementById('accessSubmitBtn');
+
+        errorEl.textContent = '';
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Entrando...';
+
+        const result = await signInWithEmail(email, password);
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Entrar';
+
+        if (!result.ok) {
+            errorEl.textContent = result.error;
+            document.getElementById('accessPassword').value = '';
+            document.getElementById('accessPassword').focus();
             return;
         }
-        error.textContent = 'Senha incorreta. Tente novamente.';
-        document.getElementById('accessPassword').value = '';
-        document.getElementById('accessPassword').focus();
+        // onAuthStateChange (Auth.js) também chama unlockDashboard ao detectar o SIGNED_IN;
+        // chamamos aqui também para a UI reagir imediatamente, sem esperar o evento.
+        unlockDashboard(result.user);
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async function () {
+        await signOutUser();
+        // onAuthStateChange (SIGNED_OUT) chama lockDashboardForAuth() automaticamente.
     });
 
     document.getElementById('filterRelator').addEventListener('change', () => { updateDashboard(); saveUIPrefs(); });
@@ -75,8 +92,14 @@
         }
     }
 
-    (async function init() {
-        applyAccessState();
+    // Carrega os dados do dashboard (Supabase + meses salvos). Só é chamada depois que o
+    // login é confirmado (sessão existente ao abrir a página, ou logo após um signInWithEmail
+    // bem-sucedido) — nunca antes disso, para não bater no Supabase sem usuário autenticado.
+    let dashboardStarted = false;
+    async function startDashboardOnce() {
+        if (dashboardStarted) return;
+        dashboardStarted = true;
+
         showLoadingOverlay('Sincronizando com o Supabase...');
         await initSupabaseSync(handleRemoteMonthsChange);
         cleanupCorruptedSavedMonths();
@@ -113,4 +136,16 @@
             document.getElementById('dataSourceText').innerHTML = 'Nenhum dado carregado — clique em "Selecionar Mês" para começar';
         }
         hideLoadingOverlay(150);
+    }
+
+    // Ponto de entrada: decide, com base na sessão do Supabase Auth, se mostra a tela de
+    // login ou libera o dashboard direto (sessão já persistida de uma visita anterior).
+    (async function init() {
+        initAuthListener();
+        const session = await getCurrentSession();
+        if (session) {
+            unlockDashboard(session.user);
+        } else {
+            lockDashboardForAuth();
+        }
     })();

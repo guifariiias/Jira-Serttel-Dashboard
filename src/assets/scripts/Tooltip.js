@@ -10,8 +10,11 @@
             let top = rect.top - tipRect.height - 10;
             let arrowBelow = false;
             if (top < 8) { top = rect.bottom + 10; arrowBelow = true; }
+
+            const maxLeft = Math.max(8, window.innerWidth - tipRect.width - 8);
             let left = rect.left + rect.width / 2 - tipRect.width / 2;
-            left = Math.max(8, Math.min(left, window.innerWidth - tipRect.width - 8));
+            left = Math.min(Math.max(8, left), maxLeft);
+
             tip.style.top = top + 'px';
             tip.style.left = left + 'px';
             tip.classList.toggle('arrow-below', arrowBelow);

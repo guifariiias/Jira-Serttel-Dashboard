@@ -39,10 +39,11 @@
     <div class="access-card">
         <i class="fas fa-lock"></i>
         <h2>Área restrita</h2>
-        <p>Digite a senha para acessar o dashboard.</p>
-        <form id="accessForm" autocomplete="off">
-            <input type="password" id="accessPassword" class="access-input" placeholder="Senha" required>
-            <button type="submit" class="access-btn">Entrar</button>
+        <p>Entre com seu e-mail e senha para acessar o dashboard.</p>
+        <form id="accessForm" autocomplete="on">
+            <input type="email" id="accessEmail" class="access-input" placeholder="E-mail" autocomplete="username" required>
+            <input type="password" id="accessPassword" class="access-input" placeholder="Senha" autocomplete="current-password" required>
+            <button type="submit" class="access-btn" id="accessSubmitBtn">Entrar</button>
         </form>
         <div class="access-error" id="accessError"></div>
     </div>
@@ -91,14 +92,17 @@
                 <p id="headerDesc">Chamados resolvidos entre <strong id="headerDateStart">—</strong> e <strong id="headerDateEnd">—</strong></p>
             </div>
             <div class="topbar-actions">
-                <button class="theme-toggle" id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Alternar tema" title="Alternar tema">
+                <button class="theme-toggle" id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Alternar tema" data-tip="Alternar tema">
                     <i id="themeToggleIcon" class="fas fa-moon theme-toggle-moon" aria-hidden="true"></i>
                 </button>
-                <button class="btn-header btn-header-ghost" type="button" onclick="openFaqModal()" aria-label="Perguntas frequentes" title="Perguntas frequentes (FAQ)">
+                <button class="btn-header btn-header-ghost" type="button" onclick="openFaqModal()" aria-label="Perguntas frequentes" data-tip="Perguntas frequentes (FAQ)">
                     <i class="fas fa-circle-question" aria-hidden="true"></i>
                 </button>
-                <button class="btn-header btn-header-primary" type="button" onclick="openSavedModal()" aria-label="Selecionar mês" title="Selecionar mês">
+                <button class="btn-header btn-header-primary" type="button" onclick="openSavedModal()" aria-label="Selecionar mês" data-tip="Selecionar mês">
                     <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                </button>
+                <button class="btn-header btn-header-ghost" type="button" id="logoutBtn" aria-label="Sair" data-tip="Sair">
+                    <i class="fas fa-right-from-bracket" aria-hidden="true"></i>
                 </button>
             </div>
         </header>
@@ -493,6 +497,7 @@
 <script src="src/assets/scripts/Months.js"></script>
 <script src="src/assets/scripts/XLSXImporter.js"></script>
 <script src="src/assets/scripts/Access.js"></script>
+<script src="src/assets/scripts/Auth.js"></script>
 <script src="src/assets/scripts/Filters.js"></script>
 <script src="src/assets/scripts/ChartManager.js"></script>
 <script src="src/assets/scripts/Table.js"></script>

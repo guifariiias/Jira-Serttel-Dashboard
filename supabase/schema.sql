@@ -34,31 +34,34 @@ create trigger trg_saved_months_updated_at
     before update on public.saved_months
     for each row execute function public.set_saved_months_updated_at();
 
--- Habilita Row Level Security (obrigatório) e libera leitura/escrita para qualquer requisição
--- que use a chave anônima (anon) — igual ao que o dashboard já faz hoje com o localStorage,
--- sem exigir login. Se este projeto ganhar login de verdade no futuro (Supabase Auth), troque
--- `using (true)` por regras baseadas em `auth.uid()`/`auth.role()`.
+-- Habilita Row Level Security (obrigatório) e libera leitura/escrita apenas para requisições
+-- feitas por um usuário autenticado (Supabase Auth) — agora que o dashboard tem login de
+-- verdade (Auth.js), a chave anônima sozinha não é mais suficiente para ler ou alterar dados.
 alter table public.saved_months enable row level security;
 
 drop policy if exists "Permitir leitura publica" on public.saved_months;
-create policy "Permitir leitura publica"
+drop policy if exists "Permitir leitura para autenticados" on public.saved_months;
+create policy "Permitir leitura para autenticados"
     on public.saved_months for select
-    using (true);
+    using (auth.role() = 'authenticated');
 
 drop policy if exists "Permitir insercao publica" on public.saved_months;
-create policy "Permitir insercao publica"
+drop policy if exists "Permitir insercao para autenticados" on public.saved_months;
+create policy "Permitir insercao para autenticados"
     on public.saved_months for insert
-    with check (true);
+    with check (auth.role() = 'authenticated');
 
 drop policy if exists "Permitir atualizacao publica" on public.saved_months;
-create policy "Permitir atualizacao publica"
+drop policy if exists "Permitir atualizacao para autenticados" on public.saved_months;
+create policy "Permitir atualizacao para autenticados"
     on public.saved_months for update
-    using (true);
+    using (auth.role() = 'authenticated');
 
 drop policy if exists "Permitir exclusao publica" on public.saved_months;
-create policy "Permitir exclusao publica"
+drop policy if exists "Permitir exclusao para autenticados" on public.saved_months;
+create policy "Permitir exclusao para autenticados"
     on public.saved_months for delete
-    using (true);
+    using (auth.role() = 'authenticated');
 
 -- Liga o Realtime (Postgres Changes) para esta tabela — é o que permite que o dashboard
 -- de outros usuários receba INSERT/UPDATE/DELETE ao vivo, sem precisar recarregar a página.
