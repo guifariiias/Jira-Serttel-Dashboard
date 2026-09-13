@@ -8,8 +8,10 @@
             const rect = target.getBoundingClientRect();
             const tipRect = tip.getBoundingClientRect();
             let top = rect.top - tipRect.height - 10;
-            let arrowBelow = false;
-            if (top < 8) { top = rect.bottom + 10; arrowBelow = true; }
+
+            if (top < 8) {
+                top = rect.bottom + 10;
+            }
 
             const maxLeft = Math.max(8, window.innerWidth - tipRect.width - 8);
             let left = rect.left + rect.width / 2 - tipRect.width / 2;
@@ -17,7 +19,7 @@
 
             tip.style.top = top + 'px';
             tip.style.left = left + 'px';
-            tip.classList.toggle('arrow-below', arrowBelow);
+            tip.classList.remove('arrow-below');
         }
 
         function show(target) {

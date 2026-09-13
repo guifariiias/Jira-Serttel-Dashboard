@@ -95,11 +95,47 @@
     function toggleTimelineSection(sectionId) {
         const section = document.getElementById(sectionId);
         if (!section) return;
+        const content = section.querySelector('.timeline-box-content');
         const toggle = section.querySelector('.timeline-box-toggle');
         const collapsed = section.classList.toggle('collapsed');
         if (toggle) {
             toggle.setAttribute('aria-expanded', String(!collapsed));
             toggle.setAttribute('aria-label', collapsed ? 'Expandir seção' : 'Recolher seção');
         }
+
+        const resizeCharts = () => {
+            if (typeof timelineChart !== 'undefined' && timelineChart) {
+                timelineChart.resize();
+                timelineChart.update();
+            }
+            if (typeof setorTimelineChart !== 'undefined' && setorTimelineChart) {
+                setorTimelineChart.resize();
+                setorTimelineChart.update();
+            }
+        };
+
+        // A seção leva 0.38s (max-height) para recolher/expandir. Antes, o resize()
+        // era chamado num setTimeout fixo de 180ms — no meio da animação — o que
+        // fazia o Chart.js capturar uma altura de contêiner intermediária e
+        // distorcer o gráfico. Agora esperamos o fim real da transição.
+        if (content) {
+            let done = false;
+            const onTransitionEnd = (e) => {
+                if (e.target !== content || e.propertyName !== 'max-height') return;
+                done = true;
+                content.removeEventListener('transitionend', onTransitionEnd);
+                resizeCharts();
+            };
+            content.addEventListener('transitionend', onTransitionEnd);
+            // Fallback de segurança caso o evento não dispare (ex.: prefers-reduced-motion)
+            setTimeout(() => {
+                if (done) return;
+                content.removeEventListener('transitionend', onTransitionEnd);
+                resizeCharts();
+            }, 450);
+        } else {
+            requestAnimationFrame(() => setTimeout(resizeCharts, 180));
+        }
+
         saveUIPrefs();
     }
