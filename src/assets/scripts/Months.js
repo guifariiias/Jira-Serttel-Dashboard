@@ -82,8 +82,10 @@
     function updateHeaderFromConfig() {
         document.getElementById('headerDateStart').textContent = config.dataInicio || '—';
         document.getElementById('headerDateEnd').textContent = config.dataFim || '—';
-        document.getElementById('badgePeriodText').textContent = config.mes ? `Período: ${config.mes}/${config.ano}` : 'Nenhum mês selecionado';
-        document.getElementById('badgeTotal').textContent = allIssues.length;
+        const badgePeriodText = document.getElementById('badgePeriodText');
+        const badgeTotal = document.getElementById('badgeTotal');
+        if (badgePeriodText) badgePeriodText.textContent = config.mes ? `Período: ${config.mes}/${config.ano}` : 'Nenhum mês selecionado';
+        if (badgeTotal) badgeTotal.textContent = allIssues.length;
     }
 
     function initDefaultMonths() {
@@ -120,9 +122,26 @@
         });
     }
 
-    function openSavedModal() { renderSavedMonths(); lockScroll(); document.getElementById('savedModal').classList.add('open'); }
+    function openSavedModal() {
+        renderSavedMonths();
+        if (typeof refreshImportAvailability === 'function') refreshImportAvailability();
+        if (typeof clearImportForm === 'function') clearImportForm();
+        lockScroll();
+        document.getElementById('savedModal').classList.add('open');
+    }
     function closeSavedModal() {
         const modal = document.getElementById('savedModal');
+        if (!modal || !modal.classList.contains('open')) return;
+        unlockScroll();
+        modal.classList.remove('open');
+    }
+
+    function openFaqModal() {
+        lockScroll();
+        document.getElementById('faqModal').classList.add('open');
+    }
+    function closeFaqModal() {
+        const modal = document.getElementById('faqModal');
         if (!modal || !modal.classList.contains('open')) return;
         unlockScroll();
         modal.classList.remove('open');
@@ -132,7 +151,7 @@
     function renderSavedMonths() {
         const grid = document.getElementById('savedMonthsGrid');
         const saved = getSavedMonths();
-        const keys = Object.keys(saved);
+        const keys = getSortedMonthKeys(saved); // sempre em ordem cronológica (Jan..Dez, ano a ano), não a ordem vinda do Supabase
         if (!keys.length) {
             grid.innerHTML = '<div class="empty-saved"><i class="fas fa-inbox"></i>Nenhum mês disponível.<br>Entre em contato com o administrador.</div>';
             return;
@@ -140,11 +159,19 @@
         grid.innerHTML = keys.map(k => {
             const e = saved[k];
             const isSelected = selectedMonthKeys.has(k);
-            return `<div class="saved-month-card ${isSelected ? 'selected-month' : ''}" onclick="toggleMonthSelection('${k}')">
+            const isImported = e.source === 'Importado manualmente';
+            return `<div class="saved-month-card ${isSelected ? 'selected-month' : ''} ${isImported ? 'is-imported' : ''}" onclick="toggleMonthSelection('${k}')">
                         <div class="month-check-icon"><i class="fas fa-check"></i></div>
                         <span class="month-name"><i class="fas fa-calendar-check"></i> ${e.mes}/${e.ano}</span>
                         <span class="month-count"><i class="fas fa-ticket-alt"></i> ${e.issues.length} chamados</span>
-                        <span class="month-source">${e.source || ''}</span>
+                        ${isImported ? `<div class="saved-month-card-footer">
+                            <span class="month-source">${e.source}</span>
+                            <button type="button" class="btn-del-month" title="Excluir mês importado" onclick="event.stopPropagation(); deleteImportedMonth('${k}')">
+                                <i class="fas fa-trash"></i> Excluir
+                            </button>
+                        </div>` : `<div class="saved-month-card-footer">
+                            <span class="month-source">Base do sistema</span>
+                        </div>`}
                     </div>`;
         }).join('');
         updateLoadButton();
@@ -179,12 +206,7 @@
 
         setTimeout(() => {
             const entries = keys.map(k => saved[k]).filter(Boolean);
-            entries.sort((a, b) => {
-                const mesOrder = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-                const aIdx = mesOrder.indexOf(a.mes) + (parseInt(a.ano) * 12);
-                const bIdx = mesOrder.indexOf(b.mes) + (parseInt(b.ano) * 12);
-                return aIdx - bIdx;
-            });
+            entries.sort((a, b) => monthSortIndex(a.mes, a.ano) - monthSortIndex(b.mes, b.ano));
 
             const issueMap = new Map();
             entries.forEach(e => e.issues.forEach(i => issueMap.set(i.chave, i)));
@@ -209,8 +231,10 @@
 
             document.getElementById('headerDateStart').textContent = inicio || '—';
             document.getElementById('headerDateEnd').textContent = fim || '—';
-            document.getElementById('badgePeriodText').textContent = `Período: ${periodoLabel}`;
-            document.getElementById('badgeTotal').textContent = mergedIssues.length;
+            const badgePeriodText = document.getElementById('badgePeriodText');
+            const badgeTotal = document.getElementById('badgeTotal');
+            if (badgePeriodText) badgePeriodText.textContent = `Período: ${periodoLabel}`;
+            if (badgeTotal) badgeTotal.textContent = mergedIssues.length;
             document.getElementById('dataSourceText').innerHTML = `${periodoLabel} — ${mergedIssues.length} chamados`;
             document.getElementById('dataSourceExtra').innerHTML = `(${entries.length} mes${entries.length > 1 ? 'es' : ''} selecionado${entries.length > 1 ? 's' : ''})`;
 

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Dashboard - Chamados Jira - Serttel</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Vercel Web Analytics -->
+    <script>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <!-- Vercel Speed Insights -->
+    <script>
+      window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>
+<link rel="stylesheet" href="src/assets/styles/main.css">
+</head>
+<body>
+<div id="jsTooltip" role="tooltip"></div>
+<div id="setorTimelineTooltip" class="chart-external-tooltip" role="tooltip"></div>
+<div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-hidden="true">
+    <div class="loading-spinner-box">
+        <div class="loading-spinner"></div>
+        <div class="loading-spinner-text" id="loadingOverlayText">Carregando chamados...</div>
+    </div>
+</div>
+<div class="access-overlay" id="accessOverlay" aria-live="polite">
+    <div class="access-card">
+        <i class="fas fa-lock"></i>
+        <h2>Área restrita</h2>
+        <p>Digite a senha para acessar o dashboard.</p>
+        <form id="accessForm" autocomplete="off">
+            <input type="password" id="accessPassword" class="access-input" placeholder="Senha" required>
+            <button type="submit" class="access-btn">Entrar</button>
+        </form>
+        <div class="access-error" id="accessError"></div>
+    </div>
+</div>
+
+<div class="dashboard-shell blurred" id="dashboardShell">
+<div class="dashboard-container">
+
+    <div class="header">
+        <div class="header-left">
+            <h1><img src="src/assets/images/serttel-logo.png" alt="Serttel" class="header-logo" onerror="this.onerror=null;this.outerHTML='&lt;i class=&quot;fas fa-chart-line&quot;&gt;&lt;/i&gt;';"> Jira Chamados - Serttel</h1>
+            <p id="headerDesc">Chamados resolvidos entre <strong id="headerDateStart">—</strong> e <strong id="headerDateEnd">—</strong></p>
+            <div class="header-meta" id="badgePeriod">
+                <span class="header-meta-chip"><span class="header-dot"></span> <span id="badgePeriodText">Período: Não selecionado</span></span>
+                <span class="header-meta-chip"><i class="fas fa-ticket-alt"></i> <span id="badgeTotal">Nenhum</span>&nbsp;chamado(s)</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn-header btn-header-ghost" id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Alternar tema">
+                <i id="themeToggleIcon" class="fas fa-moon"></i>
+            </button>
+            <button class="btn-header btn-header-ghost" onclick="clearDashboardCache()"><i class="fa fa-refresh"></i> Força atualização</button>
+            <button class="btn-header btn-header-primary" onclick="openSavedModal()"><i class="fas fa-calendar-alt"></i> Selecionar Mês</button>
+        </div>
+    </div>
+
+    <div class="data-source-bar" id="dataSourceBar">
+        <span><span class="dot-live"></span> <span id="dataSourceText">Selecione um mês para visualizar os chamados</span></span>
+        <span id="dataSourceExtra" style="font-weight:400; color:#5a8a6a; font-size:0.75rem;"></span>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="filters-panel" id="filtersPanel">
+        <div class="filters-panel-header">
+            <div class="filters-panel-title"><i class="fas fa-sliders-h"></i> Filtros</div>
+<!--          <button class="filters-panel-toggle" id="filtersPanelToggle" type="button" onclick="toggleFiltersPanel()" aria-expanded="true" aria-label="Recolher filtros"> 
+                <i class="fas fa-chevron-up"></i> -->  
+            </button>
+        </div>
+        <div class="filters-panel-content" id="filtersPanelContent">
+            <div class="filter-group">
+                <label><i class="fas fa-user-circle"></i> Relator</label>
+                <div class="filter-select-wrap">
+                    <select id="filterRelator"><option value="all">Todos os relatores</option></select>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label><i class="fas fa-building"></i> Setor</label>
+                <div class="filter-select-wrap">
+                    <select id="filterSetor"><option value="all">Todos os setores</option></select>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label><i class="fas fa-exclamation-triangle"></i> Prioridade</label>
+                <div class="filter-select-wrap">
+                    <select id="filterPrioridade"><option value="all">Todas</option></select>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label><i class="fas fa-check-double"></i> Tipo de Resolução</label>
+                <div class="filter-select-wrap">
+                    <select id="filterResolucao"><option value="all">Todas</option></select>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label><i class="fas fa-search"></i> Buscar (resumo/chave)</label>
+                <input type="text" id="searchText" placeholder="Ex: Chave, resumo..." autocomplete="off">
+            </div>
+            <button class="btn-reset" id="resetFilters"><i class="fas fa-undo-alt"></i> Limpar filtros</button>
+        </div>
+    </div>
+
+    <div class="charts-section" id="chartsSection1">
+        <div class="charts-section-header">
+            <div class="charts-section-title"><i class="fas fa-chart-pie"></i> Distribuição por Setores<span class="info-tip" data-tip="Proporção de chamados por setor. Clique em um item da legenda para ativar/desativar o setor nos gráficos.">i</span></div>
+            <button class="charts-section-toggle" type="button" onclick="toggleChartsSection('chartsSection1')" aria-expanded="true" aria-label="Recolher gráficos de setores">
+                <i class="fas fa-chevron-up"></i>
+            </button>
+        </div>
+        <div class="charts-section-content">
+            <div class="charts-row">
+                <div class="chart-box">
+ <!--                  <h3><i class="fas fa-chart-pie"></i> Distribuição por Setores</h3> -->  
+                    <canvas id="setorChart" width="400" height="300" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="charts-section" id="chartsSection2">
+        <div class="charts-section-header">
+            <div class="charts-section-title"><i class="fas fa-chart-column"></i> Top Relatores e Resolução<span class="info-tip" data-tip="Quem mais abriu chamados e como eles foram encerrados, considerando os filtros aplicados.">i</span></div>
+            <button class="charts-section-toggle" type="button" onclick="toggleChartsSection('chartsSection2')" aria-expanded="true" aria-label="Recolher gráficos de relatores e resolução">
+                <i class="fas fa-chevron-up"></i>
+            </button>
+        </div>
+        <div class="charts-section-content">
+            <div class="charts-row">
+                <div class="chart-box">
+                    <h3><i class="fas fa-user-friends"></i> Top 5 Relatores<span class="info-tip" data-tip="Os 5 relatores com mais chamados abertos no período filtrado.">i</span></h3> 
+                    <canvas id="relatorChart" width="400" height="300" style="max-height: 300px;"></canvas>
+                </div>
+                <div class="chart-box">
+                    <h3><i class="fas fa-stamp"></i> Chamados por Resolução<span class="info-tip" data-tip="Quantidade de chamados agrupados pelo tipo de resolução registrado no Jira (ex: Corrigido, Cancelado, Duplicado).">i</span></h3> 
+                    <canvas id="resolucaoChart" width="400" height="300" style="max-height: 300px;"></canvas>
+                </div>
+                <div class="chart-box no-hover">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Chamados por Prioridade<span class="info-tip" data-tip="Distribuição dos chamados por nível de prioridade (Gravíssima, Crítica, Alta, Média, Baixa).">i</span></h3>
+                    <canvas id="prioridadeChart" width="400" height="300" style="max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="timeline-box" id="timelineSection">
+        <div class="timeline-box-header">
+            <h3><i class="fas fa-calendar-week"></i> Linha do tempo<span class="info-tip" data-tip="Comparativo diário entre chamados criados e chamados resolvidos (atualizados com uma resolução), no período filtrado.">i</span></h3>
+            <button class="timeline-box-toggle" type="button" onclick="toggleTimelineSection('timelineSection')" aria-expanded="true" aria-label="Recolher linha do tempo">
+                <i class="fas fa-chevron-up"></i>
+            </button>
+        </div>
+        <div class="timeline-box-content">
+            <canvas id="timelineChart" width="800" height="300" style="max-height: 310px;"></canvas>
+        </div>
+    </div>
+
+    <div class="timeline-box" id="setorEvolutionSection">
+        <div class="timeline-box-header">
+            <h3><i class="fas fa-layer-group"></i> Evolução por Setor<span class="info-tip" data-tip="Quantidade de chamados criados por setor em cada mês. As áreas são empilhadas: a altura total da pilha é o total de chamados do mês.">i</span></h3>
+            <button class="timeline-box-toggle" type="button" onclick="toggleTimelineSection('setorEvolutionSection')" aria-expanded="true" aria-label="Recolher evolução por setor">
+                <i class="fas fa-chevron-up"></i>
+            </button>
+        </div>
+        <div class="timeline-box-content">
+            <div class="chart-empty-state" id="setorTimelineEmptyState" style="display:none;">
+                <i class="fas fa-calendar-alt"></i> Carregue 2 ou mais meses (em "Selecionar Mês") para visualizar a evolução por setor ao longo do tempo.
+            </div>
+            <div id="setorTimelineWrap" style="position:relative; height:340px;">
+                <canvas id="setorTimelineChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="timeline-box heatmap-box" id="heatmapSection">
+        <div class="timeline-box-header">
+            <h3><i class="fas fa-th"></i> Mapa de Calor — Dia da Semana<span class="info-tip" data-tip="Quantidade de chamados abertos por dia da semana. A planilha registra apenas a data (sem horário), por isso o mapa é por dia da semana, não por hora.">i</span></h3>
+            <button class="timeline-box-toggle" type="button" onclick="toggleTimelineSection('heatmapSection')" aria-expanded="true" aria-label="Recolher mapa de calor">
+                <i class="fas fa-chevron-up"></i>
+            </button>
+        </div>
+        <div class="timeline-box-content">
+            <div id="heatmapContainer"></div>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <div class="table-header-row">
+            <h3><i class="fas fa-list-ul"></i> Chamados filtrados</h3>
+            <div class="table-export-actions">
+ <!--               <button class="btn-export" id="exportExcelBtn" type="button" onclick="exportToExcel()"><i class="fas fa-file-excel"></i> Excel</button> -->
+                <button class="btn-export" id="exportPdfBtn" type="button" onclick="exportToPdf()"><i class="fas fa-file-pdf"></i> PDF</button>
+            </div>
+        </div>
+        <table>
+            <colgroup>
+                <col style="width:11%">
+                <col style="width:23%">
+                <col style="width:13%">
+                <col style="width:11%">
+                <col style="width:9%">
+                <col style="width:11%">
+                <col style="width:11%">
+                <col style="width:11%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th class="sortable-th" onclick="setSortColumn('chave')">Chave<span class="sort-icon" id="sortIcon-chave"></span></th>
+                    <th class="sortable-th" onclick="setSortColumn('resumo')">Resumo<span class="sort-icon" id="sortIcon-resumo"></span></th>
+                    <th class="sortable-th" onclick="setSortColumn('relator')">Relator<span class="sort-icon" id="sortIcon-relator"></span></th>
+                    <th class="sortable-th" onclick="setSortColumn('setor')">Setor<span class="sort-icon" id="sortIcon-setor"></span></th>
+                    <th class="sortable-th" onclick="setSortColumn('prioridade')">Prioridade<span class="sort-icon" id="sortIcon-prioridade"></span></th>
+                    <th class="sortable-th" onclick="setSortColumn('resolucao')">Resolução<span class="sort-icon" id="sortIcon-resolucao"></span></th>
+                    <th class="sortable-th" onclick="setSortColumn('criado')">Criado em<span class="sort-icon" id="sortIcon-criado"></span></th>
+                    <th class="sortable-th" onclick="setSortColumn('atualizado')">Atualizado em<span class="sort-icon" id="sortIcon-atualizado"></span></th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+        <div class="pagination-bar" id="paginationBar" style="display:none;">
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span class="pagination-info" id="paginationInfo"></span>
+                <select class="page-size-select" id="pageSizeSelect" onchange="changePageSize(this.value)">
+                    <option value="15">15 por página</option>
+                    <option value="25" selected>25 por página</option>
+                    <option value="50">50 por página</option>
+                    <option value="100">100 por página</option>
+                </select>
+            </div>
+            <div class="pagination-controls" id="paginationControls"></div>
+        </div>
+    </div>
+    <div class="footer"><i class="fas fa-database"></i> Dados extraídos do Jira - Serttel</div>
+</div>
+
+<div class="modal-overlay" id="savedModal" onclick="if (event.target === this) closeSavedModal()">
+    <div class="modal">
+        <h2><i class="fas fa-calendar-alt"></i> Selecionar Meses</h2>
+        <p class="modal-desc">Selecione um ou mais meses para visualizar os chamados combinados.</p>
+        <div class="modal-select-hint"><i class="fas fa-info-circle"></i> Clique nos cartões para selecionar/deselecionar.</div>
+        <div class="saved-months-grid" id="savedMonthsGrid">
+            <div class="empty-saved"><i class="fas fa-inbox"></i>Nenhum mês disponível.</div>
+        </div>
+
+        <div class="import-month-section">
+            <div class="import-month-divider"><span><i class="fas fa-file-import"></i> Adicionar novo mês</span></div>
+            <div class="import-month-form">
+                <div class="import-field">
+                    <label for="importMes">Mês</label>
+                    <select id="importMes" onchange="processImport()"></select>
+                </div>
+                <div class="import-field">
+                    <label for="importAno">Ano</label>
+                    <select id="importAno" onchange="refreshImportAvailability()"></select>
+                </div>
+                <div class="import-field import-field-file">
+                    <label for="importFile">Arquivo XLSX</label>
+                    <div class="import-file-row">
+                        <button type="button" class="btn-choose-file" onclick="document.getElementById('importFile').click()">
+                            <i class="fas fa-file-excel"></i> <span id="importFileLabel">Selecionar arquivo</span>
+                        </button>
+                        <input type="file" id="importFile" accept=".xlsx" hidden onchange="onImportFileChange()">
+                    </div>
+                </div>
+            </div>
+            <div class="import-status" id="importStatus"></div>
+            <div class="import-preview" id="importPreview"></div>
+            <div class="import-actions" id="importActions">
+                <button type="button" class="btn-import-clear" onclick="clearImportForm()">
+                    <i class="fas fa-times"></i> Cancelar importação
+                </button>
+                <button type="button" class="btn-import-month" id="btnImportMonth" disabled onclick="confirmImportMonth()">
+                    <i class="fas fa-check"></i> Confirmar importação
+                </button>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closeSavedModal()">Fechar</button>
+            <button class="btn-load-selected" id="btnLoadSelected" onclick="loadSelectedMonths()" disabled>
+                <i class="fas fa-check"></i> <span id="btnLoadSelectedText">Carregar selecionados</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="src/assets/scripts/data/MonthsData.js"></script>
+<script src="src/assets/scripts/Storage.js"></script>
+<script src="src/assets/scripts/State.js"></script>
+<script src="src/assets/scripts/Theme.js"></script>
+<script src="src/assets/scripts/UIPrefs.js"></script>
+<script src="src/assets/scripts/Months.js"></script>
+<script src="src/assets/scripts/XLSXImporter.js"></script>
+<script src="src/assets/scripts/Access.js"></script>
+<script src="src/assets/scripts/Filters.js"></script>
+<script src="src/assets/scripts/ChartManager.js"></script>
+<script src="src/assets/scripts/Table.js"></script>
+<script src="src/assets/scripts/Export.js"></script>
+<script src="src/assets/scripts/Tooltip.js"></script>
+<script src="src/assets/scripts/app.js"></script>
+</body>
+</html>

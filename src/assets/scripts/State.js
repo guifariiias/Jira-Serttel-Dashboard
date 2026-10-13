@@ -46,7 +46,5 @@
     let sortColumn = 'criado';
     let sortDirection = 'desc';
 
-    // Controle de acesso (senha / bloqueio temporário do dashboard)
-    const ACCESS_TS_KEY = 'dashboard_access_timestamp';
-    const ACCESS_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
-    const ACCESS_PASSWORD_HASH = '28145e68e16f96a42273a163695e91ec6e77af650f03587567620196839162e8';
+    // Controle de acesso: o login agora é feito via Supabase Auth (ver Auth.js/Access.js);
+    // não há mais senha fixa nem janela de acesso temporário salva no localStorage.
