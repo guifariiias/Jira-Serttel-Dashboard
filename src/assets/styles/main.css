@@ -510,7 +510,7 @@ body.theme-dark .theme-toggle-sun { color: #f2bf63; transform: rotate(-18deg); }
     background: linear-gradient(90deg, var(--brand-500), var(--brand-400));
     opacity: 0.9;
 }
-.stat-card:hover { transform: translateY(-0.5px); box-shadow: var(--shadow-md); }
+.stat-card:hover { transform: translateY(0px); box-shadow: var(--shadow-md); }
 .stat-card i {
     font-size: 1.05rem; color: var(--brand-600); margin-bottom: 16px;
     width: 42px; height: 42px; border-radius: 13px; background: var(--brand-100);
