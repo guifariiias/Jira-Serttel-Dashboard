@@ -118,7 +118,7 @@ function subscribeToMonthsRealtime(onRemoteChange) {
         })
         .subscribe((status) => {
             if (status === 'SUBSCRIBED') {
-//                console.log('[Supabase] Realtime conectado em', SAVED_MONTHS_TABLE);
+                console.log('[Supabase] Realtime conectado em', SAVED_MONTHS_TABLE);
             } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
                 console.warn('[Supabase] Realtime com problema. Status:', status);
             }
