@@ -39,10 +39,11 @@
     <div class="access-card">
         <i class="fas fa-lock"></i>
         <h2>Área restrita</h2>
-        <p>Digite a senha para acessar o dashboard.</p>
-        <form id="accessForm" autocomplete="off">
-            <input type="password" id="accessPassword" class="access-input" placeholder="Senha" required>
-            <button type="submit" class="access-btn">Entrar</button>
+        <p>Entre com seu e-mail e senha para acessar o dashboard.</p>
+        <form id="accessForm" autocomplete="on">
+            <input type="email" id="accessEmail" class="access-input" placeholder="E-mail" autocomplete="username" required>
+            <input type="password" id="accessPassword" class="access-input" placeholder="Senha" autocomplete="current-password" required>
+            <button type="submit" class="access-btn" id="accessSubmitBtn">Entrar</button>
         </form>
         <div class="access-error" id="accessError"></div>
     </div>
@@ -71,6 +72,10 @@
 
             <span class="sidebar-nav-label">Dados</span>
             <a class="sidebar-link" href="#chamadosTable"><i class="fas fa-list-ul"></i> Chamados</a>
+
+            <div class="sidebar-mobile-actions" id="sidebarMobileActions">
+                <span class="sidebar-nav-label sidebar-mobile-actions-label">Ações</span>
+            </div>
         </nav>
 
         <div class="sidebar-footer">
@@ -90,15 +95,22 @@
                 <h1>DASHBOARD DE CHAMADOS</h1>
                 <p id="headerDesc">Chamados resolvidos entre <strong id="headerDateStart">—</strong> e <strong id="headerDateEnd">—</strong></p>
             </div>
-            <div class="topbar-actions">
-                <button class="theme-toggle" id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Alternar tema" title="Alternar tema">
+            <div class="topbar-actions" id="topbarActions">
+                <button class="theme-toggle" id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Alternar tema" data-tip="Alternar tema">
                     <i id="themeToggleIcon" class="fas fa-moon theme-toggle-moon" aria-hidden="true"></i>
+                    <span class="btn-header-label">Alternar tema</span>
                 </button>
-                <button class="btn-header btn-header-ghost" type="button" onclick="openFaqModal()" aria-label="Perguntas frequentes" title="Perguntas frequentes (FAQ)">
+                <button class="btn-header btn-header-ghost" type="button" onclick="openFaqModal()" aria-label="Perguntas frequentes" data-tip="Perguntas frequentes (FAQ)">
                     <i class="fas fa-circle-question" aria-hidden="true"></i>
+                    <span class="btn-header-label">Perguntas frequentes</span>
                 </button>
-                <button class="btn-header btn-header-primary" type="button" onclick="openSavedModal()" aria-label="Selecionar mês" title="Selecionar mês">
+                <button class="btn-header btn-header-primary" type="button" onclick="openSavedModal()" aria-label="Selecionar mês" data-tip="Selecionar mês">
                     <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                    <span class="btn-header-label">Selecionar mês</span>
+                </button>
+                <button class="btn-header btn-header-ghost btn-header-danger" type="button" id="logoutBtn" aria-label="Sair" data-tip="Sair">
+                    <i class="fas fa-right-from-bracket" aria-hidden="true"></i>
+                    <span class="btn-header-label">Sair</span>
                 </button>
             </div>
         </header>
@@ -202,7 +214,9 @@
                     </button>
                 </div>
                 <div class="timeline-box-content">
-                    <canvas id="timelineChart" width="800" height="300" style="max-height: 310px;"></canvas>
+                    <div id="timelineChartWrap" style="position:relative; height:310px;">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
                 </div>
             </div>
 
@@ -302,7 +316,25 @@
                 <span><i class="fas fa-file-import"></i> Adicionar novo mês</span>
             </div>
 
-            <details class="import-columns-help" id="importColumnsHelp">
+            <div class="import-type-toggle" role="tablist" aria-label="Formato do arquivo de importação">
+                <button type="button" class="import-type-btn active" id="importTypeBtnXlsx" onclick="setImportType('xlsx')" role="tab" aria-selected="true">
+                    <i class="fas fa-file-excel"></i> Planilha (.xlsx)
+                </button>
+                <button type="button" class="import-type-btn" id="importTypeBtnJson" onclick="setImportType('json')" role="tab" aria-selected="false">
+                    <i class="fas fa-file-code"></i> JSON
+                </button>
+            </div>
+
+            <div class="import-json-mode-toggle import-panel import-panel-hidden" id="importJsonModeToggle" role="tablist" aria-label="Como enviar o JSON">
+                <button type="button" class="import-json-mode-btn active" id="importJsonModeBtnFile" onclick="setImportJsonMode('file')" role="tab" aria-selected="true">
+                    <i class="fas fa-upload"></i> Enviar arquivo
+                </button>
+                <button type="button" class="import-json-mode-btn" id="importJsonModeBtnText" onclick="setImportJsonMode('text')" role="tab" aria-selected="false">
+                    <i class="fas fa-keyboard"></i> Colar código
+                </button>
+            </div>
+
+            <details class="import-columns-help import-panel" id="importColumnsHelp">
                 <summary>
                     <div class="sheet-icon" aria-hidden="true">
                         <div class="sheet-icon-header"><span></span><span></span><span></span><span></span></div>
@@ -343,6 +375,55 @@
                 </div>
             </details>
 
+            <details class="import-columns-help import-panel import-panel-hidden" id="importJsonHelp">
+                <summary>
+                    <div class="sheet-icon" aria-hidden="true">
+                        <div class="sheet-icon-header"><span></span><span></span><span></span><span></span></div>
+                        <div class="sheet-icon-row"><span></span><span></span><span></span><span></span></div>
+                        <div class="sheet-icon-row"><span></span><span></span><span></span><span></span></div>
+                        <i class="fas fa-check sheet-icon-badge"></i>
+                    </div>
+                    <span class="import-columns-summary-text">
+                        <strong>Campos necessários no JSON</strong>
+                        <span>Confira o formato exigido antes de enviar o arquivo .json</span>
+                    </span>
+                    <i class="fas fa-chevron-down import-columns-chevron"></i>
+                </summary>
+                <div class="import-columns-help-body">
+                    <p>O arquivo deve conter uma lista (array) de chamados, cada um com exatamente os mesmos campos usados internamente pela plataforma:</p>
+                    <div class="import-columns-table-wrap">
+                        <table class="import-columns-table">
+                            <thead>
+                                <tr><th>Campo</th><th>Formato</th><th>Exemplo</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td><code>chave</code></td><td>Texto</td><td>TOTSVC-7312</td></tr>
+                                <tr><td><code>resumo</code></td><td>Texto</td><td>FOLHA COMPT 04/2025 - FILIAL 34...</td></tr>
+                                <tr><td><code>setor</code></td><td>Texto</td><td>DP</td></tr>
+                                <tr><td><code>relator</code></td><td>Texto</td><td>Luiz Henrique</td></tr>
+                                <tr><td><code>prioridade</code></td><td>Texto</td><td>Alta</td></tr>
+                                <tr><td><code>resolucao</code></td><td>Texto</td><td>Corrigido</td></tr>
+                                <tr><td><code>criado</code></td><td>Data (AAAA-MM-DD)</td><td>2026-01-01</td></tr>
+                                <tr><td><code>atualizado</code></td><td>Data (AAAA-MM-DD)</td><td>2026-01-14</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <pre class="import-json-example"><code>[
+  {
+    "chave": "TOTSVC-7312",
+    "resumo": "FOLHA COMPT 04/2025 - FILIAL 34 E 06 EXCLUIR AUTONOMO",
+    "setor": "DP",
+    "relator": "Luiz Henrique",
+    "prioridade": "Alta",
+    "resolucao": "Corrigido",
+    "criado": "2026-01-01",
+    "atualizado": "2026-01-14"
+  }
+]</code></pre>
+                    <p class="import-columns-note"><i class="fas fa-lightbulb"></i> É a mesma estrutura usada nos arquivos internos de dados dos meses basta exportar a lista de chamados no formato acima.</p>
+                </div>
+            </details>
+
             <div class="import-month-form">
                 <div class="import-field">
                     <label for="importMes">Mês</label>
@@ -352,13 +433,28 @@
                     <label for="importAno">Ano</label>
                     <select id="importAno" onchange="refreshImportAvailability()"></select>
                 </div>
-                <div class="import-field import-field-file">
+                <div class="import-field import-field-file import-panel" id="importFieldFileXlsx">
                     <label for="importFile">Arquivo XLSX</label>
                     <div class="import-file-row">
                         <button type="button" class="btn-choose-file" onclick="document.getElementById('importFile').click()">
                             <i class="fas fa-file-excel"></i> <span id="importFileLabel">Selecionar arquivo</span>
                         </button>
                         <input type="file" id="importFile" accept=".xlsx" hidden onchange="onImportFileChange()">
+                    </div>
+                </div>
+                <div class="import-field import-field-file import-panel import-panel-hidden" id="importFieldFileJson">
+                    <div id="importJsonFileWrap" class="import-panel">
+                        <label for="importFileJson">Arquivo JSON</label>
+                        <div class="import-file-row">
+                            <button type="button" class="btn-choose-file" onclick="document.getElementById('importFileJson').click()">
+                                <i class="fas fa-file-code"></i> <span id="importFileJsonLabel">Selecionar arquivo</span>
+                            </button>
+                            <input type="file" id="importFileJson" accept=".json" hidden onchange="onImportFileChange()">
+                        </div>
+                    </div>
+                    <div id="importJsonTextWrap" class="import-panel import-panel-hidden">
+                        <label for="importJsonText">Código JSON</label>
+                        <textarea id="importJsonText" class="import-json-textarea" spellcheck="false" placeholder='Cole aqui a lista de chamados em JSON. Exemplo: [{&quot;chave&quot;:&quot;TOTSVC-1234&quot;,&quot;resumo&quot;:&quot;...&quot;,&quot;setor&quot;:&quot;TIC&quot;,&quot;relator&quot;:&quot;...&quot;,&quot;prioridade&quot;:&quot;Alta&quot;,&quot;resolucao&quot;:&quot;Corrigido&quot;,&quot;criado&quot;:&quot;2026-01-01&quot;,&quot;atualizado&quot;:&quot;2026-01-14&quot;}]' oninput="onImportJsonTextChange()"></textarea>
                     </div>
                 </div>
             </div>
@@ -384,6 +480,39 @@
     </div>
 </div>
 
+<div class="modal-overlay" id="logoutConfirmModal" onclick="if (event.target === this) closeLogoutConfirmModal()">
+    <div class="modal">
+        <h2><i class="fas fa-right-from-bracket"></i> Confirmar saída</h2>
+        <p class="modal-desc">Tem certeza que deseja sair do dashboard? Você precisará entrar novamente para acessar os dados.</p>
+        <div class="modal-footer">
+            <button class="btn-cancel" type="button" onclick="closeLogoutConfirmModal()">Cancelar</button>
+            <button class="btn-confirm-logout" type="button" id="logoutConfirmBtn">
+                <i class="fas fa-right-from-bracket"></i> Sair
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="deleteMonthConfirmModal" onclick="if (event.target === this) closeDeleteMonthConfirmModal()">
+    <div class="modal modal-danger">
+        <h2><i class="fas fa-trash-can"></i> Excluir mês</h2>
+        <p class="modal-desc">Essa ação remove o mês importado e não pode ser desfeita.</p>
+        <div class="delete-month-confirm-box">
+            <div class="delete-month-confirm-badge"><i class="fas fa-calendar-alt"></i></div>
+            <div>
+                <div class="delete-month-confirm-label">Mês selecionado</div>
+                <div class="delete-month-confirm-name" id="deleteMonthConfirmName">—</div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel" type="button" onclick="closeDeleteMonthConfirmModal()">Cancelar</button>
+            <button class="btn-confirm-delete-month" type="button" id="deleteMonthConfirmBtn">
+                <i class="fas fa-trash"></i> Excluir mês
+            </button>
+        </div>
+    </div>
+</div>
+
 <div class="modal-overlay" id="faqModal" onclick="if (event.target === this) closeFaqModal()">
     <div class="modal modal-faq">
         <h2><i class="fas fa-circle-question"></i> Como fazer a importação?</h2>
@@ -392,11 +521,12 @@
         <div class="faq-list">
             <details class="faq-item" open>
                 <summary>
-                    <span><i class="fas fa-code"></i> Como adicionar chamados direto no código (hardcode)?</span>
+                    <span><i class="fas fa-code"></i> Como adicionar chamados via arquivo JSON?</span>
                     <i class="fas fa-chevron-down faq-item-chevron"></i>
                 </summary>
                 <div class="faq-item-body">
-                    <p>Os dados mensais ficam em arrays de objetos JavaScript no arquivo <code>MonthsData.js</code>. Para adicionar um novo chamado, insira um novo objeto dentro do array do mês desejado (por exemplo, <code>JANEIRO_DATA</code>, <code>FEVEREIRO_DATA</code>, etc.).</p>
+                    <p>Os dados dos chamados não são mais adicionados diretamente no código (hardcode). Agora, os chamados são importados e carregados através de arquivos no formato JSON. </p>
+                    <p> Para adicionar novos chamados, basta criar ou editar o arquivo JSON correspondente ao mês desejado e inserir os objetos dos chamados seguindo a estrutura padrão definida pelo sistema.</p>
                     <p>Cada objeto de chamado precisa conter obrigatoriamente estas chaves:</p>
                     <div class="import-columns-table-wrap">
                         <table class="import-columns-table">
@@ -416,9 +546,9 @@
                     <p>Exemplo de inserção no final da lista do array correspondente:</p>
                     <pre class="faq-code-block"><code>{
     chave: "TOTSVC-9999",
-    resumo: "Exemplo de novo chamado adicionado manualmente",
+    resumo: "Exemplo de novo chamado adicionado",
     setor: "TIC",
-    relator: "nome.sobrenome@serttel.com.br",
+    relator: "suporte.tic@serttel.com.br",
     prioridade: "Alta",
     resolucao: "Pendente",
     criado: "2026-09-03",
@@ -441,8 +571,8 @@
                             <tbody>
                                 <tr><td><code>chave</code></td><td>Texto</td><td>TOTSVC-7312</td></tr>
                                 <tr><td><code>resumo</code></td><td>Texto</td><td>FOLHA COMPT 04/2025 - FILIAL 34...</td></tr>
-                                <tr><td><code>setor</code></td><td>Texto</td><td>CTB</td></tr>
-                                <tr><td><code>relator</code></td><td>Texto</td><td>Hellen</td></tr>
+                                <tr><td><code>setor</code></td><td>Texto</td><td>DP</td></tr>
+                                <tr><td><code>relator</code></td><td>Texto</td><td>Luiz Henrique</td></tr>
                                 <tr><td><code>prioridade</code></td><td>Texto</td><td>Alta</td></tr>
                                 <tr><td><code>resolucao</code></td><td>Texto</td><td>Corrigido</td></tr>
                                 <tr><td><code>criado</code></td><td>Data (AAAA-MM-DD)</td><td>2026-01-01</td></tr>
@@ -479,7 +609,19 @@
         <button class="sheet-image-preview-close" id="sheetImagePreviewClose" type="button" aria-label="Fechar prévia" title="Fechar">
             <i class="fas fa-times" aria-hidden="true"></i>
         </button>
-        <img src="src/assets/images/sheets.webp" alt="Prévia ampliada da planilha com as colunas necessárias">
+        <div class="sheet-image-preview-zoom" aria-label="Controles de zoom">
+            <button type="button" id="sheetImageZoomOut" aria-label="Diminuir zoom" title="Diminuir zoom">
+                <i class="fas fa-minus" aria-hidden="true"></i>
+            </button>
+            <span id="sheetImageZoomLevel" aria-live="polite">100%</span>
+            <button type="button" id="sheetImageZoomIn" aria-label="Aumentar zoom" title="Aumentar zoom">
+                <i class="fas fa-plus" aria-hidden="true"></i>
+            </button>
+            <button type="button" id="sheetImageZoomReset">Redefinir</button>
+        </div>
+        <div class="sheet-image-preview-viewport">
+            <img src="src/assets/images/sheets.webp" alt="Prévia ampliada da planilha com as colunas necessárias">
+        </div>
         <p>Exemplo visual da organização das colunas na planilha.</p>
     </div>
 </div>
@@ -493,6 +635,7 @@
 <script src="src/assets/scripts/Months.js"></script>
 <script src="src/assets/scripts/XLSXImporter.js"></script>
 <script src="src/assets/scripts/Access.js"></script>
+<script src="src/assets/scripts/Auth.js"></script>
 <script src="src/assets/scripts/Filters.js"></script>
 <script src="src/assets/scripts/ChartManager.js"></script>
 <script src="src/assets/scripts/Table.js"></script>

@@ -224,10 +224,91 @@
         let allDatesSet = new Set([...timeMap.keys(), ...createdMap.keys()]);
         let sortedDates = Array.from(allDatesSet).sort();
         if(timelineChart) timelineChart.destroy();
-        timelineChart = new Chart(document.getElementById('timelineChart'),{type:'line',data:{labels:sortedDates.map(d=>d.split('-').reverse().join('/')),datasets:[
-            {label:'Criados',data:sortedDates.map(d=>createdMap.get(d)||0),borderColor:'#3f7fb6',backgroundColor:'rgba(63,127,182,0.08)',fill:true,tension:0.3,pointRadius:2},
-            {label:'Resolvidos',data:sortedDates.map(d=>timeMap.get(d)||0),borderColor:'#2fa066',backgroundColor:'rgba(47,160,102,0.08)',fill:true,tension:0.3,pointRadius:2}
-        ]},options:{responsive:true,maintainAspectRatio:true,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+
+        const timelineValues = sortedDates.flatMap(d => [createdMap.get(d) || 0, timeMap.get(d) || 0]);
+        const hasVisibleData = timelineValues.some(v => v > 0);
+
+        if (!sortedDates.length || !hasVisibleData) {
+            const ctx = document.getElementById('timelineChart');
+            if (ctx) {
+                const parent = ctx.parentElement;
+                ctx.style.display = 'none';
+                if (parent && !parent.querySelector('.chart-empty-state')) {
+                    const empty = document.createElement('div');
+                    empty.className = 'chart-empty-state';
+                    empty.innerHTML = '<i class="fas fa-calendar-alt"></i> Não há dados para renderizar a linha do tempo com os filtros atuais.';
+                    parent.appendChild(empty);
+                }
+            }
+            return;
+        }
+
+        const timelineMaxValue = Math.max(1, ...timelineValues) + 1;
+        const timelineChartCanvas = document.getElementById('timelineChart');
+        if (timelineChartCanvas) timelineChartCanvas.style.display = 'block';
+        const emptyState = document.querySelector('#timelineSection .chart-empty-state');
+        if (emptyState) emptyState.remove();
+
+        timelineChart = new Chart(timelineChartCanvas, {
+            type: 'line',
+            data: {
+                labels: sortedDates.map(d => d.split('-').reverse().join('/')),
+                datasets: [
+                    {
+                        label: 'Criados',
+                        data: sortedDates.map(d => createdMap.get(d) || 0),
+                        borderColor: '#3f7fb6',
+                        backgroundColor: 'rgba(63,127,182,0.14)',
+                        fill: true,
+                        showLine: true,
+                        tension: 0.35,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#3f7fb6',
+                        pointBorderWidth: 1,
+                        pointStyle: 'circle',
+                        spanGaps: true,
+                        cubicInterpolationMode: 'monotone'
+                    },
+                    {
+                        label: 'Resolvidos',
+                        data: sortedDates.map(d => timeMap.get(d) || 0),
+                        borderColor: '#2fa066',
+                        backgroundColor: 'rgba(47,160,102,0.14)',
+                        fill: true,
+                        showLine: true,
+                        tension: 0.35,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#2fa066',
+                        pointBorderWidth: 1,
+                        pointStyle: 'circle',
+                        spanGaps: true,
+                        cubicInterpolationMode: 'monotone'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                elements: {
+                    line: { capBezierPoints: true, cubicInterpolationMode: 'monotone' },
+                    point: { radius: 3, hitRadius: 8, hoverRadius: 5 }
+                },
+                plugins: { legend: { position: 'bottom' } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        min: 0,
+                        max: timelineMaxValue,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
 
         renderSetorTimelineChart(filtered);
         renderHeatmap(filtered);

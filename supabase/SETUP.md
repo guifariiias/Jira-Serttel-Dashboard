@@ -43,15 +43,28 @@ carregar os meses do Supabase e a receber atualizações em tempo real.
 - Se o Supabase não estiver configurado (URL/chave ainda com o placeholder), o dashboard
   continua funcionando exatamente como antes — só localStorage, sem sincronizar entre usuários.
 
+## 5. Login com Supabase Auth (e-mail e senha)
+O dashboard agora tem um login de verdade em vez da senha única antiga: a tela de acesso pede
+e-mail e senha, autentica via **Supabase Auth** (`src/assets/scripts/Auth.js`), mantém a sessão
+salva pelo próprio SDK do Supabase (login persiste ao fechar/reabrir o navegador) e bloqueia o
+dashboard automaticamente sempre que não houver sessão válida — inclusive logo após o logout.
+
+**Criar usuários:** não existe cadastro público. Cada pessoa que deve acessar o dashboard
+precisa ter uma conta criada por um administrador em **Authentication → Users → Add user** (ou
+**Invite user**, que envia um e-mail para a pessoa definir a própria senha).
+
+**Rodar a migração das políticas (RLS):** se este projeto já estava rodando com a versão
+anterior do `schema.sql` (políticas `using (true)`, liberadas para qualquer chave anônima),
+rode novamente o `schema.sql` atualizado no **SQL Editor** do Supabase — as políticas agora
+exigem `auth.role() = 'authenticated'`, ou seja, só quem estiver logado consegue ler/gravar a
+tabela `saved_months`. Sem isso, o login protege a tela, mas os dados continuariam acessíveis
+por qualquer pessoa com a chave anônima.
+
 ## Sobre segurança (importante)
-O dashboard hoje usa apenas uma senha simples no navegador (`Access.js`), sem um sistema de
-login de verdade. Por isso, o script SQL libera leitura/escrita da tabela para qualquer pessoa
-que tenha a chave "anon" (que fica visível no código do site — isso é normal e esperado para
-esse tipo de chave). Ou seja: **qualquer pessoa que conseguir abrir o site consegue ler e
-alterar os meses salvos**, assim como já podia manipular o `localStorage` antes. Se no futuro
-vocês quiserem restringir isso (por exemplo, só quem estiver logado poder importar), a forma
-correta é adicionar o Supabase Auth e trocar as políticas `using (true)` do `schema.sql` por
-regras baseadas em usuário autenticado.
+A chave "anon" continua visível no código do site — isso é normal e esperado para esse tipo de
+chave; ela só tem os poderes que as políticas de RLS permitirem. Com a migração do item acima
+aplicada, mesmo quem tiver a chave anônima não consegue mais ler ou alterar os meses salvos sem
+estar autenticado.
 
 ## Sobre a string do MongoDB que você enviou
 Reparei que você colou uma **connection string do MongoDB com usuário e senha reais** na

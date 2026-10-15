@@ -1,7 +1,8 @@
-// XLSXImporter.js — importação manual de meses via arquivo .xlsx
-// Lê e valida a planilha com a biblioteca XLSX (SheetJS) já carregada no index.html,
-// converte os registros para o formato usado em MonthsData.js e grava o mês resultante
-// usando o sistema de biblioteca já existente (Storage.js: getSavedMonths/saveMonth/buildMonthKey).
+// XLSXImporter.js — importação manual de meses via arquivo .xlsx ou .json
+// Lê e valida a planilha (biblioteca XLSX/SheetJS, já carregada no index.html) ou o
+// arquivo JSON (lista de chamados no mesmo formato usado em MonthsData.js), converte
+// os registros para o formato interno e grava o mês resultante usando o sistema de
+// biblioteca já existente (Storage.js: getSavedMonths/saveMonth/buildMonthKey).
 // Não cria uma nova chave de localStorage nem um segundo sistema de meses.
 
     const IMPORT_MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -11,6 +12,108 @@
     let importPendingMonth = null;
     let importPendingAno = null;
     let importRequestToken = 0;
+    let importFileType = 'xlsx'; // 'xlsx' ou 'json' — controla qual campo/leitor é usado em processImport()
+    let importJsonMode = 'file'; // 'file' ou 'text' — só relevante quando importFileType === 'json'
+    let importJsonTextTimer = null;
+    const IMPORT_PANEL_TRANSITION_MS = 180;
+
+    // -------------------- Transição animada ao trocar de painel (ex.: XLSX <-> JSON, arquivo <-> texto) --------------------
+    function hideImportPanel(el) {
+        if (!el || el.classList.contains('import-panel-hidden')) return;
+        el.classList.add('import-panel-hiding');
+        setTimeout(() => {
+            el.classList.add('import-panel-hidden');
+            el.classList.remove('import-panel-hiding');
+        }, IMPORT_PANEL_TRANSITION_MS);
+    }
+    function showImportPanel(el) {
+        if (!el) return;
+        el.classList.remove('import-panel-hiding');
+        if (!el.classList.contains('import-panel-hidden')) return; // já visível
+        el.classList.remove('import-panel-hidden');
+        el.classList.add('import-panel-enter');
+        void el.offsetWidth; // força reflow para a transição realmente animar a partir do estado "enter"
+        requestAnimationFrame(() => el.classList.remove('import-panel-enter'));
+    }
+    // Troca painéis em sequência (esconde tudo, só então revela o novo conteúdo) em vez de
+    // um crossfade onde os dois lados ficam visíveis ao mesmo tempo — isso evitava um "pulo"
+    // de layout (o modal cresce/encolhe de repente) enquanto os dois painéis ocupavam espaço
+    // simultaneamente. onMidpoint roda exatamente no instante em que o conteúdo antigo já
+    // saiu do fluxo e o novo ainda não entrou (usado para trocar de largura sem solavanco).
+    function crossfadePanels(hideEls, showEls, onMidpoint) {
+        const toHide = (hideEls || []).filter(el => el && !el.classList.contains('import-panel-hidden'));
+        const reveal = () => {
+            if (typeof onMidpoint === 'function') onMidpoint();
+            (showEls || []).forEach(showImportPanel);
+        };
+        if (!toHide.length) { reveal(); return; }
+        toHide.forEach(el => el.classList.add('import-panel-hiding'));
+        setTimeout(() => {
+            toHide.forEach(el => { el.classList.add('import-panel-hidden'); el.classList.remove('import-panel-hiding'); });
+            reveal();
+        }, IMPORT_PANEL_TRANSITION_MS);
+    }
+
+    // -------------------- Alternância entre planilha e JSON --------------------
+    function setImportType(type) {
+        if (type !== 'xlsx' && type !== 'json') return;
+        importFileType = type;
+
+        const btnXlsx = document.getElementById('importTypeBtnXlsx');
+        const btnJson = document.getElementById('importTypeBtnJson');
+        if (btnXlsx) { btnXlsx.classList.toggle('active', type === 'xlsx'); btnXlsx.setAttribute('aria-selected', String(type === 'xlsx')); }
+        if (btnJson) { btnJson.classList.toggle('active', type === 'json'); btnJson.setAttribute('aria-selected', String(type === 'json')); }
+
+        const fieldXlsx = document.getElementById('importFieldFileXlsx');
+        const fieldJson = document.getElementById('importFieldFileJson');
+        const helpXlsx = document.getElementById('importColumnsHelp');
+        const helpJson = document.getElementById('importJsonHelp');
+        const jsonModeToggle = document.getElementById('importJsonModeToggle');
+
+        if (type === 'xlsx') {
+            crossfadePanels([fieldJson, jsonModeToggle], [fieldXlsx]);
+            crossfadePanels([helpJson], [helpXlsx]);
+        } else {
+            crossfadePanels([fieldXlsx], [fieldJson, jsonModeToggle]);
+            crossfadePanels([helpXlsx], [helpJson]);
+        }
+
+        resetImportForm();
+        renderImportStatus([]);
+    }
+
+    // -------------------- Alternância entre enviar arquivo JSON e colar o código --------------------
+    function setImportJsonMode(mode) {
+        if (mode !== 'file' && mode !== 'text') return;
+        importJsonMode = mode;
+
+        const btnFile = document.getElementById('importJsonModeBtnFile');
+        const btnText = document.getElementById('importJsonModeBtnText');
+        if (btnFile) { btnFile.classList.toggle('active', mode === 'file'); btnFile.setAttribute('aria-selected', String(mode === 'file')); }
+        if (btnText) { btnText.classList.toggle('active', mode === 'text'); btnText.setAttribute('aria-selected', String(mode === 'text')); }
+
+        const fieldJson = document.getElementById('importFieldFileJson');
+        const fileWrap = document.getElementById('importJsonFileWrap');
+        const textWrap = document.getElementById('importJsonTextWrap');
+        const hideEl = mode === 'file' ? textWrap : fileWrap;
+        const showEl = mode === 'file' ? fileWrap : textWrap;
+
+        // A largura do campo (compacto no modo arquivo, para ficar alinhado com o campo do
+        // XLSX; largura total no modo texto, para caber a área de código) só muda no meio da
+        // troca, quando nenhum dos dois conteúdos está visível — assim não há solavanco.
+        crossfadePanels([hideEl], [showEl], () => {
+            if (fieldJson) fieldJson.classList.toggle('import-field-file-wide', mode === 'text');
+        });
+
+        resetImportForm();
+        renderImportStatus([]);
+    }
+
+    // -------------------- Alteração do texto colado (com debounce) --------------------
+    function onImportJsonTextChange() {
+        clearTimeout(importJsonTextTimer);
+        importJsonTextTimer = setTimeout(processImport, 400);
+    }
 
     // -------------------- Cabeçalhos --------------------
     // Normaliza nomes de colunas para comparação: remove acentos, sufixos entre parênteses
@@ -96,6 +199,40 @@
             };
             reader.onerror = () => reject(new Error('read-error'));
             reader.readAsArrayBuffer(file);
+        });
+    }
+
+    // -------------------- Leitura do JSON (arquivo ou texto colado) --------------------
+    // Espera uma lista (array) de chamados com os mesmos campos usados em MonthsData.js
+    // (chave, resumo, setor, relator, prioridade, resolucao, criado, atualizado). Também
+    // aceita a lista dentro de um objeto (ex.: {"issues":[...]} ou {"dados":[...]}), para
+    // facilitar reaproveitar um export feito a partir de outra tela do sistema.
+    function parseJSONRows(text) {
+        let parsed;
+        try {
+            parsed = JSON.parse(text);
+        } catch (err) {
+            throw new Error('json-invalido');
+        }
+        let rows = null;
+        if (Array.isArray(parsed)) rows = parsed;
+        else if (parsed && Array.isArray(parsed.issues)) rows = parsed.issues;
+        else if (parsed && Array.isArray(parsed.dados)) rows = parsed.dados;
+        if (!rows) throw new Error('formato-invalido');
+        return rows;
+    }
+    function readJSONFile(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    resolve(parseJSONRows(e.target.result));
+                } catch (err) {
+                    reject(err);
+                }
+            };
+            reader.onerror = () => reject(new Error('read-error'));
+            reader.readAsText(file);
         });
     }
 
@@ -198,18 +335,19 @@
 
     // -------------------- Fluxo de processamento/validação --------------------
     function onImportFileChange() {
-        const fileInput = document.getElementById('importFile');
-        const label = document.getElementById('importFileLabel');
-        const file = fileInput.files && fileInput.files[0];
+        const fileInput = importFileType === 'json' ? document.getElementById('importFileJson') : document.getElementById('importFile');
+        const label = importFileType === 'json' ? document.getElementById('importFileJsonLabel') : document.getElementById('importFileLabel');
+        const file = fileInput && fileInput.files && fileInput.files[0];
         if (label) label.textContent = file ? file.name : 'Selecionar arquivo';
         processImport();
     }
 
     async function processImport() {
         const myToken = ++importRequestToken;
+        const isJson = importFileType === 'json';
+        const isJsonText = isJson && importJsonMode === 'text';
         const mesSelect = document.getElementById('importMes');
         const anoSelect = document.getElementById('importAno');
-        const fileInput = document.getElementById('importFile');
         const importBtn = document.getElementById('btnImportMonth');
         const previewEl = document.getElementById('importPreview');
         const actionsEl = document.getElementById('importActions');
@@ -222,20 +360,37 @@
 
         const mes = mesSelect ? mesSelect.value : '';
         const ano = anoSelect ? anoSelect.value : '';
-        const file = fileInput && fileInput.files && fileInput.files[0];
 
-        if (!mes || !ano || !file) {
+        // Fonte dos dados: arquivo (.xlsx ou .json) ou, no caso do JSON, texto colado diretamente.
+        let file = null;
+        let jsonText = '';
+        let sourceLabel = '';
+        if (isJsonText) {
+            const textarea = document.getElementById('importJsonText');
+            jsonText = textarea ? textarea.value.trim() : '';
+            sourceLabel = 'Código colado';
+        } else {
+            const fileInput = document.getElementById(isJson ? 'importFileJson' : 'importFile');
+            file = fileInput && fileInput.files && fileInput.files[0];
+            sourceLabel = file ? file.name : '';
+        }
+        const hasInput = isJsonText ? jsonText.length > 0 : !!file;
+
+        if (!mes || !ano || !hasInput) {
             if (actionsEl) actionsEl.classList.remove('visible');
             renderImportStatus([]);
             return;
         }
-        // Só exibe os botões de ação (Cancelar/Confirmar) quando há de fato um arquivo em
+        // Só exibe os botões de ação (Cancelar/Confirmar) quando há de fato dados em
         // processamento, evitando um "Importar mês" sempre visível e desabilitado na tela.
         if (actionsEl) actionsEl.classList.add('visible');
 
-        if (!/\.xlsx$/i.test(file.name)) {
-            renderImportStatus(['error:Arquivo inválido.\n\nSelecione um arquivo no formato .xlsx.']);
-            return;
+        if (!isJsonText) {
+            const extOk = isJson ? /\.json$/i.test(file.name) : /\.xlsx$/i.test(file.name);
+            if (!extOk) {
+                renderImportStatus([`error:Arquivo inválido.\n\nSelecione um arquivo no formato .${isJson ? 'json' : 'xlsx'}.`]);
+                return;
+            }
         }
 
         const key = buildMonthKey(mes, ano);
@@ -244,33 +399,46 @@
             return;
         }
 
-        showLoadingOverlay('Processando planilha...');
+        showLoadingOverlay(isJsonText ? 'Processando código JSON...' : (isJson ? 'Processando arquivo JSON...' : 'Processando planilha...'));
         let rows;
         try {
-            rows = await readXLSXFile(file);
+            if (isJsonText) rows = parseJSONRows(jsonText);
+            else if (isJson) rows = await readJSONFile(file);
+            else rows = await readXLSXFile(file);
         } catch (err) {
             hideLoadingOverlay(0);
             if (myToken !== importRequestToken) return;
-            renderImportStatus(['error:Não foi possível ler a planilha.\n\nVerifique se o arquivo está íntegro.']);
+            let msg;
+            if (isJson) {
+                if (err && err.message === 'formato-invalido') {
+                    msg = 'error:Formato de JSON inválido.\n\nO conteúdo deve ser uma lista de chamados (ou um objeto com a lista em "issues" ou "dados").';
+                } else {
+                    msg = `error:Não foi possível interpretar o ${isJsonText ? 'código colado' : 'arquivo'}.\n\nVerifique se ${isJsonText ? 'o texto colado é' : 'o arquivo está íntegro e é'} um JSON válido.`;
+                }
+            } else {
+                msg = 'error:Não foi possível ler a planilha.\n\nVerifique se o arquivo está íntegro.';
+            }
+            renderImportStatus([msg]);
             return;
         }
         if (myToken !== importRequestToken) return;
 
         if (!rows.length) {
             hideLoadingOverlay(0);
-            renderImportStatus(['error:A planilha não contém chamados para importar.']);
+            renderImportStatus([`error:${isJsonText ? 'O código colado' : 'O arquivo'} não contém chamados para importar.`]);
             return;
         }
 
         const { issues, missingFields } = mapRowsToIssues(rows);
         if (missingFields.length) {
             hideLoadingOverlay(0);
-            renderImportStatus(['error:A planilha não possui todas as colunas necessárias.\n\nVerifique se ela segue o modelo utilizado pelo dashboard.']);
+            const modelo = isJson ? 'o formato de JSON utilizado pelo dashboard (campos chave, resumo, setor, relator, prioridade, resolucao, criado e atualizado)' : 'o modelo utilizado pelo dashboard';
+            renderImportStatus([`error:${isJsonText ? 'O código colado' : 'O arquivo'} não possui todos os campos necessários.\n\nVerifique se ele segue ${modelo}.`]);
             return;
         }
         if (!issues.length) {
             hideLoadingOverlay(0);
-            renderImportStatus(['error:A planilha não contém chamados para importar.']);
+            renderImportStatus([`error:${isJsonText ? 'O código colado' : 'O arquivo'} não contém chamados para importar.`]);
             return;
         }
 
@@ -317,7 +485,7 @@
             `ok:Todos os registros pertencem a ${mes}/${ano}`,
             'ok:Mês disponível para importação'
         ]);
-        renderImportPreview(finalIssues, file.name, mes, ano);
+        renderImportPreview(finalIssues, sourceLabel, mes, ano);
         if (importBtn) importBtn.disabled = false;
     }
 
@@ -376,6 +544,13 @@
         if (fileInput) fileInput.value = '';
         const label = document.getElementById('importFileLabel');
         if (label) label.textContent = 'Selecionar arquivo';
+        const fileInputJson = document.getElementById('importFileJson');
+        if (fileInputJson) fileInputJson.value = '';
+        const labelJson = document.getElementById('importFileJsonLabel');
+        if (labelJson) labelJson.textContent = 'Selecionar arquivo';
+        clearTimeout(importJsonTextTimer);
+        const jsonTextarea = document.getElementById('importJsonText');
+        if (jsonTextarea) jsonTextarea.value = '';
         const previewEl = document.getElementById('importPreview');
         if (previewEl) previewEl.innerHTML = '';
         const btn = document.getElementById('btnImportMonth');
@@ -390,18 +565,54 @@
     }
 
     // -------------------- Remoção de meses importados --------------------
-    function deleteImportedMonth(key) {
+    let pendingDeleteMonthKey = null;
+
+    function openDeleteMonthConfirmModal(key) {
         const saved = getSavedMonths();
         const entry = saved[key];
         if (!entry) return;
         if (entry.source !== 'Importado manualmente') return; // meses originais nunca são removidos por aqui
-        const ok = confirm(`Deseja remover ${entry.mes}/${entry.ano}?\n\nOs dados importados serão removidos deste navegador.`);
-        if (!ok) return;
+
+        pendingDeleteMonthKey = key;
+        const nameEl = document.getElementById('deleteMonthConfirmName');
+        if (nameEl) nameEl.textContent = `${entry.mes}/${entry.ano}`;
+
+        const modal = document.getElementById('deleteMonthConfirmModal');
+        if (modal) modal.classList.add('open');
+    }
+
+    function closeDeleteMonthConfirmModal() {
+        const modal = document.getElementById('deleteMonthConfirmModal');
+        if (modal) modal.classList.remove('open');
+        pendingDeleteMonthKey = null;
+    }
+
+    function confirmDeleteMonth() {
+        const key = pendingDeleteMonthKey;
+        if (!key) return;
+        const btn = document.getElementById('deleteMonthConfirmBtn');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Excluindo...';
+        }
+
         deleteMonth(key);
         if (typeof selectedMonthKeys !== 'undefined') selectedMonthKeys.delete(key);
         renderSavedMonths();
         refreshImportAvailability();
+        closeDeleteMonthConfirmModal();
+
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-trash"></i> Excluir mês';
+        }
     }
+
+    function deleteImportedMonth(key) {
+        openDeleteMonthConfirmModal(key);
+    }
+
+    document.getElementById('deleteMonthConfirmBtn')?.addEventListener('click', confirmDeleteMonth);
 
     // -------------------- Renderização (usa textContent para conteúdo vindo do arquivo/usuário) --------------------
     function renderImportStatus(lines) {
@@ -431,7 +642,7 @@
 
         const info = document.createElement('div');
         info.className = 'import-preview-info';
-        [['Mês', `${mes}/${ano}`], ['Arquivo', fileName], ['Chamados encontrados', String(issues.length)]].forEach(([label, value]) => {
+        [['Mês', `${mes}/${ano}`], ['Origem', fileName], ['Chamados encontrados', String(issues.length)]].forEach(([label, value]) => {
             const row = document.createElement('div');
             row.className = 'import-preview-info-row';
             const l = document.createElement('span'); l.className = 'import-preview-label'; l.textContent = label + ':';
