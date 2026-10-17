@@ -913,52 +913,6 @@ canvas { max-height: 260px; width: 100% !important; }
 .timeline-box.collapsed .timeline-box-toggle i { transform: rotate(180deg); }
 .timeline-subtitle { font-size: 0.78rem; color: var(--ink-500); margin-bottom: 18px; padding-left: 25px; }
 
-.dashboard-drag-handle {
-    width: 30px;
-    height: 30px;
-    flex: 0 0 30px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    color: var(--ink-500);
-    cursor: grab;
-    touch-action: none;
-    transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
-    vertical-align: middle;
-}
-.dashboard-drag-handle:hover,
-.dashboard-drag-handle:focus-visible {
-    color: var(--brand-700);
-    border-color: var(--brand-300);
-    background: var(--brand-50);
-}
-.dashboard-drag-handle:active { cursor: grabbing; }
-.dashboard-drag-handle i { font-size: 0.78rem; }
-.chart-box h3 .dashboard-drag-handle { margin-right: 2px; }
-.sla-title .dashboard-drag-handle { margin-right: 2px; }
-.smart-insights-title { display: flex; align-items: center; gap: 8px; }
-.dashboard-drag-placeholder {
-    box-sizing: border-box;
-    min-height: 52px;
-    border: 2px dashed var(--brand-400);
-    border-radius: var(--radius-lg);
-    background: var(--brand-50);
-    opacity: 0.8;
-}
-.chart-box + .dashboard-drag-placeholder,
-.dashboard-drag-placeholder:only-child { min-height: 180px; }
-.is-dragging {
-    opacity: 0.96;
-    box-shadow: var(--shadow-lg) !important;
-    cursor: grabbing;
-}
-.dashboard-is-dragging,
-.dashboard-is-dragging * { cursor: grabbing !important; user-select: none !important; }
-
 /* =========================================================================
    Tabela
    ========================================================================= */
@@ -1360,12 +1314,6 @@ tbody tr:hover { background: var(--brand-50); }
     #chamadosTable { scroll-margin-top: 150px; }
 
     .dashboard-container { padding: 18px 12px 48px; }
-    .smart-insights-title { flex-wrap: wrap; }
-    .charts-section-title,
-    .timeline-box-header h3,
-    .table-header-row h3 { min-width: 0; }
-    .charts-section-header,
-    .timeline-box-header { align-items: flex-start; }
     .topbar { padding: 12px 16px; flex-wrap: wrap; }
     .filter-group { width: 100%; flex: 1 1 100%; }
     .btn-reset { margin-left: 0; width: 100%; justify-content: center; }
@@ -1480,4 +1428,102 @@ tbody tr:hover { background: var(--brand-50); }
 @media (prefers-reduced-motion: reduce) {
     .sla-ring-arc, .sla-gauges, .sla-gauge, .sla-card, .sla-period select { transition-duration: 0.001ms !important; }
     .sla-message, .sla-skeleton .skeleton-block { animation: none !important; }
+}
+
+/* =========================================================================
+   Arrastar e soltar (DragDrop.js) — reorganização de seções e cards
+   Só usa variáveis de tema já existentes, então funciona em claro e escuro.
+   ========================================================================= */
+
+.dnd-item { position: relative; }
+
+/* Alça: grip de 6 pontos. Seções → centro do topo; cards → canto superior direito. */
+.dnd-handle {
+    position: absolute;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink-300);
+    opacity: 0.55;
+    cursor: grab;
+    touch-action: none;                  /* só a alça "prende" o dedo; o resto da página continua rolando */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity var(--t-base) var(--ease-ui), color var(--t-base) var(--ease-ui), background-color var(--t-base) var(--ease-ui);
+}
+.dnd-handle::after { content: ''; position: absolute; inset: -8px -6px; }   /* área de toque maior que o desenho */
+.dnd-handle svg { width: 14px; height: 9px; fill: currentColor; pointer-events: none; }
+.dnd-item-section > .dnd-handle { top: 3px; left: 50%; transform: translateX(-50%); }
+.dnd-item-card > .dnd-handle { top: 8px; right: 10px; width: 30px; }
+.dnd-item:hover > .dnd-handle,
+.dnd-handle:focus-visible { opacity: 1; color: var(--brand-600); }
+.dnd-handle:hover { background: var(--brand-100); color: var(--brand-600); opacity: 1; }
+.dnd-handle:active { cursor: grabbing; }
+.dnd-handle:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+
+@media (hover: none), (pointer: coarse) {
+    .dnd-handle { opacity: 0.75; width: 48px; height: 22px; }
+    .dnd-item-card > .dnd-handle { top: 6px; right: 6px; width: 38px; height: 24px; }
+    .dnd-handle::after { inset: -12px -8px; }
+}
+
+/* Item sendo arrastado: "levantado" (a posição vem por transform, definido em JS). */
+.dnd-lifted {
+    z-index: 1500;
+    pointer-events: none !important;
+    margin: 0 !important;
+    cursor: grabbing;
+    will-change: transform;
+    transition: scale 180ms var(--ease-ui), box-shadow 180ms var(--ease-ui) !important;
+}
+.dnd-lifted.dnd-lifted-on {
+    scale: 1.015;
+    box-shadow: var(--shadow-lg), 0 0 0 2px color-mix(in srgb, var(--brand-500) 42%, transparent) !important;
+}
+.dnd-lifted > .dnd-handle { cursor: grabbing; opacity: 1; color: var(--brand-600); }
+/* Itens muito altos (ex.: tabela) flutuam recortados, com esmaecimento embaixo. */
+.dnd-lifted-clipped {
+    overflow: hidden !important;
+    -webkit-mask-image: linear-gradient(#000 72%, transparent);
+    mask-image: linear-gradient(#000 72%, transparent);
+}
+
+/* Indicador de destino: o espaço onde o item vai pousar. */
+.dnd-placeholder {
+    background: var(--brand-50) !important;
+    border: 2px dashed var(--brand-400) !important;
+    box-shadow: none !important;
+    opacity: 0.9;
+}
+.dnd-placeholder > * { visibility: hidden; }
+
+/* Durante o arraste: cursor único, sem seleção de texto e sem hover/tooltips nos gráficos. */
+html.dnd-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+html.dnd-dragging body { pointer-events: none; }
+
+.dnd-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dnd-handle { transition: none; }
+    .dnd-lifted { transition: none !important; }
+    .dnd-lifted.dnd-lifted-on { scale: 1; }
 }

@@ -1,0 +1,167 @@
+/* =========================================================================
+   Sidebar — redesign (expandida / recolhida)
+   Carregado DEPOIS de main.css: só sobrescreve regras da navegação lateral.
+   Reutiliza os tokens existentes (--brand-*, --sidebar-*, --radius-*, --font-*).
+   O recolhimento é desktop-only (≥ 1101px); no mobile vale o drawer do main.css.
+   ========================================================================= */
+
+:root {
+    --sidebar-collapsed-width: 72px;
+    --sidebar-anim: 300ms;
+    --sidebar-ease: ease-in-out;
+}
+
+/* -------------------- Marca -------------------- */
+.sidebar-brand {
+    gap: 12px;
+    padding: 4px 0 20px;
+    margin-bottom: 16px;
+}
+.sidebar-brand-logo {
+    width: 40px; height: 40px; flex: 0 0 40px;
+    border-radius: var(--radius-md);
+    object-fit: cover; display: block;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.10);
+}
+.sidebar-brand-text {
+    overflow: hidden; white-space: nowrap; max-width: 180px;
+    transition: max-width var(--sidebar-anim) var(--sidebar-ease), opacity 0.2s ease;
+}
+
+/* -------------------- Botão de recolher (na borda direita) -------------------- */
+.sidebar-toggle {
+    position: absolute; top: 30px; right: -13px; z-index: 2;
+    width: 26px; height: 26px; padding: 0;
+    display: none; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: var(--surface); color: var(--ink-500);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer; font-size: 0.62rem;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.sidebar-toggle:hover { background: var(--brand-50); color: var(--brand-700); border-color: var(--brand-400); }
+.sidebar-toggle:focus-visible { outline: 3px solid rgba(23,163,95,0.35); outline-offset: 2px; }
+.sidebar-toggle i { transition: transform var(--sidebar-anim) var(--sidebar-ease); pointer-events: none; }
+
+/* -------------------- Navegação -------------------- */
+.sidebar-nav { overflow-x: hidden; }
+#sidebarNavItems { display: flex; flex-direction: column; gap: 2px; }
+
+.sidebar-nav-label {
+    display: block; overflow: hidden; white-space: nowrap;
+    padding: 16px 12px 6px;
+    max-height: 40px;
+    transition: max-height var(--sidebar-anim) var(--sidebar-ease), margin var(--sidebar-anim) var(--sidebar-ease), padding var(--sidebar-anim) var(--sidebar-ease);
+}
+.sidebar-nav-label-text { display: block; transition: opacity 0.2s ease; }
+
+.sidebar-link {
+    position: relative;
+    display: flex; align-items: center; gap: 0;
+    height: 42px; padding: 0 12px 0 0;
+    border-radius: var(--radius-sm);
+    font-size: 0.86rem; font-weight: 600; color: var(--sidebar-text);
+    text-decoration: none; white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.sidebar-link-icon {
+    flex: 0 0 40px; width: 40px; height: 40px;
+    display: grid; place-items: center;
+}
+.sidebar-link-icon i { width: auto; font-size: 0.92rem; opacity: 0.9; }
+.sidebar-link-label {
+    flex: 1 1 auto; min-width: 0; max-width: 200px;
+    overflow: hidden; text-overflow: ellipsis;
+    transition: opacity 0.2s ease, max-width var(--sidebar-anim) var(--sidebar-ease);
+}
+.sidebar-link:hover { background: rgba(255,255,255,0.06); color: var(--sidebar-text-hi); }
+.sidebar-link:focus-visible { outline: 2px solid var(--brand-400); outline-offset: -2px; }
+
+/* Indicador ativo: fundo sutil na cor da marca + barra lateral discreta */
+.sidebar-link.active {
+    background: color-mix(in srgb, var(--brand-500) 16%, transparent);
+    color: #fff;
+    box-shadow: none;
+}
+.sidebar-link.active .sidebar-link-icon i { color: var(--brand-400); opacity: 1; }
+.sidebar-link.active::before {
+    content: ''; position: absolute; left: 0; top: 50%;
+    width: 3px; height: 20px; transform: translateY(-50%);
+    border-radius: 0 3px 3px 0; background: var(--brand-400);
+}
+
+/* Selo "Novo" */
+.sidebar-link-badge {
+    flex: 0 0 auto; margin-left: 8px;
+    padding: 2px 7px; border-radius: 999px;
+    font-size: 0.6rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;
+    color: #fff; background: var(--brand-600);
+    transition: opacity 0.2s ease;
+}
+.sidebar-link.is-new:not(.active) .sidebar-link-icon i { color: var(--brand-400); opacity: 1; }
+
+/* -------------------- Tooltip do estado recolhido -------------------- */
+.sidebar-tip {
+    position: fixed; z-index: 5000;
+    transform: translateY(-50%);
+    padding: 7px 12px; border-radius: var(--radius-sm);
+    background: var(--ink-900); color: #f4fff6;
+    font-size: 0.74rem; font-weight: 600; line-height: 1.3; white-space: nowrap;
+    box-shadow: var(--shadow-md);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 0.12s ease;
+}
+.sidebar-tip.active { opacity: 1; visibility: visible; }
+.sidebar-tip::before {
+    content: ''; position: absolute; right: 100%; top: 50%; transform: translateY(-50%);
+    border: 6px solid transparent; border-right-color: var(--ink-900);
+}
+body.theme-dark .sidebar-tip { background: #f4fff6; color: #10231c; }
+body.theme-dark .sidebar-tip::before { border-right-color: #f4fff6; }
+
+/* =========================================================================
+   Desktop: transições e estado recolhido
+   ========================================================================= */
+@media (min-width: 1101px) {
+    .sidebar-toggle { display: inline-flex; }
+
+    html.sidebar-ready .sidebar {
+        transition-property: width, flex-basis;
+        transition-duration: var(--sidebar-anim);
+        transition-timing-function: var(--sidebar-ease);
+    }
+
+    html.sidebar-collapsed .sidebar {
+        width: var(--sidebar-collapsed-width);
+        flex-basis: var(--sidebar-collapsed-width);
+    }
+    html.sidebar-collapsed .sidebar-toggle i { transform: rotate(180deg); }
+
+    /* rótulos / textos somem sem quebrar linha durante a animação */
+    html.sidebar-collapsed .sidebar-brand-text { max-width: 0; opacity: 0; }
+    html.sidebar-collapsed .sidebar-link-label { max-width: 0; opacity: 0; }
+    html.sidebar-collapsed .sidebar-link { padding-right: 0; }
+
+    /* títulos de seção viram um divisor fino */
+    html.sidebar-collapsed .sidebar-nav-label { padding: 0; margin: 10px 8px; max-height: 1px; background: var(--sidebar-line); }
+    html.sidebar-collapsed .sidebar-nav-label-text { opacity: 0; }
+
+    /* selo "Novo" vira um ponto no canto do ícone */
+    html.sidebar-collapsed .sidebar-link-badge {
+        position: absolute; top: 7px; right: 6px;
+        width: 8px; height: 8px; padding: 0; margin: 0;
+        font-size: 0; border-radius: 50%;
+        box-shadow: 0 0 0 2px var(--sidebar-bg);
+    }
+
+    /* rodapé: só o ícone da fonte de dados */
+    html.sidebar-collapsed .sidebar-footer-meta,
+    html.sidebar-collapsed .data-source-extra,
+    html.sidebar-collapsed .data-source-main > span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.sidebar-ready .sidebar,
+    .sidebar-link-label, .sidebar-brand-text, .sidebar-toggle i { transition: none !important; }
+}

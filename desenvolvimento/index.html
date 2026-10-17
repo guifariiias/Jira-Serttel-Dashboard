@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Dashboard - Chamados Jira - Serttel</title>
+    <script>try{if(localStorage.getItem('serttel_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -25,8 +26,9 @@
     </script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
 <link rel="stylesheet" href="src/assets/styles/main.css">
+<link rel="stylesheet" href="src/assets/styles/sidebar.css">
 </head>
-<body>
+<body data-page="dashboard">
 <div id="jsTooltip" role="tooltip"></div>
 <div id="setorTimelineTooltip" class="chart-external-tooltip" role="tooltip"></div>
 <div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-hidden="true">
@@ -51,28 +53,19 @@
 
 <div class="app-shell blurred" id="dashboardShell">
 
-    <aside class="sidebar" id="appSidebar">
+    <aside class="sidebar" id="appSidebar" aria-label="Navegação principal">
+        <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="appSidebar" aria-label="Recolher menu" title="Recolher menu">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+        </button>
         <div class="sidebar-brand">
+<!--            <img class="sidebar-brand-logo" src="src/assets/images/serttel-logo.png" alt=""> -->
             <div class="sidebar-brand-text">
                 <strong>SERTTEL</strong>
             </div>
         </div>
 
-        <nav class="sidebar-nav">
-            <span class="sidebar-nav-label">Visão geral</span>
-            <a class="sidebar-link" href="#statsGrid"><i class="fas fa-gauge-high"></i> Indicadores</a>
-            <a class="sidebar-link" href="#filtersPanel"><i class="fas fa-sliders-h"></i> Filtros &amp; Setores</a>
-<!--            <a class="sidebar-link" href="#chartsSection1"><i class="fas fa-chart-pie"></i> Setores</a> -->
-            <a class="sidebar-link" href="#chartsSection2"><i class="fas fa-chart-column"></i> Relatores &amp; Resolução</a>
-
-            <span class="sidebar-nav-label">Tendências</span>
-            <a class="sidebar-link" href="#timelineSection"><i class="fas fa-calendar-week"></i> Linha do tempo</a>
-            <a class="sidebar-link" href="#setorEvolutionSection"><i class="fas fa-layer-group"></i> Evolução por setor</a>
-            <a class="sidebar-link" href="#heatmapSection"><i class="fas fa-th"></i> Mapa de calor</a>
-
-            <span class="sidebar-nav-label">Dados</span>
-            <a class="sidebar-link" href="#chamadosTable"><i class="fas fa-list-ul"></i> Chamados</a>
-
+        <nav class="sidebar-nav" id="sidebarNav">
+            <div id="sidebarNavItems"></div>
             <div class="sidebar-mobile-actions" id="sidebarMobileActions">
                 <span class="sidebar-nav-label sidebar-mobile-actions-label">Ações</span>
             </div>
@@ -106,6 +99,10 @@
                 <button class="theme-toggle" id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Alternar tema" data-tip="Alternar tema">
                     <i id="themeToggleIcon" class="fas fa-moon theme-toggle-moon" aria-hidden="true"></i>
                     <span class="btn-header-label">Alternar tema</span>
+                </button>
+                <button class="btn-header btn-header-ghost" id="resetLayoutBtn" type="button" onclick="DashboardDnD.resetLayout()" aria-label="Restaurar layout padrão" data-tip="Restaurar layout padrão">
+                    <i class="fas fa-th-large" aria-hidden="true"></i>
+                    <span class="btn-header-label">Restaurar layout</span>
                 </button>
                 <button class="btn-header btn-header-ghost" type="button" onclick="openFaqModal()" aria-label="Perguntas frequentes" data-tip="Perguntas frequentes (FAQ)">
                     <i class="fas fa-circle-question" aria-hidden="true"></i>
@@ -657,7 +654,8 @@
 <script src="src/assets/scripts/Table.js"></script>
 <script src="src/assets/scripts/Export.js"></script>
 <script src="src/assets/scripts/Tooltip.js"></script>
-<script src="src/assets/scripts/DashboardArrange.js"></script>
+<script src="src/assets/scripts/Sidebar.js"></script>
+<script src="src/assets/scripts/DragDrop.js"></script>
 <script src="src/assets/scripts/app.js"></script>
 </body>
 </html>

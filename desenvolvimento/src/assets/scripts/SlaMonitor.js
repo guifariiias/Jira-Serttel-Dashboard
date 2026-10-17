@@ -134,7 +134,7 @@
         host.innerHTML = `
             <div class="sla-header">
                 <div class="sla-heading">
-                    <h2 class="sla-title" id="slaTitle"><button class="dashboard-drag-handle" data-drag-handle="true" type="button" aria-label="Reorganizar: Monitoramento" title="Arraste para reorganizar"><i class="fas fa-grip-vertical" aria-hidden="true"></i></button><i class="fas fa-gauge-high" aria-hidden="true"></i> Monitoramento
+                    <h2 class="sla-title" id="slaTitle"><i class="fas fa-gauge-high" aria-hidden="true"></i> Monitoramento
                         <span class="info-tip" tabindex="0" data-tip="Distribuição de urgência: percentual de cada nível (Crítico + Alta, Médio, Baixo) sobre os chamados classificados no período.">i</span>
                     </h2>
                     <p class="sla-subtitle">Status de urgência dos chamados</p>
@@ -166,6 +166,8 @@
         });
         void host.offsetWidth; // força layout: o primeiro preenchimento dos arcos anima a partir de zero
         slaBuilt = true;
+        // Os medidores acabaram de ser criados via innerHTML: aplica a ordem salva e recria as alças de arrastar.
+        if (window.DashboardDnD) window.DashboardDnD.refresh();
         return true;
     }
 
