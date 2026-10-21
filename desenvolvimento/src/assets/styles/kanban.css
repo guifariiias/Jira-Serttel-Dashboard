@@ -214,16 +214,21 @@ body.page-kanban .main-area { height: 100%; overflow-y: auto; }
 /* -------------------- Estados de arrasto -------------------- */
 body.kb-is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 body.kb-is-dragging .kb-card-body { cursor: grabbing; }
+body.kb-is-dragging .main-area,
+body.kb-is-dragging .kb-board,
+body.kb-is-dragging .kb-column-body { scrollbar-width: none; }
+body.kb-is-dragging .main-area::-webkit-scrollbar,
+body.kb-is-dragging .kb-board::-webkit-scrollbar,
+body.kb-is-dragging .kb-column-body::-webkit-scrollbar { display: none; }
 
 /* espaço reservado no lugar de origem / destino */
 .kb-card-ghost .kb-card-body { opacity: 0.4; border: 1.5px dashed var(--brand-400); background: var(--brand-50); box-shadow: none; transform: none; }
 .kb-card-chosen .kb-card-body { box-shadow: var(--shadow-md); }
 
-/* "clone" que acompanha o ponteiro: sombra elevada + leve rotação/escala (aplicadas no
-   .kb-card-body porque o SortableJS controla o transform do elemento externo) */
+/* O clone que acompanha o ponteiro ganha destaque sem ampliar sua área de rolagem. */
 .kb-card-dragging { opacity: 1 !important; z-index: 6000 !important; pointer-events: none; }
 .kb-card-dragging .kb-card-body {
-    transform: rotate(2.5deg) scale(1.03);
+    transform: none;
     box-shadow: var(--shadow-lg), 0 0 0 1.5px var(--brand-400);
     border-color: var(--brand-400); cursor: grabbing;
 }
