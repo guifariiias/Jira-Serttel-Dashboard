@@ -1,6 +1,7 @@
 -- Adicione comentarios e imagens ao Kanban existente.
 -- Execute este script depois de kanban_schema.sql; ele nao recria nem apaga
--- colunas, tags ou tarefas existentes.
+-- colunas, tags ou tarefas existentes. Em ambientes existentes, aplique tambem
+-- migrations/20261017_kanban_comment_image_ownership.sql.
 
 CREATE TABLE IF NOT EXISTS public.kanban_comments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -154,23 +155,42 @@ BEGIN
       WITH CHECK (
         bucket_id = 'kanban-comment-images'
         AND EXISTS (
-          SELECT 1 FROM public.kanban_tasks t
-           WHERE t.id::TEXT = (storage.foldername(name))[1]
+          SELECT 1 FROM public.kanban_comments c
+           WHERE c.id::TEXT = (storage.foldername(name))[2]
+             AND c.task_id::TEXT = (storage.foldername(name))[1]
+             AND c.user_id = auth.uid()
         )
       );
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_policies
-     WHERE schemaname = 'storage' AND tablename = 'objects'
-       AND policyname = 'kanban_comment_images_authenticated_delete'
-  ) THEN
-    CREATE POLICY kanban_comment_images_authenticated_delete
-      ON storage.objects FOR DELETE TO authenticated
-      USING (bucket_id = 'kanban-comment-images');
-  END IF;
 END;
 $$;
+
+DROP POLICY IF EXISTS kanban_comment_images_authenticated_delete ON storage.objects;
+DROP POLICY IF EXISTS kanban_comment_images_authenticated_insert ON storage.objects;
+CREATE POLICY kanban_comment_images_authenticated_insert
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'kanban-comment-images'
+    AND EXISTS (
+      SELECT 1 FROM public.kanban_comments c
+       WHERE c.id::TEXT = (storage.foldername(name))[2]
+         AND c.task_id::TEXT = (storage.foldername(name))[1]
+         AND c.user_id = auth.uid()
+    )
+  );
+
+CREATE POLICY kanban_comment_images_authenticated_delete
+  ON storage.objects FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'kanban-comment-images'
+    AND EXISTS (
+      SELECT 1 FROM public.kanban_comments c
+       WHERE c.id::TEXT = (storage.foldername(name))[2]
+         AND c.task_id::TEXT = (storage.foldername(name))[1]
+         AND c.user_id = auth.uid()
+    )
+  );
 
 DO $$
 BEGIN

@@ -313,6 +313,19 @@ const KanbanBoard = (function () {
         if (task) announce(matchesFilters(task) ? `${task.key} criada.` : `${task.key} criada, mas está oculta pelos filtros atuais.`);
         return task;
     }
+    /** Envia imagens/PDFs para a tarefa (já criada). Mostra progresso e erro pelo aviso do quadro. */
+    async function uploadAttachments(taskId, files) {
+        const total = files.length;
+        if (!total) return 0;
+        announce(total === 1 ? 'Enviando anexo...' : `Enviando ${total} anexos...`);
+        try {
+            const saved = await store.uploadTaskAttachments(taskId, files);
+            render();
+            announce(saved === 1 ? 'Anexo enviado.' : `${saved} anexos enviados.`);
+            return saved;
+        } catch (err) { fail(err); return 0; }
+    }
+
     /** `patch.columnId` move a tarefa para o topo da outra coluna; o resto é gravado como campos. */
     function editTask(id, patch) {
         const { columnId, ...fields } = patch;
@@ -411,7 +424,7 @@ const KanbanBoard = (function () {
 
     return {
         init, render,
-        addTask, editTask, archiveTask, deleteTask, restoreTask,
+        addTask, editTask, archiveTask, deleteTask, restoreTask, uploadAttachments,
         addColumn, renameColumn, moveColumn, deleteColumn,
         addTag, editTag, removeTag,
         setSearch, setFilter, clearFilters, setGroupBy,

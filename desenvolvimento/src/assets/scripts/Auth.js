@@ -29,17 +29,38 @@ function translateAuthError(error) {
     return msg || 'Não foi possível entrar. Tente novamente.';
 }
 
+// Existe um token do Supabase salvo neste navegador? (chave "sb-<projeto>-auth-token")
+function hasStoredAuthToken() {
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            if (/^sb-.+-auth-token$/.test(localStorage.key(i) || '')) return true;
+        }
+    } catch (e) { /* storage indisponível */ }
+    return false;
+}
+
+// Ao trocar de página rapidamente (ex.: Quadro de Tarefas -> Dashboard), a página anterior pode
+// ainda estar segurando o lock de autenticação ou renovando o token, e o primeiro getSession()
+// da nova página volta vazio/com erro mesmo havendo login válido. Por isso, quando há token
+// salvo, tentamos algumas vezes (com pequena espera) antes de concluir que não há sessão.
+const AUTH_SESSION_ATTEMPTS = 4;
+const AUTH_SESSION_RETRY_MS = 350;
+
 async function getCurrentSession() {
     const client = getAuthClient();
     if (!client) return null;
-    try {
-        const { data, error } = await client.auth.getSession();
-        if (error) { console.error('[Auth] Erro ao obter sessão.', error); return null; }
-        return data ? data.session : null;
-    } catch (err) {
-        console.error('[Auth] Falha ao consultar sessão.', err);
-        return null;
+    const attempts = hasStoredAuthToken() ? AUTH_SESSION_ATTEMPTS : 1;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+        try {
+            const { data, error } = await client.auth.getSession();
+            if (data && data.session) return data.session;
+            if (error) console.warn(`[Auth] Erro ao obter sessão (tentativa ${attempt}/${attempts}).`, error);
+        } catch (err) {
+            console.warn(`[Auth] Falha ao consultar sessão (tentativa ${attempt}/${attempts}).`, err);
+        }
+        if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, AUTH_SESSION_RETRY_MS * attempt));
     }
+    return null;
 }
 
 async function signInWithEmail(email, password) {
@@ -88,8 +109,12 @@ function initAuthListener() {
     authListenerBound = true;
     client.auth.onAuthStateChange((event, session) => {
         currentAuthUser = session ? session.user : null;
-        if (event === 'SIGNED_OUT' || !session) {
+        if (event === 'SIGNED_OUT') {
             lockDashboardForAuth();
+        } else if (!session) {
+            // INITIAL_SESSION sem sessão: quem decide entre login e dashboard é o gate de cada
+            // página (getCurrentSession com novas tentativas). Bloquear aqui causava o "pisca"
+            // do modal de login ao navegar entre páginas.
         } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
             unlockDashboard(session.user);
         }

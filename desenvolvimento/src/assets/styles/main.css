@@ -333,6 +333,15 @@ body.theme-dark .theme-toggle-sun { color: #f2bf63; transform: rotate(-18deg); }
     backdrop-filter: blur(8px);
     padding: 20px;
 }
+/* Enquanto a sessão é verificada (html.auth-checking) o modal de login fica oculto e aparece só
+   um spinner; Access.js remove a classe ao confirmar login ou ausência de sessão. */
+html.auth-checking .access-overlay { display: none; }
+html.auth-checking body::after {
+    content: ''; position: fixed; top: 50%; left: 50%; z-index: 1999;
+    width: 36px; height: 36px; margin: -18px 0 0 -18px;
+    border: 3px solid rgba(18,134,78,0.25); border-top-color: var(--brand-600);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+}
 .access-card {
     width: min(420px, 100%); background: rgba(255,255,255,0.98); border-radius: var(--radius-xl);
     box-shadow: var(--shadow-lg); padding: 34px; text-align: center;

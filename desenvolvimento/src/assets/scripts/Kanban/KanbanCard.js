@@ -79,7 +79,7 @@ const KanbanCard = (function () {
                 <div class="kb-card-footer">
                     <div class="kb-card-meta">
                         <button class="kb-meta kb-meta-button${comments ? '' : ' is-zero'}" type="button" data-card-comments="${escapeHtml(task.id)}" title="Comentários" aria-label="${comments} comentários em ${escapeHtml(task.key)}"><i class="far fa-comment" aria-hidden="true"></i>${comments}<span class="sr-only"> comentários</span></button>
-                        <span class="kb-meta${attachments ? '' : ' is-zero'}" title="Anexos"><i class="fas fa-paperclip" aria-hidden="true"></i>${attachments}<span class="sr-only"> anexos</span></span>
+                        <button class="kb-meta kb-meta-button${attachments ? '' : ' is-zero'}" type="button" data-card-attachments="${escapeHtml(task.id)}" title="Anexos (inclui arquivos dos comentários)" aria-label="${attachments} anexos em ${escapeHtml(task.key)}"><i class="fas fa-paperclip" aria-hidden="true"></i>${attachments}<span class="sr-only"> anexos</span></button>
                     </div>
                     <div class="kb-card-assignee" title="Responsável: ${escapeHtml(assigneeLabel)}">
                         <span class="kb-card-assignee-name">${escapeHtml(assigneeLabel)}</span>

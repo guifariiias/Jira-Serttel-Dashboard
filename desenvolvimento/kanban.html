@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" class="auth-checking">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Quadro de Tarefas - Serttel Jira</title>
     <script>try{if(localStorage.getItem('serttel_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
+    <script>/* verificação de sessão em andamento: o modal de login só aparece depois de confirmar que não há sessão */setTimeout(function(){document.documentElement.classList.remove('auth-checking')},10000)</script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
     <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
@@ -86,6 +87,10 @@
                 </nav>
             </div>
             <div class="topbar-actions" id="topbarActions">
+                <button class="btn-header btn-header-ghost" type="button" id="profileBtn" aria-label="Editar username" data-tip="Editar username">
+                    <i class="fas fa-user" aria-hidden="true"></i>
+                    <span class="btn-header-label" id="profileButtonLabel">Perfil</span>
+                </button>
                 <button class="theme-toggle" id="themeToggleBtn" type="button" aria-pressed="false" aria-label="Alternar tema" data-tip="Alternar tema">
                     <i id="themeToggleIcon" class="fas fa-moon theme-toggle-moon" aria-hidden="true"></i>
                     <span class="btn-header-label">Alternar tema</span>
@@ -155,55 +160,77 @@
     </div>
 </div>
 
-<!-- Criar / editar tarefa -->
+<!-- Criar / editar tarefa e acompanhar comentários -->
 <div class="modal-overlay" id="kbTaskModal" role="dialog" aria-modal="true" aria-labelledby="kbTaskHeading">
-    <div class="modal kb-create-modal">
-        <h2 id="kbTaskHeading"><i class="fas fa-plus"></i> Criar nova tarefa</h2>
-        <p class="modal-desc" id="kbTaskIntro">A chave do chamado é gerada automaticamente.</p>
-        <form id="kbTaskForm" novalidate>
-            <label class="kb-field"><span>Resumo</span>
-                <input type="text" id="kbTaskSummary" class="kb-input" maxlength="120" placeholder="Ex.: Ajustar layout da sidebar" autocomplete="off" required></label>
-            <label class="kb-field"><span>Descrição <em class="kb-optional">(opcional)</em></span>
-                <textarea id="kbTaskDescription" class="kb-input kb-textarea" rows="3" maxlength="2000" placeholder="Detalhes do chamado"></textarea></label>
-            <div class="kb-field-row">
-                <label class="kb-field"><span>Setor</span><select id="kbTaskSector" class="kb-input"></select></label>
-                <label class="kb-field"><span>Prioridade</span><select id="kbTaskPriority" class="kb-input"></select></label>
+    <div class="modal kb-task-modal is-create">
+        <header class="kb-task-topbar">
+            <div class="kb-task-topbar-main">
+                <span class="kb-task-status" id="kbTaskStatusWrap">
+                    <i class="fas fa-columns" aria-hidden="true"></i>
+                    <select id="kbTaskColumn" class="kb-input" form="kbTaskForm" aria-label="Status da tarefa"></select>
+                </span>
+                <div class="kb-task-heading-group">
+                    <h2 id="kbTaskHeading"><i class="fas fa-plus" aria-hidden="true"></i> Criar nova tarefa</h2>
+                    <p id="kbTaskIntro">A chave do chamado é gerada automaticamente.</p>
+                </div>
             </div>
-            <div class="kb-field-row">
-                <label class="kb-field"><span>Responsável</span><select id="kbTaskAssignee" class="kb-input"></select></label>
-                <label class="kb-field"><span>Coluna</span><select id="kbTaskColumn" class="kb-input"></select></label>
-            </div>
-            <div class="kb-field">
-                <span class="kb-field-head">Tags de status
-                    <button class="kb-link-btn" type="button" id="kbTaskManageTags">Gerenciar tags</button></span>
-                <div class="kb-tag-options" id="kbTaskTags"></div>
-            </div>
-            <div class="kb-form-error" id="kbTaskError" role="alert"></div>
-            <div class="modal-footer">
-                <button class="btn-cancel" type="button" id="kbTaskCancel">Cancelar</button>
-                <button class="kb-btn kb-btn-primary" type="submit" id="kbTaskSubmit"><i id="kbTaskSubmitIcon" class="fas fa-plus" aria-hidden="true"></i> <span id="kbTaskSubmitLabel">Criar tarefa</span></button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Comentários da tarefa -->
-<div class="modal-overlay" id="kbCommentsModal" role="dialog" aria-modal="true" aria-labelledby="kbCommentsHeading">
-    <div class="modal kb-comments-modal">
-        <h2 id="kbCommentsHeading">Comentários</h2>
-        <ul class="kb-comment-list" id="kbCommentList" aria-live="polite"></ul>
-        <form id="kbCommentForm" novalidate>
-            <label class="kb-field"><span>Adicionar comentário</span>
-                <textarea class="kb-input kb-textarea" id="kbCommentContent" rows="3" maxlength="2000" placeholder="Escreva um comentário..." required></textarea></label>
-            <label class="kb-comment-upload" for="kbCommentImages"><i class="fas fa-image" aria-hidden="true"></i><span id="kbCommentImagesLabel">Selecionar imagens</span>
-                <input id="kbCommentImages" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple></label>
-            <p class="kb-comment-help">JPEG, PNG, GIF ou WebP; até 5 imagens de 5 MB cada.</p>
-            <div class="kb-form-error" id="kbCommentError" role="alert"></div>
-            <div class="modal-footer">
-                <button class="btn-cancel" type="button" id="kbCommentsClose">Fechar</button>
-                <button class="kb-btn kb-btn-primary" type="submit" id="kbCommentSubmit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Comentar</button>
-            </div>
-        </form>
+            <button class="kb-icon-btn kb-task-close" id="kbTaskClose" type="button" aria-label="Fechar tarefa"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </header>
+        <div class="kb-task-layout">
+            <form id="kbTaskForm" class="kb-task-main" novalidate>
+                <label class="kb-task-title-label" for="kbTaskSummary">Resumo da tarefa</label>
+                <input type="text" id="kbTaskSummary" class="kb-input kb-task-title" maxlength="120" placeholder="Resumo da tarefa" autocomplete="off" required>
+                <label class="kb-field kb-task-description"><span><i class="fas fa-align-left" aria-hidden="true"></i> Descrição</span>
+                    <textarea id="kbTaskDescription" class="kb-input kb-textarea" rows="4" maxlength="2000" placeholder="Adicione uma descrição mais detalhada..."></textarea></label>
+                <section class="kb-field kb-attachments" id="kbAttachments" aria-label="Anexos da tarefa">
+                    <span class="kb-field-head"><span><i class="fas fa-paperclip" aria-hidden="true"></i> Anexos <em class="kb-optional">(imagens e PDFs)</em></span>
+                        <button class="kb-link-btn" type="button" id="kbAttachPick">Adicionar arquivos</button></span>
+                    <div class="kb-dropzone" id="kbAttachDrop" tabindex="0" role="button" aria-label="Adicionar anexos: arraste arquivos, cole uma imagem ou pressione Enter para escolher">
+                        <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i>
+                        <span>Arraste arquivos aqui, cole uma imagem (Ctrl+V) ou clique para escolher</span>
+                        <small>JPEG, PNG, GIF ou WebP (até 5 MB) · PDF (até 10 MB) · até 10 por tarefa</small>
+                    </div>
+                    <input type="file" id="kbAttachInput" class="sr-only" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
+                    <ul class="kb-attach-list" id="kbAttachList" aria-live="polite"></ul>
+                    <p class="kb-attach-note" id="kbAttachNote" hidden></p>
+                    <div class="kb-form-error" id="kbAttachError" role="alert"></div>
+                </section>
+                <section class="kb-task-details" id="kbTaskDetails" aria-label="Detalhes da tarefa">
+                    <div class="kb-field-row">
+                        <label class="kb-field"><span>Setor</span><select id="kbTaskSector" class="kb-input"></select></label>
+                        <label class="kb-field"><span>Prioridade</span><select id="kbTaskPriority" class="kb-input"></select></label>
+                    </div>
+                    <label class="kb-field"><span>Responsável</span><select id="kbTaskAssignee" class="kb-input"></select></label>
+                    <div class="kb-field">
+                        <span class="kb-field-head">Tags de status
+                            <button class="kb-link-btn" type="button" id="kbTaskManageTags">Gerenciar tags</button></span>
+                        <div class="kb-tag-options" id="kbTaskTags"></div>
+                    </div>
+                </section>
+                <div class="kb-form-error" id="kbTaskError" role="alert"></div>
+                <div class="modal-footer kb-task-footer">
+                    <button class="btn-cancel" type="button" id="kbTaskCancel">Fechar</button>
+                    <button class="kb-btn kb-btn-primary" type="submit" id="kbTaskSubmit"><i id="kbTaskSubmitIcon" class="fas fa-plus" aria-hidden="true"></i> <span id="kbTaskSubmitLabel">Criar tarefa</span></button>
+                </div>
+            </form>
+            <aside class="kb-task-comments" id="kbTaskComments" aria-label="Comentários da tarefa">
+                <div class="kb-comments-heading">
+                    <h3><i class="far fa-comment-dots" aria-hidden="true"></i> Comentários e atividade</h3>
+                </div>
+                <ul class="kb-comment-list" id="kbCommentList" aria-live="polite"></ul>
+                <form class="kb-comment-composer" id="kbCommentForm" novalidate>
+                    <label class="sr-only" for="kbCommentContent">Escrever um comentário</label>
+                    <textarea class="kb-input kb-textarea" id="kbCommentContent" rows="2" maxlength="2000" placeholder="Escrever um comentário..." required></textarea>
+                    <div class="kb-comment-compose-actions">
+                        <label class="kb-comment-upload" for="kbCommentImages" title="Anexar imagens ou PDFs"><i class="fas fa-paperclip" aria-hidden="true"></i><span class="kb-comment-attachment-status" id="kbCommentImagesLabel">Selecionar arquivos</span>
+                            <input id="kbCommentImages" type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.pdf" multiple aria-label="Selecionar imagens ou PDFs"></label>
+                        <span class="kb-comment-help">Até 5 arquivos · imagem 5 MB, PDF 10 MB</span>
+                        <button class="kb-btn kb-btn-primary" type="submit" id="kbCommentSubmit"><i class="fas fa-paper-plane" aria-hidden="true"></i><span>Comentar</span></button>
+                    </div>
+                    <div class="kb-form-error" id="kbCommentError" role="alert"></div>
+                </form>
+            </aside>
+        </div>
     </div>
 </div>
 
@@ -265,6 +292,25 @@
             <button class="btn-cancel" type="button" id="kbColDeleteCancel">Cancelar</button>
             <button class="btn-confirm-logout" type="button" id="kbColDeleteConfirm"><i class="fas fa-trash"></i> Excluir coluna</button>
         </div>
+    </div>
+</div>
+
+<!-- Username da conta -->
+<div class="modal-overlay" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileHeading">
+    <div class="modal kb-create-modal">
+        <h2 id="profileHeading"><i class="fas fa-user"></i> Seu username</h2>
+        <p class="modal-desc">Seu username identifica você nos comentários. O login continua sendo feito com e-mail e senha.</p>
+        <form id="profileForm" novalidate>
+            <label class="kb-field" for="profileUsername"><span>Username</span>
+                <input type="text" id="profileUsername" class="kb-input" minlength="3" maxlength="60" autocomplete="username" autocapitalize="words" spellcheck="false" placeholder="ex.: Guilherme Farias" required>
+            </label>
+            <p class="kb-comment-help">3 a 60 caracteres: letras maiúsculas ou minúsculas, números, espaços, ponto ou sublinhado. A capitalização será mantida; espaços extras serão removidos. Único, sem diferenciar maiúsculas de minúsculas.</p>
+            <div class="kb-form-error" id="profileError" role="alert"></div>
+            <div class="modal-footer">
+                <button class="btn-cancel" type="button" id="profileCancel">Cancelar</button>
+                <button class="kb-btn kb-btn-primary" type="submit" id="profileSubmit"><i class="fas fa-check" aria-hidden="true"></i> Salvar username</button>
+            </div>
+        </form>
     </div>
 </div>
 

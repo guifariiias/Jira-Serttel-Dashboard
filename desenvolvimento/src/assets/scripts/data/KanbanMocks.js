@@ -7,7 +7,7 @@
  *
  * @typedef {Object} KanbanTask
  * @property {string} id             UUID da tarefa (kanban_tasks.id).
- * @property {string} key            Chave do chamado (ex.: "TOTSVC-1024").
+ * @property {string} key            Chave do chamado (ex.: "SERTTEL-01").
  * @property {string} summary        Título (kanban_tasks.title).
  * @property {string} description
  * @property {string} columnId       Coluna atual (kanban_columns.id).
@@ -28,6 +28,6 @@
 /** Ordem exibida no agrupamento por Prioridade (da mais para a menos urgente). */
 const KANBAN_PRIORITIES = ['Crítica', 'Alta', 'Média', 'Baixa'];
 
-const KANBAN_SECTORS = ['Suporte', 'Desenvolvimento', 'Engenharia', 'Design', 'UX', 'DevOps', 'QA'];
+const KANBAN_SECTORS = ['TIC'];
 
-const KANBAN_ASSIGNEES = ['Ana', 'Carlos', 'Felipe', 'João', 'Júlia', 'Luísa', 'Maria', 'Pedro'];
+const KANBAN_ASSIGNEES = ['Guilherme Farias', 'Lucas Vital', 'Luiz Emanuel'];

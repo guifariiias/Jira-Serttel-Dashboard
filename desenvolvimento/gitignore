@@ -1,5 +1,2 @@
-# Ignorar pasta de backup
-backup/
-
-# Ignorar pasta de desenvolvimento
-Dev/
+/backups/
+/desenvolvimento/

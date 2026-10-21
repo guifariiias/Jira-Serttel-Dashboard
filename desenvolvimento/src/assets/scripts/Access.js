@@ -8,6 +8,7 @@
     function lockDashboardForAuth() {
         const overlay = document.getElementById('accessOverlay');
         const shell = document.getElementById('dashboardShell');
+        document.documentElement.classList.remove('auth-checking');
         if (!overlay || !shell) return;
         overlay.style.display = 'flex';
         shell.classList.add('blurred');
@@ -21,6 +22,7 @@
     function unlockDashboard(user) {
         const overlay = document.getElementById('accessOverlay');
         const shell = document.getElementById('dashboardShell');
+        document.documentElement.classList.remove('auth-checking');
         if (!overlay || !shell) return;
         overlay.style.display = 'none';
         shell.classList.remove('blurred');
