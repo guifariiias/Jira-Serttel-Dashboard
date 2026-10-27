@@ -1,0 +1,14 @@
+# Pastas e arquivos que não devem aparecer no GitHub
+/backup/
+/desenvolvimento/
+/docs/
+/supabase/
+/tests/
+/api/
+/Estrutura_Chamados.xlsx
+/.env.example
+/vercel.json
+
+# Segredos locais
+.env
+.env.local

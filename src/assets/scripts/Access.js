@@ -3,18 +3,23 @@
 // independente (login.html); o antigo modal/overlay de login foi removido.
 
     // Sem sessão válida, a página protegida envia o usuário para a página de login (login.html),
-    // guardando em ?next= a página (e a âncora) para voltar depois do login. Chamada pelo listener
+    // guardando no navegador a página (e a âncora) para voltar depois do login. Chamada pelo listener
     // de auth (Auth.js) ao carregar sem login, após logout, ou se o token expirar/for revogado em
     // outra aba. O html continua em "auth-checking" (conteúdo oculto + spinner) até a navegação.
     const LOGIN_PAGE = 'login.html';
     const LOGIN_BOUNCE_KEY = 'serttel_login_bounce'; // lido por Login.js (proteção contra laço)
     let loginRedirecting = false;
 
+    // O destino (página + âncora) é guardado no navegador em vez de ir na URL, para que o
+    // endereço de login fique limpo ("login.html", sem ?next=...). Login.js lê a mesma chave.
+    const LOGIN_NEXT_KEY = 'serttel_login_next';
+
     function buildLoginUrl() {
         const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
         let target = /^(index|kanban)\.html$/.test(page) ? page : 'index.html';
         if (/^#[\w-]{1,40}$/.test(location.hash)) target += location.hash;
-        return `${LOGIN_PAGE}?next=${encodeURIComponent(target)}`;
+        try { localStorage.setItem(LOGIN_NEXT_KEY, JSON.stringify({ next: target, t: Date.now() })); } catch (e) { /* storage indisponível: volta para index.html */ }
+        return LOGIN_PAGE;
     }
 
     function lockDashboardForAuth() {

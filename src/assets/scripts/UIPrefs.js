@@ -17,11 +17,13 @@
             document.querySelectorAll('.charts-section.collapsed, .timeline-box.collapsed')
         ).map(el => el.id).filter(Boolean);
         prefs.selectedMonthKeys = Array.from(selectedMonthKeys);
+        if (typeof getSlaPeriod === 'function') prefs.slaPeriod = getSlaPeriod();
         savePrefs(prefs);
     }
 
     function restoreUIPrefs() {
         const prefs = getPrefs();
+        if (typeof restoreSlaPeriodPref === 'function') restoreSlaPeriodPref();
         if (prefs.theme) {
             applyTheme(prefs.theme);
         }

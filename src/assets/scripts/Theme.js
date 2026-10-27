@@ -5,11 +5,12 @@
         document.body.classList.toggle('theme-dark', isDark);
         document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
         document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-        Chart.defaults.color = isDark ? '#dce7df' : '#5a7268';
-        Chart.defaults.plugins.tooltip.backgroundColor = isDark ? '#111b15' : '#10231c';
-        Chart.defaults.plugins.tooltip.titleColor = isDark ? '#f4fff6' : '#ffffff';
-        Chart.defaults.plugins.tooltip.bodyColor = isDark ? '#f4fff6' : '#ffffff';
-        Chart.defaults.scale.grid.color = isDark ? 'rgba(255,255,255,0.10)' : '#eef2ef';
+        Chart.defaults.color = isDark ? '#9a968f' : '#7d7367';
+        Chart.defaults.plugins.legend.labels.color = isDark ? '#cfccc7' : '#4a4238';
+        Chart.defaults.plugins.tooltip.backgroundColor = isDark ? '#f5f4f2' : '#1c1712';
+        Chart.defaults.plugins.tooltip.titleColor = isDark ? '#1c1712' : '#f5f4f2';
+        Chart.defaults.plugins.tooltip.bodyColor = isDark ? '#1c1712' : '#f5f4f2';
+        Chart.defaults.scale.grid.color = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(28,23,18,0.07)';
         const btn = document.getElementById('themeToggleBtn');
         const icon = document.getElementById('themeToggleIcon');
         if (btn) {

@@ -161,3 +161,27 @@ html.auth-checking .lg-page { visibility: hidden; }
     .lg-btn, .lg-input, .lg-theme { transition: none; }
     .lg-btn-spinner { animation-duration: 1.6s; }
 }
+
+/* ---------- Link de acesso (sem senha) ---------- */
+.lg-btn-secondary {
+    background: var(--surface-muted); color: var(--ink-900); border: 1.5px solid var(--line); box-shadow: none; font-weight: 600;
+}
+.lg-btn-secondary:hover:not(:disabled) { filter: none; background: var(--brand-100); border-color: var(--brand-400); color: var(--brand-700); box-shadow: none; }
+.lg-btn-secondary .lg-btn-spinner { border-color: rgba(120,120,120,0.35); border-top-color: var(--brand-600); }
+.lg-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0 14px; color: var(--ink-500); font-size: 0.8rem; }
+.lg-divider::before, .lg-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+#goPassword { margin-top: 0; }
+
+.lg-sent { text-align: center; margin-bottom: 4px; }
+.lg-sent[hidden] { display: none; }
+.lg-sent-icon {
+    width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; font-size: 1.4rem;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--brand-100); color: var(--brand-600);
+}
+.lg-sent h3 { font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; color: var(--ink-900); margin-bottom: 8px; }
+.lg-sent p { color: var(--ink-500); font-size: 0.92rem; line-height: 1.55; margin-bottom: 10px; }
+.lg-sent strong { color: var(--ink-900); overflow-wrap: anywhere; }
+.lg-sent .lg-sent-note { font-size: 0.84rem; margin-bottom: 16px; }
+.lg-sent .lg-btn { margin-top: 0; }
+.lg-sent .lg-back { margin-top: 12px; }

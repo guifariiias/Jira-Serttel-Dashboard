@@ -1,11 +1,303 @@
+    // =====================================================================
+    // Tema visual dos gráficos — paleta quente (mesma do restante do dashboard)
+    // =====================================================================
     Chart.defaults.font.family = "'Inter', 'Segoe UI', Roboto, sans-serif";
-    Chart.defaults.color = '#5a7268';
-    Chart.defaults.plugins.tooltip.backgroundColor = '#10231c';
-    Chart.defaults.plugins.tooltip.padding = 10;
-    Chart.defaults.plugins.tooltip.cornerRadius = 10;
-    Chart.defaults.plugins.tooltip.titleFont = { weight: '600' };
+    Chart.defaults.font.size = 12;
+    Chart.defaults.color = '#7d7367';
+    Chart.defaults.animation.duration = 650;
+    Chart.defaults.animation.easing = 'easeOutQuart';
     Chart.defaults.plugins.legend.labels.usePointStyle = true;
-    Chart.defaults.scale.grid.color = '#eef2ef';
+    Chart.defaults.plugins.legend.labels.pointStyle = 'circle';
+    Chart.defaults.plugins.legend.labels.boxWidth = 8;
+    Chart.defaults.plugins.legend.labels.boxHeight = 8;
+    Chart.defaults.plugins.legend.labels.padding = 14;
+    Chart.defaults.plugins.tooltip.backgroundColor = '#1c1712';
+    Chart.defaults.plugins.tooltip.padding = { top: 10, bottom: 10, left: 12, right: 12 };
+    Chart.defaults.plugins.tooltip.cornerRadius = 12;
+    Chart.defaults.plugins.tooltip.boxPadding = 6;
+    Chart.defaults.plugins.tooltip.usePointStyle = true;
+    Chart.defaults.plugins.tooltip.titleFont = { weight: '700', size: 13 };
+    Chart.defaults.plugins.tooltip.bodyFont = { weight: '500', size: 12 };
+    Chart.defaults.plugins.tooltip.caretSize = 6;
+    Chart.defaults.scale.grid.color = 'rgba(28, 23, 18, 0.07)';
+    Chart.defaults.scale.grid.drawTicks = false;
+    Chart.defaults.scale.border.display = false;
+    Chart.defaults.scale.ticks.padding = 8;
+
+    // ----- helpers de cor / formatação ---------------------------------------------------------
+    function chartIsDark() { return document.body.classList.contains('theme-dark'); }
+    function chartInk()    { return chartIsDark() ? '#f5f4f2' : '#1c1712'; }
+    function chartMuted()  { return chartIsDark() ? '#9a968f' : '#7d7367'; }
+    function chartSurface() {
+        const v = getComputedStyle(document.body).getPropertyValue('--surface').trim();
+        return v || (chartIsDark() ? '#161616' : '#fdfaf5');
+    }
+
+    function withAlpha(color, a) {
+        if (typeof color !== 'string') return color;
+        if (color.charAt(0) === '#') {
+            let h = color.slice(1);
+            if (h.length === 3) h = h.split('').map(c => c + c).join('');
+            const n = parseInt(h.slice(0, 6), 16);
+            return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+        }
+        if (color.indexOf('hsl(') === 0) return color.replace('hsl(', 'hsla(').replace(')', `, ${a})`);
+        return color;
+    }
+
+    // Escolhe texto claro ou escuro conforme a cor do fundo (para o % dentro das fatias)
+    function readableOn(color) {
+        let lum = 0.4;
+        if (typeof color === 'string' && color.charAt(0) === '#') {
+            let h = color.slice(1);
+            if (h.length === 3) h = h.split('').map(c => c + c).join('');
+            const n = parseInt(h.slice(0, 6), 16);
+            lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+        } else if (typeof color === 'string') {
+            const m = color.match(/hsla?\(\s*[\d.]+\s*,\s*[\d.]+%\s*,\s*([\d.]+)%/);
+            if (m) lum = parseFloat(m[1]) / 100;
+        }
+        return lum > 0.62 ? '#1c1712' : '#ffffff';
+    }
+
+    function fmtPct(value) {
+        if (!value) return '0%';
+        if (value < 1) return '<1%';
+        const r = Math.round(value * 10) / 10;
+        return (Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',')) + '%';
+    }
+    function pluralChamados(n) { return n === 1 ? 'chamado' : 'chamados'; }
+
+    function visibleTotal(chart) {
+        const data = chart.data.datasets[0].data;
+        return data.reduce((acc, v, i) => (chart.getDataVisibility(i) ? acc + (Number(v) || 0) : acc), 0);
+    }
+
+    // ----- gradientes (funções "scriptable": só desenham quando a área do gráfico já existe) ---
+    function barGradient(color, horizontal) {
+        return function (ctx) {
+            const chart = ctx.chart, area = chart.chartArea;
+            if (!area) return color;
+            const g = horizontal
+                ? chart.ctx.createLinearGradient(area.left, 0, area.right, 0)
+                : chart.ctx.createLinearGradient(0, area.bottom, 0, area.top);
+            g.addColorStop(0, withAlpha(color, 0.5));
+            g.addColorStop(1, color);
+            return g;
+        };
+    }
+    function areaGradient(color, topAlpha) {
+        return function (ctx) {
+            const chart = ctx.chart, area = chart.chartArea;
+            if (!area) return withAlpha(color, 0.1);
+            const g = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+            g.addColorStop(0, withAlpha(color, topAlpha));
+            g.addColorStop(1, withAlpha(color, 0));
+            return g;
+        };
+    }
+
+    function pathRoundRect(ctx, x, y, w, h, r) {
+        if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+        ctx.rect(x, y, w, h);
+    }
+
+    // ----- plugins locais ----------------------------------------------------------------------
+
+    // Valor numérico na ponta de cada barra
+    const barValueLabelsPlugin = {
+        id: 'barValueLabels',
+        afterDatasetsDraw(chart) {
+            const meta = chart.getDatasetMeta(0);
+            if (!meta || meta.hidden) return;
+            const horizontal = chart.options.indexAxis === 'y';
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.font = `700 12px ${Chart.defaults.font.family}`;
+            meta.data.forEach((bar, i) => {
+                const v = chart.data.datasets[0].data[i];
+                if (v === null || v === undefined) return;
+                if (horizontal) {
+                    const label = String(v);
+                    const labelWidth = ctx.measureText(label).width;
+                    const fitsOutside = bar.x + 8 + labelWidth <= chart.chartArea.right - 12;
+                    ctx.textAlign = fitsOutside ? 'left' : 'right';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = fitsOutside ? chartInk() : '#ffffff';
+                    ctx.fillText(label, fitsOutside ? bar.x + 8 : bar.x - 8, bar.y);
+                } else {
+                    ctx.fillStyle = chartInk();
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                    ctx.fillText(String(v), bar.x, bar.y - 6);
+                }
+            });
+            ctx.restore();
+        }
+    };
+
+    // Trilho claro atrás das barras horizontais
+    const barTrackPlugin = {
+        id: 'barTrack',
+        beforeDatasetsDraw(chart) {
+            const meta = chart.getDatasetMeta(0);
+            const area = chart.chartArea;
+            if (!area || !meta || !meta.data.length) return;
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.fillStyle = chartIsDark() ? 'rgba(255,255,255,0.05)' : 'rgba(28,23,18,0.05)';
+            meta.data.forEach(bar => {
+                const h = bar.height || 20;
+                ctx.beginPath();
+                pathRoundRect(ctx, area.left, bar.y - h / 2, area.right - area.left, h, 8);
+                ctx.fill();
+            });
+            ctx.restore();
+        }
+    };
+
+    // Linha vertical tracejada seguindo o mouse nos gráficos de linha/área
+    const crosshairPlugin = {
+        id: 'crosshair',
+        afterDatasetsDraw(chart) {
+            const active = chart.getActiveElements();
+            const area = chart.chartArea;
+            if (!active.length || !area) return;
+            const x = active[0].element.x;
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(x, area.top);
+            ctx.lineTo(x, area.bottom);
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = chartIsDark() ? 'rgba(255,255,255,0.22)' : 'rgba(28,23,18,0.22)';
+            ctx.stroke();
+            ctx.restore();
+        }
+    };
+
+    // % dentro das fatias grandes (fatias pequenas ficam só na legenda e no hover)
+    const sliceLabelsPlugin = {
+        id: 'sliceLabels',
+        afterDatasetsDraw(chart, args, opts) {
+            const meta = chart.getDatasetMeta(0);
+            if (!meta || !meta.data.length) return;
+            const total = visibleTotal(chart);
+            if (total <= 0) return;
+            const data = chart.data.datasets[0].data;
+            const colors = chart.data.datasets[0].backgroundColor;
+            const minimumCount = opts && Number.isFinite(opts.minimumCount) ? opts.minimumCount : 1;
+            const volumeThresholds = opts && Array.isArray(opts.volumeThresholds) ? opts.volumeThresholds : [];
+            const thresholdMinimum = volumeThresholds.reduce((minimum, threshold) =>
+                total > threshold.total ? Math.max(minimum, threshold.minimumCount) : minimum, minimumCount);
+            const ctx = chart.ctx;
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = `700 11px ${Chart.defaults.font.family}`;
+            meta.data.forEach((arc, i) => {
+                if (!chart.getDataVisibility(i)) return;
+                const value = Number(data[i]) || 0;
+                const share = value / total;
+                if (value < thresholdMinimum || share <= 0) return;
+                const angle = (arc.startAngle + arc.endAngle) / 2;
+                const radius = (arc.innerRadius + arc.outerRadius) / 2;
+                const fontSize = share < 0.06 ? 8 : 11;
+                ctx.fillStyle = readableOn(Array.isArray(colors) ? colors[i] : colors);
+                ctx.font = `700 ${fontSize}px ${Chart.defaults.font.family}`;
+                const offset = Number(arc.options.offset) || 0;
+                const hoverOffset = Number(chart.data.datasets[0].hoverOffset) || 8;
+                const hoverProgress = Math.min(1, offset / hoverOffset);
+                const x = arc.x + Math.cos(angle) * (radius + offset);
+                const y = arc.y + Math.sin(angle) * (radius + offset);
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(1 + hoverProgress * 0.12, 1 + hoverProgress * 0.12);
+                ctx.fillText(fmtPct(share * 100), 0, 0);
+                ctx.restore();
+            });
+            ctx.restore();
+        }
+    };
+
+    // Texto no centro da rosca: total por padrão; setor + quantidade + % ao passar o mouse
+    const doughnutCenterPlugin = {
+        id: 'doughnutCenter',
+        afterDraw(chart, args, opts) {
+            const meta = chart.getDatasetMeta(0);
+            if (!meta || !meta.data.length) return;
+            const arc = meta.data[0];
+            const inner = arc.innerRadius;
+            if (!inner || inner < 36) return;
+            const ctx = chart.ctx;
+            const data = chart.data.datasets[0].data;
+            const total = visibleTotal(chart);
+            const maxW = inner * 1.6;
+            const display = "Manrope, 'Inter', sans-serif";
+            const body = Chart.defaults.font.family;
+            const active = chart.getActiveElements();
+            if (active.length && opts && opts.hideOnHover) return;
+
+            function fit(text) {
+                if (ctx.measureText(text).width <= maxW) return text;
+                let t = text;
+                while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+                return t + '…';
+            }
+
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (active.length && chart.getDataVisibility(active[0].index)) {
+                const i = active[0].index;
+                const v = Number(data[i]) || 0;
+                const pct = total > 0 ? (v / total) * 100 : 0;
+                ctx.font = `600 12px ${body}`;
+                ctx.fillStyle = chartMuted();
+                ctx.fillText(fit(String(chart.data.labels[i])), arc.x, arc.y - 27);
+                ctx.font = `800 30px ${display}`;
+                ctx.fillStyle = chartInk();
+                ctx.fillText(String(v), arc.x, arc.y);
+                ctx.font = `600 12px ${body}`;
+                ctx.fillStyle = chartMuted();
+                ctx.fillText(`${pluralChamados(v)} (${fmtPct(pct)})`, arc.x, arc.y + 25);
+            } else {
+                ctx.font = `800 30px ${display}`;
+                ctx.fillStyle = chartInk();
+                ctx.fillText(String(total), arc.x, arc.y - 6);
+                ctx.font = `600 12px ${body}`;
+                ctx.fillStyle = chartMuted();
+                ctx.fillText((opts && opts.label) || 'chamados', arc.x, arc.y + 19);
+            }
+            ctx.restore();
+        }
+    };
+
+    Chart.Tooltip.positioners.doughnutCenter = function (items) {
+        if (!items.length) return false;
+        const { datasetIndex, index } = items[0];
+        const arc = this.chart.getDatasetMeta(datasetIndex).data[index];
+        return { x: arc.x, y: arc.y };
+    };
+
+    // Tooltip padrão das roscas: quantidade + % do total
+    function doughnutTooltipCallbacks() {
+        return {
+            title: function (items) { return items.length ? items[0].label : ''; },
+            label: function (ctx) {
+                const value = Number(ctx.raw) || 0;
+                const total = visibleTotal(ctx.chart);
+                const pct = total > 0 ? (value / total) * 100 : 0;
+                if (value === 0) return ['0 chamados', 'Setor desativado'];
+                return [`${value} ${pluralChamados(value)}`, `${fmtPct(pct)} do total`];
+            }
+        };
+    }
+
+    function relatorDisplayName(value) {
+        const name = String(value === undefined || value === null || value === '' ? 'Não informado' : value);
+        return name.replace(/@serttel\.com\.br$/i, '').trim().split(/\s+/).slice(0, 2).join(' ');
+    }
 
     function calcularTempoMedioResolucao(issues) {
         let diffs = [];
@@ -67,42 +359,10 @@
 
     function updateDashboard() {
         let filtered = getFilteredData();
-        let totalFiltrados = filtered.length;
-        let resolvidosCount = filtered.filter(i=>config.resolvedTypes.has(i.resolucao)).length;
-        let criticosCount = filtered.filter(i=>config.criticalPriorities.has(i.prioridade)).length;
-        let taxaResolucao = totalFiltrados > 0 ? Math.round((resolvidosCount / totalFiltrados) * 100) : 0;
-        let setoresAtivos = Array.from(activeSectors.values()).filter(v=>v===true).length;
-        let tempoMedioResolucao = calcularTempoMedioResolucao(filtered);
-        const AGING_THRESHOLD_DAYS = 7;
-        let agingCount = calcularAging(filtered, AGING_THRESHOLD_DAYS);
+        // Monitoramento de SLA (substitui o antigo stats-grid) — ver SlaMonitor.js
+        renderSlaMonitor(filtered);
 
-        let trendTotalHTML = '';
-        let trendTempoHTML = '';
-        if (!isMergedView && config.mes) {
-            const anterior = getMesAnterior(config.mes, config.ano);
-            if (anterior) {
-                const savedMonths = getSavedMonths();
-                const prevEntry = savedMonths[buildMonthKey(anterior.mes, anterior.ano)];
-                if (prevEntry && prevEntry.issues && prevEntry.issues.length) {
-                    const prevFiltered = getSelectFilteredIssues(prevEntry.issues);
-                    trendTotalHTML = buildTrendBadge(totalFiltrados, prevFiltered.length, true);
-                    const prevTempo = calcularTempoMedioResolucao(prevFiltered);
-                    if (prevTempo.avgHours > 0 || tempoMedioResolucao.avgHours > 0) {
-                        trendTempoHTML = buildTrendBadge(tempoMedioResolucao.avgHours, prevTempo.avgHours, true);
-                    }
-                }
-            }
-        }
-
-        document.getElementById('statsGrid').innerHTML = `
-            <div class="stat-card"><i class="fa-solid fa-ticket"></i><span class="info-tip" data-tip="Total de chamados que atendem aos filtros e setores selecionados no momento.">i</span><div class="stat-number">${totalFiltrados}</div><div class="stat-label">Chamados filtrados</div>${trendTotalHTML}</div>
-            <div class="stat-card"><i class="fas fa-check-circle"></i><span class="info-tip" data-tip="Chamados que já possuem um tipo de resolução preenchido (ex: Corrigido, Cancelado, etc).">i</span><div class="stat-number">${resolvidosCount}</div><div class="stat-label">Resolvidos</div></div>
-            <div class="stat-card"><i class="fas fa-percent"></i><span class="info-tip" data-tip="Percentual de chamados resolvidos em relação ao total filtrado (Resolvidos ÷ Filtrados).">i</span><div class="stat-number">${taxaResolucao}%</div><div class="stat-label">Taxa de resolução</div></div>
-<!--            <div class="stat-card"><i class="fas fa-exclamation-triangle"></i><div class="stat-number">${criticosCount}</div><div class="stat-label">Prioridade crítica</div></div> -->
-            <div class="stat-card"><i class="fas fa-building"></i><span class="info-tip" data-tip="Quantidade de setores ativos (visíveis) no gráfico de distribuição por setores.">i</span><div class="stat-number">${setoresAtivos}</div><div class="stat-label">Setores</div></div>
-<!--            <div class="stat-card"><i class="fas fa-hourglass-half"></i><span class="info-tip" data-tip="Média de dias entre a criação e a última atualização dos chamados resolvidos. Como a planilha só registra datas (sem hora), o valor é uma aproximação por dia.">i</span><div class="stat-number">${tempoMedioResolucao.label}</div><div class="stat-label">Tempo médio de resolução</div>${trendTempoHTML}</div> -->
-<!--           <div class="stat-card ${agingCount>0?'stat-card-alert':''}"><i class="fas fa-stopwatch"></i><span class="info-tip" data-tip="Chamados ainda sem resolução preenchida, abertos há mais de ${AGING_THRESHOLD_DAYS} dias (considerando a data de criação até hoje).">i</span><div class="stat-number">${agingCount}</div><div class="stat-label">Abertos há +${AGING_THRESHOLD_DAYS} dias</div></div> -->
-        `;
+        if (typeof renderSmartInsights === 'function') renderSmartInsights(filtered);
 
         let setorMap = new Map();
         filtered.forEach(i=>{ let s = i.setor && i.setor.trim()!=='' ? i.setor : 'Não informado'; if(activeSectors.get(s)) setorMap.set(s,(setorMap.get(s)||0)+1); });
@@ -113,20 +373,27 @@
         let bgColors = setorLabels.map(label => activeSectors.get(label) === true ? (setorColorMap.get(label) || corDaPaletaSetor(0)) : inactiveColor);
         if(setorChart) setorChart.destroy();
         setorChart = new Chart(document.getElementById('setorChart'), {
-            type: 'pie',
+            type: 'doughnut',
             data: {
                 labels: setorLabels,
                 datasets: [{
                     data: setorData,
                     backgroundColor: bgColors,
-                    borderWidth: 2,
-                    borderColor: '#ffffff',
-                    hoverOffset: 1
+                    borderWidth: 0,
+                    spacing: 3,
+                    borderRadius: 7,
+                    hoverOffset: 8
                 }]
             },
+            plugins: [sliceLabelsPlugin, doughnutCenterPlugin],
             options: {
                 responsive: true,
                 maintainAspectRatio: true,
+                cutout: '64%',
+                layout: { padding: 10 },
+                onHover: function(evt, elements, chart) {
+                    chart.canvas.style.cursor = elements.length ? 'pointer' : 'default';
+                },
                 onClick: function(evt, elements, chart) {
                     if (!elements.length) return;
                     const label = chart.data.labels[elements[0].index];
@@ -138,31 +405,31 @@
                     saveUIPrefs();
                 },
                 plugins: {
+                    sliceLabels: {
+                        minimumCount: 3,
+                        volumeThresholds: [
+                            { total: 240, minimumCount: 5 },
+                            { total: 340, minimumCount: 10 }
+                        ]
+                    },
+                    doughnutCenter: { label: 'chamados', hideOnHover: true },
                     legend: {
                         position: 'right',
                         labels: {
-                            boxWidth: 12,
-                            boxHeight: 12,
-                            padding: 8,
+                            boxWidth: 10,
+                            boxHeight: 10,
+                            padding: 12,
+                            color: chartInk(),
                             generateLabels: function(chart) {
-                                const data = chart.data;
-                                if (data.labels.length && data.datasets.length) {
-                                    const total = data.datasets[0].data.reduce((a, b) => a + b, 0);
-                                    return data.labels.map((label, i) => {
-                                        const value = data.datasets[0].data[i];
-                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
-                                        const isActive = activeSectors.get(label) === true;
-                                        return {
-                                            text: `${label} (${percentage}%)`,
-                                            fillStyle: data.datasets[0].backgroundColor[i],
-                                            index: i,
-                                            strokeStyle: isActive ? undefined : '#999',
-                                            lineWidth: isActive ? 0 : 1,
-                                            fontColor: document.body.classList.contains('theme-dark') ? '#f4fff6' : '#10231c'
-                                        };
-                                    });
-                                }
-                                return [];
+                                const items = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
+                                const total = visibleTotal(chart);
+                                return items.map(item => {
+                                    const value = Number(chart.data.datasets[0].data[item.index]) || 0;
+                                    const pct = total > 0 ? (value / total) * 100 : 0;
+                                    item.text = `${item.text} (${fmtPct(pct)})`;
+                                    item.lineWidth = 0;
+                                    return item;
+                                });
                             },
                             onClick: function(e, legendItem, legend) {
                                 const index = legendItem.index;
@@ -187,19 +454,13 @@
                                 saveCurrentMonthState();
                                 updateDashboard();
                             }
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    const label = context.label || '';
-                                    const value = context.raw || 0;
-                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                    const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
-                                    if (value === 0) return `${label}: 0 chamados (0%) - Setor desativado`;
-                                    return `${label}: ${value} chamados (${percentage}%)`;
-                                }
-                            }
                         }
+                    },
+                    tooltip: {
+                        position: 'doughnutCenter',
+                        xAlign: 'center',
+                        yAlign: 'center',
+                        callbacks: doughnutTooltipCallbacks()
                     }
                 }
             }
@@ -208,16 +469,136 @@
         let relMap = new Map(); filtered.forEach(i=>relMap.set(i.relator,(relMap.get(i.relator)||0)+1));
         let topRel = Array.from(relMap.entries()).sort((a,b)=>b[1]-a[1]).slice(0,5);
         if(relatorChart) relatorChart.destroy();
-        relatorChart = new Chart(document.getElementById('relatorChart'),{type:'bar',data:{labels:topRel.map(r=>r[0].length>22?r[0].substring(0,20)+'…':r[0]),datasets:[{label:'Chamados',data:topRel.map(r=>r[1]),backgroundColor:'#3f7fb6',borderRadius:8,maxBarThickness:42}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+        relatorChart = new Chart(document.getElementById('relatorChart'), {
+            type: 'bar',
+            data: {
+                labels: topRel.map(r => relatorDisplayName(r[0])),
+                datasets: [{
+                    label: 'Chamados',
+                    data: topRel.map(r => r[1]),
+                    backgroundColor: barGradient('#3f7fb6', true),
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    maxBarThickness: 22
+                }]
+            },
+            plugins: [barTrackPlugin, barValueLabelsPlugin],
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: true,
+                layout: { padding: { right: 6 } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function(items) { return items.length ? relatorDisplayName(items[0].label) : ''; },
+                            label: function(ctx) { return `${ctx.raw} ${pluralChamados(ctx.raw)}`; }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        display: false,
+                        beginAtZero: true,
+                        max: Math.max(1, ...topRel.map(r => Number(r[1]) || 0))
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: {
+                            color: chartInk(),
+                            font: { weight: '600' },
+                            callback: function(value) {
+                                const l = String(this.getLabelForValue(value));
+                                return l.length > 24 ? l.substring(0, 22) + '…' : l;
+                            }
+                        }
+                    }
+                }
+            }
+        });
 
         let resolMap = new Map(); filtered.forEach(i=>resolMap.set(i.resolucao,(resolMap.get(i.resolucao)||0)+1));
         if(resolChart) resolChart.destroy();
-        resolChart = new Chart(document.getElementById('resolucaoChart'),{type:'bar',data:{labels:Array.from(resolMap.keys()),datasets:[{label:'Quantidade',data:Array.from(resolMap.values()),backgroundColor:'#2fa066',borderRadius:8,maxBarThickness:42}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+        resolChart = new Chart(document.getElementById('resolucaoChart'), {
+            type: 'bar',
+            data: {
+                labels: Array.from(resolMap.keys()),
+                datasets: [{
+                    label: 'Quantidade',
+                    data: Array.from(resolMap.values()),
+                    backgroundColor: barGradient('#2fa066', false),
+                    borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 },
+                    borderSkipped: false,
+                    maxBarThickness: 38
+                }]
+            },
+            plugins: [barValueLabelsPlugin],
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) { return `${ctx.raw} ${pluralChamados(ctx.raw)}`; }
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, grace: '14%', ticks: { precision: 0 } }
+                }
+            }
+        });
 
         let priMap = new Map(); filtered.forEach(i=>priMap.set(i.prioridade,(priMap.get(i.prioridade)||0)+1));
         let priLabels = priorityOrder.filter(p=>priMap.has(p)).concat(Array.from(priMap.keys()).filter(p=>!priorityOrder.includes(p)));
         if(prioridadeChart) prioridadeChart.destroy();
-        prioridadeChart = new Chart(document.getElementById('prioridadeChart'),{type:'doughnut',data:{labels:priLabels,datasets:[{data:priLabels.map(p=>priMap.get(p)),backgroundColor:priLabels.map(p=>priorityColors[p]||'#93a89f'),borderWidth:2,borderColor:'#ffffff',hoverOffset:0}]},options:{responsive:true,maintainAspectRatio:true,cutout:'62%',plugins:{legend:{position:'right',labels:{boxWidth:12,boxHeight:12,padding:8}}}}});
+        prioridadeChart = new Chart(document.getElementById('prioridadeChart'), {
+            type: 'doughnut',
+            data: {
+                labels: priLabels,
+                datasets: [{
+                    data: priLabels.map(p => priMap.get(p)),
+                    backgroundColor: priLabels.map(p => priorityColors[p] || '#93a89f'),
+                    borderWidth: 0,
+                    spacing: 3,
+                    borderRadius: 6,
+                    hoverOffset: 6
+                }]
+            },
+            plugins: [sliceLabelsPlugin, doughnutCenterPlugin],
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                cutout: '68%',
+                layout: { padding: 8 },
+                plugins: {
+                    sliceLabels: { minimumCount: 30 },
+                    doughnutCenter: { label: 'chamados' },
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            boxWidth: 10,
+                            boxHeight: 10,
+                            padding: 10,
+                            color: chartInk(),
+                            generateLabels: function(chart) {
+                                const items = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
+                                return items.map(item => {
+                                    const value = Number(chart.data.datasets[0].data[item.index]) || 0;
+                                    item.text = `${item.text} (${value})`;
+                                    item.lineWidth = 0;
+                                    return item;
+                                });
+                            }
+                        }
+                    },
+                    tooltip: { callbacks: doughnutTooltipCallbacks() }
+                }
+            }
+        });
 
         let timeMap = new Map(); filtered.forEach(i=>{ if(i.atualizado) timeMap.set(i.atualizado,(timeMap.get(i.atualizado)||0)+1); });
         let createdMap = new Map(); filtered.forEach(i=>{ if(i.criado) createdMap.set(i.criado,(createdMap.get(i.criado)||0)+1); });
@@ -249,57 +630,52 @@
         const emptyState = document.querySelector('#timelineSection .chart-empty-state');
         if (emptyState) emptyState.remove();
 
+        const timelinePointRadius = sortedDates.length <= 12 ? 3 : 0;
+        const timelineDataset = (label, color, valueMap) => ({
+            label,
+            data: sortedDates.map(d => valueMap.get(d) || 0),
+            borderColor: color,
+            backgroundColor: areaGradient(color, 0.28),
+            fill: true,
+            tension: 0.4,
+            cubicInterpolationMode: 'monotone',
+            borderWidth: 2.5,
+            spanGaps: true,
+            pointRadius: timelinePointRadius,
+            pointBackgroundColor: color,
+            pointBorderColor: chartSurface(),
+            pointBorderWidth: 2,
+            pointHoverRadius: 6,
+            pointHoverBackgroundColor: color,
+            pointHoverBorderColor: chartSurface(),
+            pointHoverBorderWidth: 3,
+            pointHitRadius: 14
+        });
+
         timelineChart = new Chart(timelineChartCanvas, {
             type: 'line',
             data: {
                 labels: sortedDates.map(d => d.split('-').reverse().join('/')),
                 datasets: [
-                    {
-                        label: 'Criados',
-                        data: sortedDates.map(d => createdMap.get(d) || 0),
-                        borderColor: '#3f7fb6',
-                        backgroundColor: 'rgba(63,127,182,0.14)',
-                        fill: true,
-                        showLine: true,
-                        tension: 0.35,
-                        pointRadius: 3,
-                        pointHoverRadius: 5,
-                        borderWidth: 3,
-                        pointBackgroundColor: '#3f7fb6',
-                        pointBorderWidth: 1,
-                        pointStyle: 'circle',
-                        spanGaps: true,
-                        cubicInterpolationMode: 'monotone'
-                    },
-                    {
-                        label: 'Resolvidos',
-                        data: sortedDates.map(d => timeMap.get(d) || 0),
-                        borderColor: '#2fa066',
-                        backgroundColor: 'rgba(47,160,102,0.14)',
-                        fill: true,
-                        showLine: true,
-                        tension: 0.35,
-                        pointRadius: 3,
-                        pointHoverRadius: 5,
-                        borderWidth: 3,
-                        pointBackgroundColor: '#2fa066',
-                        pointBorderWidth: 1,
-                        pointStyle: 'circle',
-                        spanGaps: true,
-                        cubicInterpolationMode: 'monotone'
-                    }
+                    timelineDataset('Criados', '#3f7fb6', createdMap),
+                    timelineDataset('Resolvidos', '#2fa066', timeMap)
                 ]
             },
+            plugins: [crosshairPlugin],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 interaction: { mode: 'index', intersect: false },
-                elements: {
-                    line: { capBezierPoints: true, cubicInterpolationMode: 'monotone' },
-                    point: { radius: 3, hitRadius: 8, hoverRadius: 5 }
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: chartInk() } },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) { return ` ${ctx.dataset.label}: ${ctx.raw}`; }
+                        }
+                    }
                 },
-                plugins: { legend: { position: 'bottom' } },
                 scales: {
+                    x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } },
                     y: {
                         beginAtZero: true,
                         min: 0,
@@ -362,16 +738,17 @@
 
         const datasets = setoresOrdenados.map((setor) => {
             const cor = setorColorMap.get(setor) || corDaPaletaSetor(0);
-            const corFundo = cor.startsWith('#') ? cor + 'cc' : cor.replace('hsl(', 'hsla(').replace(')', ', 0.8)');
             return {
                 label: setor,
                 data: meses.map(m => monthSetorMap.get(m).get(setor) || 0),
-                backgroundColor: corFundo,
+                backgroundColor: withAlpha(cor, 0.78),
                 borderColor: cor,
-                borderWidth: 1,
+                borderWidth: 1.5,
                 fill: true,
-                tension: 0.25,
-                pointRadius: 1
+                tension: 0.4,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                pointHitRadius: 12
             };
         });
 
@@ -380,17 +757,18 @@
         setorTimelineChart = new Chart(canvas, {
             type: 'line',
             data: { labels: mesLabels, datasets },
+            plugins: [crosshairPlugin],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 interaction: { mode: 'index', intersect: false },
                 plugins: {
-                    legend: { position: 'bottom', labels: { boxWidth: 12, boxHeight: 12, padding: 8 } },
+                    legend: { position: 'bottom', labels: { color: chartInk() } },
                     tooltip: { enabled: false, external: setorTimelineExternalTooltip }
                 },
                 scales: {
                     y: { beginAtZero: true, stacked: true, ticks: { precision: 0 } },
-                    x: { stacked: true }
+                    x: { stacked: true, grid: { display: false } }
                 }
             }
         });

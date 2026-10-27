@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Quadro de Tarefas - Serttel Jira</title>
     <script>try{if(localStorage.getItem('serttel_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
-    <script>/* verificação de sessão em andamento: o modal de login só aparece depois de confirmar que não há sessão */setTimeout(function(){document.documentElement.classList.remove('auth-checking')},10000)</script>
+    <script>/* verificação de sessão em andamento: o dashboard só é exibido depois de confirmar a sessão; sem sessão, redireciona para login.html */setTimeout(function(){document.documentElement.classList.remove('auth-checking')},10000)</script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
     <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
@@ -31,20 +31,6 @@
 <div id="jsTooltip" role="tooltip"></div>
 <div class="sr-only" id="kbLive" aria-live="polite"></div>
 <div class="kb-toast" id="kbToast" role="status"></div>
-
-<div class="access-overlay" id="accessOverlay" aria-live="polite">
-    <div class="access-card">
-        <i class="fas fa-lock"></i>
-        <h2>Área restrita</h2>
-        <p>Entre com seu e-mail e senha para acessar o quadro.</p>
-        <form id="accessForm" autocomplete="on">
-            <input type="email" id="accessEmail" class="access-input" placeholder="E-mail" autocomplete="username" required>
-            <input type="password" id="accessPassword" class="access-input" placeholder="Senha" autocomplete="current-password" required>
-            <button type="submit" class="access-btn" id="accessSubmitBtn">Entrar</button>
-        </form>
-        <div class="access-error" id="accessError"></div>
-    </div>
-</div>
 
 <div class="app-shell blurred" id="dashboardShell">
 

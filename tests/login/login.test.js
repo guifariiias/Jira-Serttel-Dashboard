@@ -21,26 +21,43 @@ test('isEmail e recentBounces', () => {
   assert.equal(L.recentBounces('lixo', now), 0);
   assert.equal(L.recentBounces(null, now), 0);
 });
-test('translateUpdateError', () => {
-  assert.match(L.translateUpdateError({ message: 'New password should be different from the old password.' }), /diferente/);
-  assert.match(L.translateUpdateError({ message: 'Auth session missing!' }), /expirou/);
-  assert.match(L.translateUpdateError({}), /Tente novamente/);
-});
 test('páginas protegidas não têm mais modal de login e não referenciam o formulário antigo', () => {
   for (const f of ['index.html', 'kanban.html']) assert.ok(!/accessOverlay|accessForm|access-card/.test(read(f)), f);
   for (const f of ['src/assets/scripts/app.js', 'src/assets/scripts/Kanban/KanbanPage.js', 'src/assets/scripts/Access.js'])
     assert.ok(!/accessForm|accessEmail|accessPassword|accessOverlay/.test(read(f)), f);
 });
-test('login.html: independente (sem Access.js/modal), com recuperação e scripts de auth existentes', () => {
+test('login.html: independente (sem Access.js/modal) e sem nenhuma opção de senha', () => {
   const html = read('login.html');
   assert.ok(!/Access\.js|access-overlay|class="modal/.test(html));
   for (const s of ['Supabase.js', 'Auth.js', 'Login.js']) assert.ok(html.includes(s), s);
-  for (const id of ['loginForm', 'forgotForm', 'resetForm', 'goForgot']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(!/type="password"|loginForm|forgotForm|resetForm|goPassword|goForgot|Entrar com senha/i.test(html));
 });
 test('vercel.json só adiciona o alias /login', () => {
   assert.deepEqual(JSON.parse(read('vercel.json')), { rewrites: [{ source: '/login', destination: '/login.html' }] });
 });
-test('Auth.js não foi modificado', () => {
-  const orig = '/tmp/orig/src/assets/scripts/Auth.js';
-  if (fs.existsSync(orig)) assert.equal(read('src/assets/scripts/Auth.js'), fs.readFileSync(orig, 'utf8'));
+test('Auth.js: link mágico só para cadastrados, e sem login/recuperação por senha', () => {
+  const cur = read('src/assets/scripts/Auth.js');
+  assert.match(cur, /shouldCreateUser:\s*false/);
+  assert.match(cur, /async function sendMagicLink/);
+  assert.match(cur, /notRegistered:\s*true/);
+  assert.ok(!/signInWithPassword|resetPasswordForEmail|signInWithEmail|sendPasswordReset/.test(cur));
+});
+test('Auth.js: e-mail não cadastrado NÃO é tratado como sucesso', () => {
+  const cur = read('src/assets/scripts/Auth.js');
+  assert.ok(!/not allowed for otp[^\n]*return \{ ok: true \}/.test(cur));
+});
+test('readStoredNext: expira em 1 h e passa por safeNext', () => {
+  const now = 10_000_000;
+  assert.equal(L.readStoredNext(JSON.stringify({ next: 'kanban.html#arquivadas', t: now - 1000 }), now), 'kanban.html#arquivadas');
+  assert.equal(L.readStoredNext(JSON.stringify({ next: 'kanban.html', t: now - 3_700_000 }), now), 'index.html');
+  assert.equal(L.readStoredNext(JSON.stringify({ next: 'https://evil.com', t: now - 1000 }), now), 'index.html');
+  assert.equal(L.readStoredNext('lixo', now), 'index.html');
+});
+test('login.html: link de acesso é a única forma de entrar', () => {
+  const html = read('login.html');
+  assert.match(html, /<section id="viewMagic"[^>]*>/);
+  for (const id of ['magicForm', 'magicEmail', 'magicSent', 'magicResend', 'magicChange']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(!/viewLogin|viewForgot|viewReset/.test(html));
+  const js = read('src/assets/scripts/Login.js');
+  assert.ok(!/signInWithEmail|sendPasswordReset|PASSWORD_RECOVERY|updateUser/.test(js));
 });

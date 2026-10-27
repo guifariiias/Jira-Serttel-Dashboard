@@ -1,6 +1,6 @@
 // Login.js — página de login independente (login.html).
-// Reaproveita integralmente a autenticação existente: Supabase.js (cliente) e Auth.js
-// (getCurrentSession, signInWithEmail, sendPasswordReset, signOutUser, translateAuthError).
+// Login somente por link de acesso (sem senha): Supabase.js (cliente) e Auth.js
+// (getCurrentSession, sendMagicLink, signOutUser).
 // Aqui ficam apenas a interface da página, as validações de formulário e o redirecionamento
 // pós-login. Não depende de modal/overlay nem de Access.js.
 
@@ -14,13 +14,23 @@
     const BOUNCE_KEY = 'serttel_login_bounce';          // gravada por Access.js a cada redirecionamento ao login
     const BOUNCE_WINDOW_MS = 15000;
     const BOUNCE_LIMIT = 3;
-    const RESET_COOLDOWN_S = 30;
-    const MIN_PASSWORD = 6;                             // mínimo padrão do Supabase Auth
+    const NEXT_KEY = 'serttel_login_next';             // destino guardado para o retorno do link mágico (nova aba)
+    const NEXT_TTL_MS = 60 * 60 * 1000;
+    const RESEND_COOLDOWN_S = 30;
     const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     // -------------------- Funções puras (testáveis) --------------------
     function safeNext(raw) {
         return typeof raw === 'string' && NEXT_RE.test(raw) ? raw : DEFAULT_NEXT;
+    }
+
+    // Destino guardado antes de enviar o link; só vale por 1 h e sempre passa por safeNext().
+    function readStoredNext(rawValue, now) {
+        try {
+            const v = JSON.parse(rawValue || 'null');
+            if (v && typeof v.t === 'number' && now - v.t >= 0 && now - v.t < NEXT_TTL_MS) return safeNext(v.next);
+        } catch (e) { /* ignore */ }
+        return DEFAULT_NEXT;
     }
 
     function isEmail(value) {
@@ -35,30 +45,20 @@
         return list.filter(t => typeof t === 'number' && now - t >= 0 && now - t < BOUNCE_WINDOW_MS).length;
     }
 
-    function translateUpdateError(error) {
-        const msg = (error && error.message) || '';
-        if (/same password|different from the old/i.test(msg)) return 'A nova senha deve ser diferente da atual.';
-        if (/at least|too short|weak|password should/i.test(msg)) return `A senha é muito fraca. Use pelo menos ${MIN_PASSWORD} caracteres.`;
-        if (/rate limit|too many requests/i.test(msg)) return 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
-        if (/session|jwt|expired|not authenticated|missing/i.test(msg)) return 'O link de recuperação expirou. Solicite um novo.';
-        return 'Não foi possível salvar a nova senha. Tente novamente.';
-    }
-
-    const api = { safeNext, isEmail, recentBounces, translateUpdateError, DEFAULT_NEXT, MIN_PASSWORD };
+    const api = { safeNext, isEmail, readStoredNext, recentBounces, DEFAULT_NEXT };
     if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
     // -------------------- Interface --------------------
     const $ = id => document.getElementById(id);
-    const next = safeNext(new URLSearchParams(location.search).get('next'));
+    let next = DEFAULT_NEXT; // definido em init(): ?next= da URL, ou o destino guardado ao voltar pelo link do e-mail
     let redirecting = false;
-    let recoveryMode = false;
 
     function reveal() { document.documentElement.classList.remove('auth-checking'); }
 
     function goNext() {
         if (redirecting) return;
         redirecting = true;
-        try { sessionStorage.removeItem(BOUNCE_KEY); } catch (e) { /* ignore */ }
+        try { sessionStorage.removeItem(BOUNCE_KEY); localStorage.removeItem(NEXT_KEY); } catch (e) { /* ignore */ }
         location.replace(next);
     }
 
@@ -86,16 +86,22 @@
     }
 
     function showView(name) {
-        const views = { login: $('viewLogin'), forgot: $('viewForgot'), reset: $('viewReset') };
-        Object.keys(views).forEach(key => { views[key].hidden = key !== name; });
-        const focusTarget = { login: 'loginEmail', forgot: 'forgotEmail', reset: 'resetPassword' }[name];
-        const el = $(focusTarget);
-        if (el && !document.documentElement.classList.contains('auth-checking')) el.focus({ preventScroll: true });
+        const el = $('magicEmail');
+        if (name === 'magic' && el && !document.documentElement.classList.contains('auth-checking')) el.focus({ preventScroll: true });
     }
 
+    // Deixa o endereço limpo: tira o hash (tokens do link do e-mail) e qualquer ?query.
     function cleanUrlHash() {
-        if (location.hash && window.history && history.replaceState) {
-            history.replaceState(null, '', location.pathname + location.search);
+        if ((location.hash || location.search) && window.history && history.replaceState) {
+            history.replaceState(null, '', location.pathname);
+        }
+    }
+
+    // Tira só a ?query (ex.: links antigos com ?next=), preservando o hash, que o Supabase ainda
+    // pode estar processando.
+    function cleanUrlQuery() {
+        if (location.search && window.history && history.replaceState) {
+            history.replaceState(null, '', location.pathname + location.hash);
         }
     }
 
@@ -120,54 +126,50 @@
         applyTheme(isDark);
     }
 
-    // -------------------- Entrar --------------------
-    async function onLoginSubmit(event) {
-        event.preventDefault();
-        const msg = $('loginMsg'), emailEl = $('loginEmail'), passEl = $('loginPassword'), btn = $('loginSubmit');
-        showMessage(msg, '', '');
-        markInvalid(emailEl, false); markInvalid(passEl, false);
-
-        const email = emailEl.value.trim();
-        const password = passEl.value;
-        if (!email) { markInvalid(emailEl, true); showMessage(msg, 'error', 'Informe seu e-mail.'); emailEl.focus(); return; }
-        if (!isEmail(email)) { markInvalid(emailEl, true); showMessage(msg, 'error', 'Informe um e-mail válido.'); emailEl.focus(); return; }
-        if (!password) { markInvalid(passEl, true); showMessage(msg, 'error', 'Informe sua senha.'); passEl.focus(); return; }
-
-        setBusy(btn, true, 'Entrando...');
-        const result = await signInWithEmail(email, password);
-        if (!result.ok) {
-            setBusy(btn, false);
-            showMessage(msg, 'error', result.error);
-            passEl.value = '';
-            passEl.focus();
-            return;
-        }
-        showMessage(msg, 'success', 'Login realizado. Redirecionando...');
-        goNext(); // o botão permanece em "Entrando..." até a navegação
-    }
-
-    // -------------------- Recuperar senha --------------------
-    let cooldownTimer = null;
-    function startCooldown(btn) {
-        let left = RESET_COOLDOWN_S;
+    // -------------------- Cooldown de reenvio --------------------
+    function startCooldown(btn, defaultLabel) {
+        let left = RESEND_COOLDOWN_S;
         const label = btn.querySelector('.lg-btn-label');
+        clearInterval(btn._cooldown);
         btn.disabled = true;
         const tick = () => {
             if (left <= 0) {
-                clearInterval(cooldownTimer); cooldownTimer = null;
-                btn.disabled = false; label.textContent = btn.dataset.label || 'Enviar link de recuperação';
+                clearInterval(btn._cooldown);
+                btn.disabled = false; label.textContent = btn.dataset.label || defaultLabel;
                 return;
             }
             label.textContent = `Reenviar em ${left}s`;
             left -= 1;
         };
         tick();
-        cooldownTimer = setInterval(tick, 1000);
+        btn._cooldown = setInterval(tick, 1000);
     }
 
-    async function onForgotSubmit(event) {
+    // -------------------- Link de acesso (sem senha) --------------------
+    function storeNext() {
+        try { localStorage.setItem(NEXT_KEY, JSON.stringify({ next, t: Date.now() })); } catch (e) { /* ignore */ }
+    }
+
+    function showMagicSent(email) {
+        $('magicSentEmail').textContent = email;
+        $('magicForm').hidden = true;
+        $('magicSent').hidden = false;
+        const resend = $('magicResend');
+        resend.dataset.label = 'Reenviar link';
+        startCooldown(resend, 'Reenviar link');
+    }
+
+    async function requestMagicLink(email, button, busyLabel) {
+        setBusy(button, true, busyLabel);
+        storeNext();
+        const result = await sendMagicLink(email);
+        setBusy(button, false);
+        return result;
+    }
+
+    async function onMagicSubmit(event) {
         event.preventDefault();
-        const msg = $('forgotMsg'), emailEl = $('forgotEmail'), btn = $('forgotSubmit');
+        const msg = $('magicMsg'), emailEl = $('magicEmail');
         showMessage(msg, '', ''); markInvalid(emailEl, false);
         const email = emailEl.value.trim();
         if (!email || !isEmail(email)) {
@@ -176,61 +178,30 @@
             emailEl.focus();
             return;
         }
-        setBusy(btn, true, 'Enviando...');
-        const result = await sendPasswordReset(email);
-        setBusy(btn, false);
-        if (!result.ok) { showMessage(msg, 'error', result.error); return; }
-        // Mensagem neutra: não revela se o e-mail existe.
-        showMessage(msg, 'success', 'Se o e-mail estiver cadastrado, você receberá em instantes um link para redefinir a senha. Verifique também a caixa de spam.');
-        btn.dataset.label = 'Enviar link de recuperação';
-        startCooldown(btn);
-    }
-
-    // -------------------- Nova senha (retorno do link do e-mail) --------------------
-    function enterRecovery() {
-        recoveryMode = true;
-        showMessage($('resetMsg'), 'info', 'Link validado. Defina sua nova senha abaixo.');
-        showView('reset');
-        reveal();
-    }
-
-    async function onResetSubmit(event) {
-        event.preventDefault();
-        const msg = $('resetMsg'), passEl = $('resetPassword'), confirmEl = $('resetConfirm'), btn = $('resetSubmit');
-        showMessage(msg, '', ''); markInvalid(passEl, false); markInvalid(confirmEl, false);
-
-        const password = passEl.value;
-        if (password.length < MIN_PASSWORD) {
-            markInvalid(passEl, true); showMessage(msg, 'error', `A senha deve ter pelo menos ${MIN_PASSWORD} caracteres.`); passEl.focus(); return;
-        }
-        if (password !== confirmEl.value) {
-            markInvalid(confirmEl, true); showMessage(msg, 'error', 'As senhas não coincidem.'); confirmEl.focus(); return;
-        }
-
-        const client = getAuthClient();
-        if (!client) { showMessage(msg, 'error', 'Supabase não configurado. Contate o administrador.'); return; }
-        setBusy(btn, true, 'Salvando...');
-        try {
-            const session = await getCurrentSession();
-            if (!session) throw new Error('missing session');
-            const { error } = await client.auth.updateUser({ password });
-            if (error) throw error;
-        } catch (err) {
-            setBusy(btn, false);
-            showMessage(msg, 'error', translateUpdateError(err));
+        const result = await requestMagicLink(email, $('magicSubmit'), 'Enviando...');
+        if (!result.ok) {
+            // e-mail não cadastrado (ou outro erro): avisa em vez de mostrar "Verifique seu e-mail"
+            markInvalid(emailEl, true);
+            showMessage(msg, 'error', result.error);
+            emailEl.focus();
             return;
         }
-        cleanUrlHash();
-        showMessage(msg, 'success', 'Senha atualizada com sucesso. Redirecionando...');
-        setTimeout(goNext, 900);
+        showMagicSent(email);
     }
 
-    async function leaveRecovery() {
-        recoveryMode = false;
-        await signOutUser(); // a sessão de recuperação não deve ficar ativa sem a troca de senha
-        cleanUrlHash();
-        showMessage($('resetMsg'), '', '');
-        showView('login');
+    async function onMagicResend() {
+        const msg = $('magicMsg');
+        showMessage(msg, '', '');
+        const result = await requestMagicLink($('magicEmail').value.trim(), $('magicResend'), 'Enviando...');
+        if (!result.ok) { showMessage(msg, 'error', result.error); $('magicResend').disabled = false; return; }
+        startCooldown($('magicResend'), 'Reenviar link');
+    }
+
+    function resetMagicView() {
+        $('magicSent').hidden = true;
+        $('magicForm').hidden = false;
+        showMessage($('magicMsg'), '', '');
+        markInvalid($('magicEmail'), false);
     }
 
     // -------------------- Inicialização --------------------
@@ -239,77 +210,61 @@
         applyTheme(document.body.classList.contains('theme-dark'));
         $('themeToggle').addEventListener('click', toggleTheme);
 
-        $('loginForm').addEventListener('submit', onLoginSubmit);
-        $('forgotForm').addEventListener('submit', onForgotSubmit);
-        $('resetForm').addEventListener('submit', onResetSubmit);
-
-        $('goForgot').addEventListener('click', () => {
-            $('forgotEmail').value = $('loginEmail').value.trim();
-            showMessage($('forgotMsg'), '', '');
-            showView('forgot');
-        });
-        $('backToLogin').addEventListener('click', () => { showMessage($('loginMsg'), '', ''); showView('login'); });
-        $('resetBack').addEventListener('click', leaveRecovery);
-
-        document.querySelectorAll('.lg-eye').forEach(button => {
-            button.addEventListener('click', () => {
-                const input = $(button.dataset.target);
-                const show = input.type === 'password';
-                input.type = show ? 'text' : 'password';
-                button.setAttribute('aria-pressed', String(show));
-                button.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
-                button.firstElementChild.className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
-                input.focus();
-            });
-        });
-
-        const pass = $('loginPassword');
-        const caps = e => { $('loginCaps').hidden = !(e.getModifierState && e.getModifierState('CapsLock')); };
-        pass.addEventListener('keydown', caps);
-        pass.addEventListener('keyup', caps);
-        pass.addEventListener('blur', () => { $('loginCaps').hidden = true; });
+        $('magicForm').addEventListener('submit', onMagicSubmit);
+        $('magicResend').addEventListener('click', onMagicResend);
+        $('magicChange').addEventListener('click', () => { resetMagicView(); $('magicEmail').focus(); });
     }
 
     async function init() {
         bindUi();
 
         if (!isAuthConfigured()) {
-            showMessage($('loginMsg'), 'error', 'Supabase não configurado. Contate o administrador.');
+            showMessage($('magicMsg'), 'error', 'Supabase não configurado. Contate o administrador.');
             reveal();
             return;
         }
 
-        // Retorno do link de recuperação (ou link expirado) chega no hash da URL.
+        // Retorno do link do e-mail (ou link expirado) chega no hash da URL.
         const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
-        const client = getAuthClient();
-        client.auth.onAuthStateChange(event => { if (event === 'PASSWORD_RECOVERY') enterRecovery(); });
+
+        const qsNext = new URLSearchParams(location.search).get('next');
+        const returningFromLink = Boolean(hash.get('access_token'));
+        // Destino: ?next= (links antigos) ou o guardado por Access.js ao redirecionar para o login.
+        if (qsNext) next = safeNext(qsNext);
+        else { try { next = readStoredNext(localStorage.getItem(NEXT_KEY), Date.now()); } catch (e) { /* ignore */ } }
+        cleanUrlQuery();
 
         if (hash.get('error') || hash.get('error_code')) {
             cleanUrlHash();
-            showView('forgot');
-            showMessage($('forgotMsg'), 'error', 'O link de recuperação expirou ou é inválido. Informe seu e-mail para receber um novo.');
+            showView('magic');
+            showMessage($('magicMsg'), 'error', 'O link expirou, já foi usado ou é inválido. Solicite um novo link de acesso.');
             reveal();
             return;
         }
-        if (hash.get('type') === 'recovery' && hash.get('access_token')) {
-            enterRecovery();
+        if (returningFromLink) {
+            // Retorno do link mágico: o Supabase já processou o hash e criou a sessão.
+            const linked = await getCurrentSession();
+            cleanUrlHash();
+            if (linked) { goNext(); return; }
+            showView('magic');
+            showMessage($('magicMsg'), 'error', 'Não foi possível validar o link. Solicite um novo link de acesso.');
+            reveal();
             return;
         }
 
         // Sessão já ativa: vai direto ao destino — exceto se as páginas protegidas estiverem
         // devolvendo o usuário para cá em sequência (proteção contra laço de redirecionamento).
         const session = await getCurrentSession();
-        if (recoveryMode) return;
         let bounces = 0;
         try { bounces = recentBounces(sessionStorage.getItem(BOUNCE_KEY), Date.now()); } catch (e) { /* ignore */ }
         if (session && bounces < BOUNCE_LIMIT) { goNext(); return; }
         if (session) {
             try { sessionStorage.removeItem(BOUNCE_KEY); } catch (e) { /* ignore */ }
-            showMessage($('loginMsg'), 'info', 'Não foi possível confirmar sua sessão automaticamente. Entre novamente.');
+            showMessage($('magicMsg'), 'info', 'Não foi possível confirmar sua sessão automaticamente. Entre novamente.');
             await signOutUser();
         }
         reveal();
-        showView('login');
+        showView('magic');
     }
 
     init();

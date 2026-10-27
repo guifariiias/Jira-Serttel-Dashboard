@@ -8,7 +8,7 @@ SUPABASE = r"""
   const thenable=(v)=>{const p=Promise.resolve(v);p.eq=()=>thenable(v);p.select=()=>thenable(v);p.order=()=>thenable(v);p.maybeSingle=()=>thenable({data:null,error:null});p.single=()=>thenable({data:null,error:null});return p};
   function client(){
     const hash=new URLSearchParams(location.hash.replace(/^#/,''));
-    if(hash.get('type')==='recovery'&&hash.get('access_token')){
+    if(hash.get('access_token')){
       localStorage.setItem(KEY,JSON.stringify({access_token:'rec',user:{id:'u1',email:'rec@x.com'}}));
     }
     return {
@@ -32,6 +32,12 @@ SUPABASE = r"""
           return {data:{},error:{message:'Invalid login credentials'}};
         },
         async signOut(){localStorage.removeItem(KEY);emit('SIGNED_OUT',null);return {error:null}},
+        async signInWithOtp({email,options}){
+          calls.push({fn:'otp',email,options});
+          if(email==='limite@serttel.com.br') return {error:{message:'email rate limit exceeded'}};
+          if(email==='naoexiste@serttel.com.br') return {error:{message:'Signups not allowed for otp'}};
+          return {data:{},error:null};
+        },
         async resetPasswordForEmail(email,opts){
           calls.push({fn:'reset',email,redirectTo:opts&&opts.redirectTo});
           if(email==='limite@serttel.com.br') return {error:{message:'email rate limit exceeded'}};

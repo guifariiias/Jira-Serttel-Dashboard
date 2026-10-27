@@ -40,6 +40,7 @@
         if (!overlay) return;
         if (textEl) textEl.textContent = text || 'Carregando chamados...';
         clearTimeout(loadingOverlayTimer);
+        if (typeof setSlaLoading === 'function') setSlaLoading(true);
         overlay.classList.add('active');
         overlay.setAttribute('aria-hidden', 'false');
     }
@@ -50,6 +51,7 @@
         loadingOverlayTimer = setTimeout(() => {
             overlay.classList.remove('active');
             overlay.setAttribute('aria-hidden', 'true');
+            if (typeof setSlaLoading === 'function') setSlaLoading(false);
         }, minVisibleMs || 0);
     }
 
@@ -73,8 +75,8 @@
             populateFilters();
             updateDashboard();
             updateHeaderFromConfig();
-            document.getElementById('dataSourceText').innerHTML = `Dados de ${mes}/${ano} — ${issues.length} chamados`;
-            document.getElementById('dataSourceExtra').innerHTML = `(dados fixos das planilhas)`;
+            document.getElementById('dataSourceText').textContent = `${mes}/${ano} · ${issues.length} chamados`;
+            document.getElementById('dataSourceExtra').textContent = '';
             hideLoadingOverlay(250);
         }, 30);
     }
@@ -235,8 +237,10 @@
             const badgeTotal = document.getElementById('badgeTotal');
             if (badgePeriodText) badgePeriodText.textContent = `Período: ${periodoLabel}`;
             if (badgeTotal) badgeTotal.textContent = mergedIssues.length;
-            document.getElementById('dataSourceText').innerHTML = `${periodoLabel} — ${mergedIssues.length} chamados`;
-            document.getElementById('dataSourceExtra').innerHTML = `(${entries.length} mes${entries.length > 1 ? 'es' : ''} selecionado${entries.length > 1 ? 's' : ''})`;
+            document.getElementById('dataSourceText').textContent = entries.length === 1
+                ? `${entries[0].mes}/${entries[0].ano} · ${mergedIssues.length} chamados`
+                : `${entries.length} meses · ${mergedIssues.length} chamados`;
+            document.getElementById('dataSourceExtra').textContent = '';
 
             saveUIPrefs();
             hideLoadingOverlay(250);
@@ -247,4 +251,3 @@
         selectedMonthKeys = new Set([key]);
         loadSelectedMonths();
     }
-
