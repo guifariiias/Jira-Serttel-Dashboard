@@ -86,33 +86,6 @@
     }
     initAnimatedDetails('.import-columns-help, .faq-item');
 
-    document.getElementById('accessForm').addEventListener('submit', async function (event) {
-        event.preventDefault();
-        const email = document.getElementById('accessEmail').value.trim();
-        const password = document.getElementById('accessPassword').value;
-        const errorEl = document.getElementById('accessError');
-        const submitBtn = document.getElementById('accessSubmitBtn');
-
-        errorEl.textContent = '';
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Entrando...';
-
-        const result = await signInWithEmail(email, password);
-
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Entrar';
-
-        if (!result.ok) {
-            errorEl.textContent = result.error;
-            document.getElementById('accessPassword').value = '';
-            document.getElementById('accessPassword').focus();
-            return;
-        }
-        // onAuthStateChange (Auth.js) também chama unlockDashboard ao detectar o SIGNED_IN;
-        // chamamos aqui também para a UI reagir imediatamente, sem esperar o evento.
-        unlockDashboard(result.user);
-    });
-
     function openLogoutConfirmModal() {
         const modal = document.getElementById('logoutConfirmModal');
         if (modal) modal.classList.add('open');
@@ -237,7 +210,7 @@
             populateFilters();
             updateDashboard();
             updateHeaderFromConfig();
-            document.getElementById('dataSourceText').innerHTML = 'Nenhum dado carregado — clique em "Selecionar Mês" para começar';
+            document.getElementById('dataSourceText').textContent = 'Selecione um mês';
         }
         hideLoadingOverlay(150);
     }

@@ -1,30 +1,41 @@
-// Access.js — controla a exibição do overlay de login/dashboard com base no estado de
-// autenticação (Supabase Auth). Antes este arquivo validava uma senha única fixa; agora quem
-// decide se o dashboard aparece é a sessão real do usuário (ver Auth.js).
+// Access.js — controla o acesso às páginas protegidas (dashboard e quadro) com base no estado de
+// autenticação (Supabase Auth, ver Auth.js). Sem sessão, redireciona para a página de login
+// independente (login.html); o antigo modal/overlay de login foi removido.
 
-    // Mostra o overlay de login e bloqueia o scroll/interação com o dashboard atrás dele.
-    // Chamada pelo listener de auth (Auth.js) sempre que não há sessão válida: ao carregar a
-    // página sem login, após logout, ou se o token expirar/for revogado em outra aba.
+    // Sem sessão válida, a página protegida envia o usuário para a página de login (login.html),
+    // guardando em ?next= a página (e a âncora) para voltar depois do login. Chamada pelo listener
+    // de auth (Auth.js) ao carregar sem login, após logout, ou se o token expirar/for revogado em
+    // outra aba. O html continua em "auth-checking" (conteúdo oculto + spinner) até a navegação.
+    const LOGIN_PAGE = 'login.html';
+    const LOGIN_BOUNCE_KEY = 'serttel_login_bounce'; // lido por Login.js (proteção contra laço)
+    let loginRedirecting = false;
+
+    function buildLoginUrl() {
+        const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+        let target = /^(index|kanban)\.html$/.test(page) ? page : 'index.html';
+        if (/^#[\w-]{1,40}$/.test(location.hash)) target += location.hash;
+        return `${LOGIN_PAGE}?next=${encodeURIComponent(target)}`;
+    }
+
     function lockDashboardForAuth() {
-        const overlay = document.getElementById('accessOverlay');
-        const shell = document.getElementById('dashboardShell');
-        if (!overlay || !shell) return;
-        overlay.style.display = 'flex';
-        shell.classList.add('blurred');
-        lockScroll();
-        const passwordField = document.getElementById('accessPassword');
-        if (passwordField) passwordField.value = '';
+        if (loginRedirecting) return;
+        loginRedirecting = true;
+        try {
+            const now = Date.now();
+            const list = JSON.parse(sessionStorage.getItem(LOGIN_BOUNCE_KEY) || '[]').filter(t => now - t < 15000);
+            list.push(now);
+            sessionStorage.setItem(LOGIN_BOUNCE_KEY, JSON.stringify(list));
+        } catch (e) { /* storage indisponível: segue sem a proteção */ }
+        location.replace(buildLoginUrl());
     }
 
     // Libera o dashboard após um login bem-sucedido (ou sessão já existente ao carregar a
     // página). Atualiza também a dica do botão de logout com o e-mail da pessoa logada.
     function unlockDashboard(user) {
-        const overlay = document.getElementById('accessOverlay');
         const shell = document.getElementById('dashboardShell');
-        if (!overlay || !shell) return;
-        overlay.style.display = 'none';
+        document.documentElement.classList.remove('auth-checking');
+        if (!shell) return;
         shell.classList.remove('blurred');
-        unlockScroll();
 
         const logoutBtn = document.getElementById('logoutBtn');
         if (logoutBtn) {

@@ -957,12 +957,12 @@ const KanbanPage = (function () {
             const colMenu = e.target.closest('[data-col-menu]');
             if (colMenu) { e.stopPropagation(); openColumnMenu(colMenu); return; }
             if (e.target.closest('[data-add-column]')) showAddColumnForm();
+            const card = e.target.closest('.kb-card');
+            if (card && !e.target.closest('button')) openTaskModal({ taskId: card.dataset.id });
         });
         board.addEventListener('dblclick', e => {
             const title = e.target.closest('[data-rename-col]');
             if (title) { startRename(title); return; }
-            const card = e.target.closest('.kb-card');
-            if (card && !e.target.closest('button')) openTaskModal({ taskId: card.dataset.id });
         });
         window.addEventListener('resize', closeMenu);
         window.addEventListener('scroll', closeMenu, true);
