@@ -31,14 +31,14 @@
 <div class="lg-page">
     <aside class="lg-brand" aria-label="Sobre o sistema">
         <div class="lg-brand-top">
-<!--            <img class="lg-logo" src="src/assets/images/serttel-logo.png" alt="" width="44" height="44"> -->
+            <img class="lg-logo" src="src/assets/images/serttel-logo.png" alt="" width="44" height="44">
             <span class="lg-wordmark">SERTTEL</span>
         </div>
 
         <div class="lg-hero">
-            <h1>Acompanhemento de chamados em um só lugar</h1>
-            <p>Indicadores, monitoramento de SLA e o quadro de tarefas da equipe.</p>
-<!--           <ul class="lg-features">
+            <h1>Acompanhe os chamados em um só lugar</h1>
+            <p>Indicadores, prazos de SLA e o quadro de tarefas da equipe, sempre sincronizados.</p>
+            <ul class="lg-features">
                 <li>
                     <span class="lg-feature-icon" aria-hidden="true"><i class="fas fa-chart-column"></i></span>
                     <span><strong>Dashboard e indicadores</strong><small>Volume, setores, prioridades e evolução dos chamados.</small></span>
@@ -51,10 +51,10 @@
                     <span class="lg-feature-icon" aria-hidden="true"><i class="fas fa-table-columns"></i></span>
                     <span><strong>Quadro de tarefas</strong><small>Kanban com colunas, tags e anexos em tempo real.</small></span>
                 </li>
-            </ul> -->  
+            </ul>
         </div>
 
-        <p class="lg-brand-foot">&copy; <span id="lgYear">2026</span> Powered for Serttel</p>
+        <p class="lg-brand-foot">&copy; <span id="lgYear">2026</span> Serttel · Chamados Jira</p>
     </aside>
 
     <button type="button" class="lg-theme" id="themeToggle" aria-pressed="false" aria-label="Ativar tema escuro" title="Alternar tema">
@@ -65,6 +65,7 @@
         <div class="lg-card">
             <noscript><div class="lg-alert lg-alert-error">Ative o JavaScript para entrar no sistema.</div></noscript>
 
+            <!-- Entrar com link de acesso (padrão, sem senha) -->
             <section id="viewMagic" aria-labelledby="magicTitle">
                 <header class="lg-head">
                     <h2 id="magicTitle">Entrar</h2>
@@ -76,7 +77,7 @@
                         <label for="magicEmail">E-mail</label>
                         <div class="lg-input-wrap">
                             <i class="fas fa-envelope lg-input-icon" aria-hidden="true"></i>
-                            <input class="lg-input" type="email" id="magicEmail" placeholder="email@serttel.com.br" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" required>
+                            <input class="lg-input" type="email" id="magicEmail" placeholder="voce@empresa.com.br" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" required>
                         </div>
                     </div>
                     <button type="submit" class="lg-btn" id="magicSubmit"><span class="lg-btn-spinner" aria-hidden="true"></span><span class="lg-btn-label">Enviar link de acesso</span></button>

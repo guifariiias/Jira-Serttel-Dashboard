@@ -80,6 +80,15 @@
     }
 
     // -------------------- Renderização --------------------
+    // Com URLs sem extensão (/ e /kanban) um link "index.html#x" apontaria para outra URL e
+    // recarregaria a página. Quando o destino é a própria página, usamos só a âncora (#x).
+    function resolveHref(href, activePage) {
+        const currentFile = activePage === 'kanban' ? 'kanban.html' : 'index.html';
+        const i = href.indexOf('#');
+        const file = i === -1 ? href : href.slice(0, i);
+        return (file === currentFile && i !== -1) ? href.slice(i) : href;
+    }
+
     function renderSidebarNav(activePage) {
         const container = document.getElementById('sidebarNavItems');
         if (!container) return;
@@ -92,7 +101,7 @@
                 const isActive = item.key === activePage;
                 const badge = item.badge ? `<span class="sidebar-link-badge">${escapeText(item.badge)}</span>` : '';
                 return `<a class="sidebar-link${isActive ? ' active' : ''}${item.badge ? ' is-new' : ''}"`
-                    + ` href="${escapeText(item.href)}" data-nav="${escapeText(item.key)}" data-label="${escapeText(item.label)}"`
+                    + ` href="${escapeText(resolveHref(item.href, activePage))}" data-nav="${escapeText(item.key)}" data-label="${escapeText(item.label)}"`
                     + `${isActive ? ' aria-current="page"' : ''}>`
                     + `<span class="sidebar-link-icon"><i class="fas ${escapeText(item.icon)}" aria-hidden="true"></i></span>`
                     + `<span class="sidebar-link-label">${escapeText(item.label)}</span>`

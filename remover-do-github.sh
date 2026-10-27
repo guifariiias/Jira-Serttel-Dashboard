@@ -4,8 +4,9 @@
 set -e
 git rm -r --cached --ignore-unmatch \
   backup desenvolvimento docs supabase tests api \
-  Estrutura_Chamados.xlsx .env.example vercel.json
-git rm --cached --ignore-unmatch gitignore   # arquivo antigo sem o ponto
-git add .gitignore index.html kanban.html src
-git commit -m "Atualiza index/kanban e src a partir de desenvolvimento, remove modal de login e tira pastas internas do repositório"
+  Estrutura_Chamados.xlsx .env.example \
+  .gitignore gitignore remover-do-github.sh
+# .gitignore, gitignore e este script ficam só no seu computador (não são adicionados de volta)
+git add index.html kanban.html src vercel.json   # vercel.json precisa ficar no GitHub (URLs sem .html)
+git commit -m "Atualiza index/kanban e src, remove modal de login e tira pastas e arquivos internos do repositório"
 echo "Pronto. Revise com 'git show --stat HEAD' e depois: git push"

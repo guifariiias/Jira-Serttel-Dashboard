@@ -7,7 +7,9 @@
 /api/
 /Estrutura_Chamados.xlsx
 /.env.example
-/vercel.json
+/.gitignore
+/gitignore
+/remover-do-github.sh
 
 # Segredos locais
 .env
