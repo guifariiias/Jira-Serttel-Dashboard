@@ -8,7 +8,8 @@
     // o Realtime do Supabase propaga essa mudança para todos os outros usuários conectados.
     function saveMonth(key, data) {
         let saved=getSavedMonths(); saved[key]=data; localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));
-        if (typeof upsertMonthToSupabase === 'function') upsertMonthToSupabase(key, data);
+        if (typeof upsertMonthToSupabase === 'function') return upsertMonthToSupabase(key, data); // Promise<boolean> (false = não sincronizou)
+        return Promise.resolve(true);
     }
     function deleteMonth(key) {
         let saved=getSavedMonths(); delete saved[key]; localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));

@@ -258,14 +258,15 @@
                 <div class="table-scroll">
                 <table>
                     <colgroup>
-                        <col style="width:11%">
-                        <col style="width:23%">
-                        <col style="width:13%">
-                        <col style="width:11%">
+                        <col style="width:10%">
+                        <col style="width:21%">
+                        <col style="width:12%">
+                        <col style="width:10%">
                         <col style="width:9%">
-                        <col style="width:11%">
-                        <col style="width:11%">
-                        <col style="width:11%">
+                        <col style="width:10%">
+                        <col style="width:10%">
+                        <col style="width:10%">
+                        <col style="width:8%">
                     </colgroup>
                     <thead>
                         <tr>
@@ -277,6 +278,7 @@
                             <th class="sortable-th" onclick="setSortColumn('resolucao')">Resolução<span class="sort-icon" id="sortIcon-resolucao"></span></th>
                             <th class="sortable-th" onclick="setSortColumn('criado')">Criado em<span class="sort-icon" id="sortIcon-criado"></span></th>
                             <th class="sortable-th" onclick="setSortColumn('atualizado')">Atualizado em<span class="sort-icon" id="sortIcon-atualizado"></span></th>
+                            <th class="th-actions">Ações</th>
                         </tr>
                     </thead>
                     <tbody id="tableBody"></tbody>
@@ -491,6 +493,73 @@
     </div>
 </div>
 
+<div class="modal-overlay" id="editTicketModal" onclick="if (event.target === this) closeEditTicketModal()">
+    <div class="modal modal-edit" role="dialog" aria-modal="true" aria-labelledby="editTicketTitle">
+        <h2 id="editTicketTitle"><i class="fas fa-pen-to-square"></i> Editar chamado <span class="edit-chave" id="editChave"></span></h2>
+        <p class="modal-desc">As alterações são salvas no mês do chamado e atualizam filtros, gráficos e indicadores. A chave não pode ser alterada.</p>
+        <div class="lg-alert-inline" id="editFormMsg" role="alert" hidden></div>
+        <form id="editTicketForm" novalidate>
+            <div class="edit-grid">
+                <div class="edit-field edit-field-full">
+                    <label for="edit_resumo">Resumo</label>
+                    <textarea id="edit_resumo" rows="2" maxlength="500" required></textarea>
+                    <small class="edit-err" id="editErr_resumo" hidden></small>
+                </div>
+                <div class="edit-field">
+                    <label for="edit_setor">Setor</label>
+                    <div class="combo" data-combo="setor">
+                        <input type="text" class="combo-input" id="edit_setor" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="editList_setor" aria-autocomplete="list" autocomplete="off" maxlength="40" placeholder="Ex.: TIC, CTB">
+                        <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mostrar opções de setor"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                        <ul class="combo-list" id="editList_setor" role="listbox" aria-label="Setor" hidden></ul>
+                    </div>
+                    <small class="edit-err" id="editErr_setor" hidden></small>
+                </div>
+                <div class="edit-field">
+                    <label for="edit_relator">Relator</label>
+                    <div class="combo" data-combo="relator">
+                        <input type="text" class="combo-input" id="edit_relator" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="editList_relator" aria-autocomplete="list" autocomplete="off" maxlength="120" required>
+                        <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mostrar opções de relator"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                        <ul class="combo-list" id="editList_relator" role="listbox" aria-label="Relator" hidden></ul>
+                    </div>
+                    <small class="edit-err" id="editErr_relator" hidden></small>
+                </div>
+                <div class="edit-field">
+                    <label for="edit_prioridade">Prioridade</label>
+                    <div class="combo combo-strict" data-combo="prioridade">
+                        <input type="text" class="combo-input" id="edit_prioridade" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="editList_prioridade" aria-autocomplete="none" autocomplete="off" readonly required>
+                        <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mostrar opções de prioridade"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                        <ul class="combo-list" id="editList_prioridade" role="listbox" aria-label="Prioridade" hidden></ul>
+                    </div>
+                    <small class="edit-err" id="editErr_prioridade" hidden></small>
+                </div>
+                <div class="edit-field">
+                    <label for="edit_resolucao">Resolução</label>
+                    <div class="combo" data-combo="resolucao">
+                        <input type="text" class="combo-input" id="edit_resolucao" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="editList_resolucao" aria-autocomplete="list" autocomplete="off" maxlength="60" required>
+                        <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mostrar opções de resolução"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                        <ul class="combo-list" id="editList_resolucao" role="listbox" aria-label="Resolução" hidden></ul>
+                    </div>
+                    <small class="edit-err" id="editErr_resolucao" hidden></small>
+                </div>
+                <div class="edit-field">
+                    <label for="edit_criado">Criado em</label>
+                    <div class="date-wrap"><input type="date" id="edit_criado" required><i class="fas fa-calendar-days date-icon" aria-hidden="true"></i></div>
+                    <small class="edit-err" id="editErr_criado" hidden></small>
+                </div>
+                <div class="edit-field">
+                    <label for="edit_atualizado">Atualizado em</label>
+                    <div class="date-wrap"><input type="date" id="edit_atualizado" required><i class="fas fa-calendar-days date-icon" aria-hidden="true"></i></div>
+                    <small class="edit-err" id="editErr_atualizado" hidden></small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" type="button" onclick="closeEditTicketModal()">Cancelar</button>
+                <button class="btn-save-edit" type="submit" id="editSaveBtn"><i class="fas fa-floppy-disk"></i> Salvar alterações</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="modal-overlay" id="deleteMonthConfirmModal" onclick="if (event.target === this) closeDeleteMonthConfirmModal()">
     <div class="modal modal-danger">
         <h2><i class="fas fa-trash-can"></i> Excluir mês</h2>
@@ -639,6 +708,7 @@
 <script src="src/assets/scripts/Insights.js"></script>
 <script src="src/assets/scripts/SlaMonitor.js"></script>
 <script src="src/assets/scripts/Table.js"></script>
+<script src="src/assets/scripts/TicketEdit.js"></script>
 <script src="src/assets/scripts/Export.js"></script>
 <script src="src/assets/scripts/Tooltip.js"></script>
 <script src="src/assets/scripts/Sidebar.js"></script>

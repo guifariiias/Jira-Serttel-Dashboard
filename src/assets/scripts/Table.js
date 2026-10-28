@@ -69,7 +69,7 @@
         const ctrlEl = document.getElementById('paginationControls');
 
         if (!currentRows.length) {
-            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Nenhum chamado encontrado.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;">Nenhum chamado encontrado.</td></tr>';
             bar.style.display = 'none';
             return;
         }
@@ -93,6 +93,7 @@
                 <td title="${i.resolucao.replace(/"/g,'&quot;')}">${i.resolucao}</td>
                 <td>${i.criado.split('-').reverse().join('/')}</td>
                 <td>${i.atualizado.split('-').reverse().join('/')}</td>
+                <td class="td-actions"><button type="button" class="btn-row-edit" data-chave="${String(i.chave).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" title="Editar chamado" aria-label="Editar chamado ${String(i.chave).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}"><i class="fas fa-pen"></i></button></td>
             </tr>`;
         }).join('');
 

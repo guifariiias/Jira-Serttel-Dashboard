@@ -68,7 +68,7 @@
             <section id="viewMagic" aria-labelledby="magicTitle">
                 <header class="lg-head">
                     <h2 id="magicTitle">Entrar</h2>
-                    <p>Informe seu e-mail e enviaremos um link de acesso. Sem senha.</p>
+                    <p>Informe seu e-mail e enviaremos um link de acesso, ou entre com sua senha.</p>
                 </header>
                 <div class="lg-alert" id="magicMsg" role="alert" hidden></div>
                 <form id="magicForm" novalidate>
@@ -81,6 +81,10 @@
                     </div>
                     <button type="submit" class="lg-btn" id="magicSubmit"><span class="lg-btn-spinner" aria-hidden="true"></span><span class="lg-btn-label">Enviar link de acesso</span></button>
                 </form>
+                <div id="magicAlt">
+                    <div class="lg-divider"><span>ou</span></div>
+                    <button type="button" class="lg-btn lg-btn-secondary" id="goPassword"><span class="lg-btn-label"><i class="fas fa-key" aria-hidden="true"></i> Entrar com senha</span></button>
+                </div>
                 <div class="lg-sent" id="magicSent" hidden>
                     <div class="lg-sent-icon" aria-hidden="true"><i class="fas fa-envelope-circle-check"></i></div>
                     <h3>Verifique seu e-mail</h3>
@@ -89,6 +93,33 @@
                     <button type="button" class="lg-btn lg-btn-secondary" id="magicResend"><span class="lg-btn-spinner" aria-hidden="true"></span><span class="lg-btn-label">Reenviar link</span></button>
                     <button type="button" class="lg-back" id="magicChange"><i class="fas fa-arrow-left" aria-hidden="true"></i> Usar outro e-mail</button>
                 </div>
+            </section>
+
+            <section id="viewLogin" aria-labelledby="loginTitle" hidden>
+                <header class="lg-head">
+                    <h2 id="loginTitle">Entrar com senha</h2>
+                    <p>Informe seu e-mail e sua senha.</p>
+                </header>
+                <div class="lg-alert" id="loginMsg" role="alert" hidden></div>
+                <form id="loginForm" novalidate>
+                    <div class="lg-field">
+                        <label for="loginEmail">E-mail</label>
+                        <div class="lg-input-wrap">
+                            <i class="fas fa-envelope lg-input-icon" aria-hidden="true"></i>
+                            <input class="lg-input" type="email" id="loginEmail" placeholder="email@serttel.com.br" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" required>
+                        </div>
+                    </div>
+                    <div class="lg-field">
+                        <label for="loginPassword">Senha</label>
+                        <div class="lg-input-wrap">
+                            <i class="fas fa-lock lg-input-icon" aria-hidden="true"></i>
+                            <input class="lg-input" type="password" id="loginPassword" placeholder="Sua senha" autocomplete="current-password" required>
+                            <button type="button" class="lg-eye" id="loginEye" aria-label="Mostrar senha" aria-pressed="false"><i class="fas fa-eye" id="loginEyeIcon" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <button type="submit" class="lg-btn" id="loginSubmit"><span class="lg-btn-spinner" aria-hidden="true"></span><span class="lg-btn-label">Entrar</span></button>
+                </form>
+                <button type="button" class="lg-back" id="goMagic"><i class="fas fa-arrow-left" aria-hidden="true"></i> Entrar com link de acesso</button>
             </section>
         </div>
     </main>

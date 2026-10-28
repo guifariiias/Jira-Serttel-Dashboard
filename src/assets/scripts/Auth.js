@@ -1,10 +1,11 @@
-// Auth.js — login/logout de verdade via Supabase Auth (link de acesso por e-mail, sem senha).
+// Auth.js — login/logout de verdade via Supabase Auth (e-mail + senha, ou link de acesso por e-mail).
 // Substitui a antiga senha única compartilhada (hash fixo no código) por contas de usuário
 // reais gerenciadas pelo Supabase. O cliente é o mesmo criado em Supabase.js (getSupabaseClient()),
 // então não é preciso configurar nada além do que já está em SUPABASE_URL/SUPABASE_ANON_KEY.
 //
 // Como criar usuários: o dashboard não tem tela de cadastro pública — o administrador cadastra
 // os e-mails em Supabase → Authentication → Users → "Add user" / "Invite user". Veja docs/LOGIN_LINK_MAGICO.md.
+// Quem foi criado por convite (sem senha) só entra pelo link de acesso; quem tem senha pode usar as duas formas.
 
 let currentAuthUser = null;
 let authListenerBound = false;
@@ -60,6 +61,22 @@ async function getCurrentSession() {
         if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, AUTH_SESSION_RETRY_MS * attempt));
     }
     return null;
+}
+
+// Login com e-mail + senha. Mensagem de erro genérica ("E-mail ou senha incorretos.") para não
+// revelar se o e-mail existe.
+async function signInWithEmail(email, password) {
+    const client = getAuthClient();
+    if (!client) return { ok: false, error: 'Supabase não configurado. Contate o administrador.' };
+    try {
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        if (error) return { ok: false, error: translateAuthError(error) };
+        currentAuthUser = data.user;
+        return { ok: true, user: data.user };
+    } catch (err) {
+        console.error('[Auth] Falha ao entrar.', err);
+        return { ok: false, error: 'Não foi possível entrar. Verifique sua conexão e tente novamente.' };
+    }
 }
 
 async function signOutUser() {

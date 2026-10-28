@@ -1,6 +1,6 @@
 // Login.js — página de login independente (login.html).
-// Login somente por link de acesso (sem senha): Supabase.js (cliente) e Auth.js
-// (getCurrentSession, sendMagicLink, signOutUser).
+// Duas formas de entrar: link de acesso por e-mail ou e-mail + senha. Depende de Supabase.js
+// (cliente) e Auth.js (getCurrentSession, sendMagicLink, signInWithEmail, signOutUser).
 // Aqui ficam apenas a interface da página, as validações de formulário e o redirecionamento
 // pós-login. Não depende de modal/overlay nem de Access.js.
 
@@ -85,9 +85,14 @@
         if (invalid) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
     }
 
+    // Alterna entre "link de acesso" (magic) e "e-mail + senha" (login).
     function showView(name) {
-        const el = $('magicEmail');
-        if (name === 'magic' && el && !document.documentElement.classList.contains('auth-checking')) el.focus({ preventScroll: true });
+        const magic = $('viewMagic'), login = $('viewLogin');
+        magic.hidden = name !== 'magic';
+        login.hidden = name !== 'login';
+        if (document.documentElement.classList.contains('auth-checking')) return;
+        const el = name === 'login' ? ($('loginEmail').value ? $('loginPassword') : $('loginEmail')) : $('magicEmail');
+        if (el) el.focus({ preventScroll: true });
     }
 
     // Deixa o endereço limpo: tira o hash (tokens do link do e-mail) e qualquer ?query.
@@ -153,6 +158,7 @@
     function showMagicSent(email) {
         $('magicSentEmail').textContent = email;
         $('magicForm').hidden = true;
+        $('magicAlt').hidden = true;
         $('magicSent').hidden = false;
         const resend = $('magicResend');
         resend.dataset.label = 'Reenviar link';
@@ -200,8 +206,60 @@
     function resetMagicView() {
         $('magicSent').hidden = true;
         $('magicForm').hidden = false;
+        $('magicAlt').hidden = false;
         showMessage($('magicMsg'), '', '');
         markInvalid($('magicEmail'), false);
+    }
+
+    // -------------------- E-mail + senha --------------------
+    async function onLoginSubmit(event) {
+        event.preventDefault();
+        const msg = $('loginMsg'), emailEl = $('loginEmail'), passEl = $('loginPassword');
+        showMessage(msg, '', ''); markInvalid(emailEl, false); markInvalid(passEl, false);
+        const email = emailEl.value.trim(), password = passEl.value;
+        if (!email || !isEmail(email)) {
+            markInvalid(emailEl, true);
+            showMessage(msg, 'error', email ? 'Informe um e-mail válido.' : 'Informe seu e-mail.');
+            emailEl.focus();
+            return;
+        }
+        if (!password) {
+            markInvalid(passEl, true);
+            showMessage(msg, 'error', 'Informe sua senha.');
+            passEl.focus();
+            return;
+        }
+        const button = $('loginSubmit');
+        setBusy(button, true, 'Entrando...');
+        const result = await signInWithEmail(email, password);
+        if (result.ok) { goNext(); return; }   // mantém o botão ocupado até o redirecionamento
+        setBusy(button, false);
+        passEl.value = '';
+        markInvalid(emailEl, true); markInvalid(passEl, true);
+        showMessage(msg, 'error', result.error);
+        passEl.focus();
+    }
+
+    function toggleEye() {
+        const input = $('loginPassword'), btn = $('loginEye');
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', String(show));
+        btn.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+        $('loginEyeIcon').className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
+        input.focus();
+    }
+
+    function openPasswordView() {
+        $('loginEmail').value = $('magicEmail').value.trim();   // reaproveita o e-mail já digitado
+        showMessage($('loginMsg'), '', '');
+        showView('login');
+    }
+
+    function openMagicView() {
+        $('magicEmail').value = $('loginEmail').value.trim();
+        resetMagicView();
+        showView('magic');
     }
 
     // -------------------- Inicialização --------------------
@@ -213,6 +271,10 @@
         $('magicForm').addEventListener('submit', onMagicSubmit);
         $('magicResend').addEventListener('click', onMagicResend);
         $('magicChange').addEventListener('click', () => { resetMagicView(); $('magicEmail').focus(); });
+        $('goPassword').addEventListener('click', openPasswordView);
+        $('goMagic').addEventListener('click', openMagicView);
+        $('loginForm').addEventListener('submit', onLoginSubmit);
+        $('loginEye').addEventListener('click', toggleEye);
     }
 
     async function init() {
@@ -220,6 +282,7 @@
 
         if (!isAuthConfigured()) {
             showMessage($('magicMsg'), 'error', 'Supabase não configurado. Contate o administrador.');
+            showMessage($('loginMsg'), 'error', 'Supabase não configurado. Contate o administrador.');
             reveal();
             return;
         }
