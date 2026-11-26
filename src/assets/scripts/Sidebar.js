@@ -43,8 +43,8 @@
         {
             title: 'Projetos',
             items: [
-                { key: 'kanban', label: 'Quadro de Tarefas', icon: 'fa-table-columns', href: 'kanban.html', badge: 'Novo' },
-                { key: 'kanban-archive', label: 'Tarefas arquivadas', icon: 'fa-box-archive', href: 'kanban.html#arquivadas' }
+                { key: 'kanban', label: 'Quadro de Tarefas', icon: 'fa-table-columns', href: 'tarefas.html', badge: 'Novo' },
+                { key: 'kanban-archive', label: 'Tarefas arquivadas', icon: 'fa-box-archive', href: 'tarefas.html#arquivadas' }
             ]
         },
         {

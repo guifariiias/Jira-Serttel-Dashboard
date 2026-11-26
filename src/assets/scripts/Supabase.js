@@ -1,38 +1,7 @@
-// Supabase.js — conexão com o Supabase e sincronização em tempo real da biblioteca de meses
-// (tabela `saved_months`). Este arquivo mantém o cache local (localStorage) sempre espelhando
-// o estado remoto, para que Storage.js/Months.js/XLSXImporter.js continuem funcionando de forma
-// síncrona (getSavedMonths) sem precisar reescrever o restante do dashboard.
-//
-// Preencha SUPABASE_URL e SUPABASE_ANON_KEY com os dados do seu projeto (Project Settings > API).
-// A chave "anon/public" é feita para ser usada no navegador — ela só tem os poderes que as
-// políticas de Row Level Security (RLS) da tabela permitirem (veja supabase/schema.sql).
-
-const SUPABASE_URL = 'https://fwgfwwifvbsiqnsvnesa.supabase.co'; // Project URL
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ3Z2Z3d2lmdmJzaXFuc3ZuZXNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkwMzg0MDQsImV4cCI6MjEwNDYxNDQwNH0.ofwbvF4wAseis-5toKlvQQhioqYOYnfyT2q_Qyv-ce8'; // anon public key
-
 const SAVED_MONTHS_TABLE = 'saved_months';
 
-let supabaseClient = null;
 let supabaseRealtimeChannel = null;
 let supabaseSyncReady = false;
-
-function isSupabaseConfigured() {
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return false;
-    if (SUPABASE_URL.includes('SEU-PROJETO') || SUPABASE_ANON_KEY.includes('SUA-CHAVE')) return false;
-    if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(SUPABASE_URL)) {
-        console.warn('[Supabase] SUPABASE_URL inválida. Esperado: https://<ref>.supabase.co — recebido:', SUPABASE_URL);
-        return false;
-    }
-    return true;
-}
-
-function getSupabaseClient() {
-    if (!isSupabaseConfigured()) return null;
-    if (!supabaseClient) {
-        supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    }
-    return supabaseClient;
-}
 
 // -------------------- Conversão linha <-> objeto de mês --------------------
 function rowToMonthEntry(row) {
