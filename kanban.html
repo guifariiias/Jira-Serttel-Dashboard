@@ -154,7 +154,7 @@
                 <span class="kb-task-status" id="kbTaskStatusWrap">
                     <i class="fas fa-columns" aria-hidden="true"></i>
                     <select id="kbTaskColumn" class="kb-input" form="kbTaskForm" aria-label="Status da tarefa"></select>
-                </span>
+                </span> 
                 <div class="kb-task-heading-group">
                     <h2 id="kbTaskHeading"><i class="fas fa-plus" aria-hidden="true"></i> Criar nova tarefa</h2>
                     <p id="kbTaskIntro">A chave do chamado é gerada automaticamente.</p>
@@ -182,11 +182,13 @@
                     <div class="kb-form-error" id="kbAttachError" role="alert"></div>
                 </section>
                 <section class="kb-task-details" id="kbTaskDetails" aria-label="Detalhes da tarefa">
+                    <div id="kbTaskMetaFields">
                     <div class="kb-field-row">
                         <label class="kb-field"><span>Setor</span><select id="kbTaskSector" class="kb-input"></select></label>
                         <label class="kb-field"><span>Prioridade</span><select id="kbTaskPriority" class="kb-input"></select></label>
                     </div>
                     <label class="kb-field"><span>Responsável</span><select id="kbTaskAssignee" class="kb-input"></select></label>
+                    </div>
                     <div class="kb-field">
                         <span class="kb-field-head">Tags de status
                             <button class="kb-link-btn" type="button" id="kbTaskManageTags">Gerenciar tags</button></span>
@@ -258,11 +260,23 @@
 <!-- Tarefas arquivadas -->
 <div class="modal-overlay" id="kbArchiveModal" role="dialog" aria-modal="true" aria-labelledby="kbArchiveHeading">
     <div class="modal kb-create-modal kb-archive-modal">
-        <h2 id="kbArchiveHeading"><i class="fas fa-box-archive"></i> Tarefas arquivadas</h2>
-        <p class="modal-desc">Tarefas arquivadas saem do quadro, mas continuam salvas. Restaurar devolve a tarefa ao fim da coluna original.</p>
+        <h2 id="kbArchiveHeading"><i class="fas fa-box-archive"></i> Arquivadas</h2>
+        <p class="modal-desc">Tarefas e colunas arquivadas saem do quadro, mas continuam salvas. Restaurar uma tarefa a devolve ao fim da coluna original; restaurar uma coluna a devolve ao fim do quadro com as tarefas que foram arquivadas junto com ela. Colunas arquivadas só aparecem para quem as criou.</p>
         <ul class="kb-archive-list" id="kbArchiveList"></ul>
         <div class="modal-footer">
             <button class="btn-cancel" type="button" id="kbArchiveClose">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Arquivar coluna -->
+<div class="modal-overlay" id="kbColArchiveModal" role="dialog" aria-modal="true" aria-labelledby="kbColArchiveHeading">
+    <div class="modal kb-create-modal">
+        <h2 id="kbColArchiveHeading"><i class="fas fa-box-archive"></i> Arquivar coluna</h2>
+        <p class="modal-desc" id="kbColArchiveText"></p>
+        <div class="modal-footer">
+            <button class="btn-cancel" type="button" id="kbColArchiveCancel">Cancelar</button>
+            <button class="btn-confirm-logout" type="button" id="kbColArchiveConfirm"><i class="fas fa-box-archive"></i> Arquivar coluna</button>
         </div>
     </div>
 </div>

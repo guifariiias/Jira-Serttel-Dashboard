@@ -627,3 +627,31 @@ a.kb-attach-name:hover { color: var(--brand-600); text-decoration: underline; }
 }
 @media (max-width: 780px) { .kb-task-main { --kb-pad-x: 20px; --kb-pad-y: 20px; } }
 @media (max-width: 520px) { .kb-task-main { --kb-pad-x: 16px; --kb-pad-y: 16px; } }
+
+/* Links dentro dos comentários: azul e sublinhado (indica que é clicável) */
+.kb-comment-content a.kb-comment-link,
+.kb-comment-content a.kb-comment-link:visited {
+    color: #1a73e8; text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+    overflow-wrap: anywhere; word-break: break-word;
+}
+.kb-comment-content a.kb-comment-link:hover { color: #0b57c4; text-decoration-thickness: 2px; }
+.kb-comment-content a.kb-comment-link:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; border-radius: 2px; }
+body.theme-dark .kb-comment-content a.kb-comment-link,
+body.theme-dark .kb-comment-content a.kb-comment-link:visited { color: #7ab4ff; }
+body.theme-dark .kb-comment-content a.kb-comment-link:hover { color: #a9cdff; }
+
+/* Colunas privadas (só o criador vê) */
+.kb-column-lock {
+    flex: 0 0 auto; display: inline-grid; place-items: center;
+    width: 22px; height: 22px; border-radius: 6px;
+    color: var(--brand-700, #12864e); background: color-mix(in srgb, var(--brand-500) 14%, transparent);
+    font-size: 0.68rem;
+}
+.kb-column.is-private { border-style: dashed; border-color: color-mix(in srgb, var(--brand-500) 55%, var(--line)); }
+.kb-private-opt {
+    display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
+    color: var(--ink-700); font-size: 0.78rem; line-height: 1.35;
+}
+.kb-private-opt input { margin-top: 2px; accent-color: var(--brand-500); flex: 0 0 auto; }
+.kb-private-opt small { display: block; color: var(--ink-500); font-size: 0.7rem; }
+.kb-private-opt:focus-within { outline: 2px solid rgba(23,163,95,0.28); outline-offset: 2px; border-radius: 4px; }

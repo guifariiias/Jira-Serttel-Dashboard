@@ -1,5 +1,6 @@
 // Login.js — página de login independente (login.html).
-// Duas formas de entrar: link de acesso por e-mail ou e-mail + senha. Depende de Supabase.js
+// Forma principal de entrar: e-mail + senha. O link de acesso por e-mail (sem senha) está
+// DESLIGADO temporariamente (MAGIC_LINK_ENABLED = false); para reativar, basta mudar para true. Depende de Supabase.js
 // (cliente) e Auth.js (getCurrentSession, sendMagicLink, signInWithEmail, signOutUser).
 // Aqui ficam apenas a interface da página, as validações de formulário e o redirecionamento
 // pós-login. Não depende de modal/overlay nem de Access.js.
@@ -7,6 +8,8 @@
 (function () {
     'use strict';
 
+    // Interruptor temporário do login por link (sem senha). false = só e-mail + senha.
+    const MAGIC_LINK_ENABLED = false;
     const DEFAULT_NEXT = 'index.html';
     // Destinos permitidos após o login (lista fechada => sem open redirect).
     const NEXT_RE = /^(index|kanban)\.html(#[\w-]{1,40})?$/;
@@ -87,6 +90,7 @@
 
     // Alterna entre "link de acesso" (magic) e "e-mail + senha" (login).
     function showView(name) {
+        if (!MAGIC_LINK_ENABLED) name = 'login';
         const magic = $('viewMagic'), login = $('viewLogin');
         magic.hidden = name !== 'magic';
         login.hidden = name !== 'login';
@@ -262,6 +266,9 @@
         showView('magic');
     }
 
+    // Caixa de aviso da tela principal (a de senha enquanto o link estiver desligado).
+    function primaryMsg() { return MAGIC_LINK_ENABLED ? $('magicMsg') : $('loginMsg'); }
+
     // -------------------- Inicialização --------------------
     function bindUi() {
         $('lgYear').textContent = String(new Date().getFullYear());
@@ -275,6 +282,17 @@
         $('goMagic').addEventListener('click', openMagicView);
         $('loginForm').addEventListener('submit', onLoginSubmit);
         $('loginEye').addEventListener('click', toggleEye);
+
+        if (MAGIC_LINK_ENABLED) {
+            $('loginTitle').textContent = 'Entrar com senha';
+            $('viewMagic').hidden = false;
+            $('viewLogin').hidden = true;
+        } else {
+            // Link de acesso desligado: sem alternância entre as duas telas.
+            $('goMagic').hidden = true;
+            $('viewMagic').hidden = true;
+            $('viewLogin').hidden = false;
+        }
     }
 
     async function init() {
@@ -300,7 +318,9 @@
         if (hash.get('error') || hash.get('error_code')) {
             cleanUrlHash();
             showView('magic');
-            showMessage($('magicMsg'), 'error', 'O link expirou, já foi usado ou é inválido. Solicite um novo link de acesso.');
+            showMessage(primaryMsg(), 'error', MAGIC_LINK_ENABLED
+                ? 'O link expirou, já foi usado ou é inválido. Solicite um novo link de acesso.'
+                : 'O link de acesso está desativado no momento. Entre com seu e-mail e senha.');
             reveal();
             return;
         }
@@ -310,7 +330,9 @@
             cleanUrlHash();
             if (linked) { goNext(); return; }
             showView('magic');
-            showMessage($('magicMsg'), 'error', 'Não foi possível validar o link. Solicite um novo link de acesso.');
+            showMessage(primaryMsg(), 'error', MAGIC_LINK_ENABLED
+                ? 'Não foi possível validar o link. Solicite um novo link de acesso.'
+                : 'Não foi possível validar o link. Entre com seu e-mail e senha.');
             reveal();
             return;
         }
@@ -323,7 +345,7 @@
         if (session && bounces < BOUNCE_LIMIT) { goNext(); return; }
         if (session) {
             try { sessionStorage.removeItem(BOUNCE_KEY); } catch (e) { /* ignore */ }
-            showMessage($('magicMsg'), 'info', 'Não foi possível confirmar sua sessão automaticamente. Entre novamente.');
+            showMessage(primaryMsg(), 'info', 'Não foi possível confirmar sua sessão automaticamente. Entre novamente.');
             await signOutUser();
         }
         reveal();

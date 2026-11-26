@@ -68,6 +68,12 @@ const KanbanBoard = (function () {
         return ['assignee', 'priority', 'sector'].filter(k => f[k] !== 'all').length;
     }
 
+    /** Tarefa numa coluna privada = "bloco de notas": sem Setor, Prioridade e Responsável. */
+    function isNote(task) {
+        const col = task && store.findColumn(task.columnId);
+        return !!(col && col.isPrivate);
+    }
+
     // -------------------- Renderização --------------------
     function columnTemplate(col, count, editable) {
         const { escapeHtml } = KanbanCard;
@@ -75,10 +81,13 @@ const KanbanBoard = (function () {
             ? `<span class="kb-column-handle" title="Arraste para reordenar a coluna" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>` : '';
         const menu = editable
             ? `<button class="kb-column-menu-btn" type="button" data-col-menu="${escapeHtml(col.id)}" aria-haspopup="menu" aria-label="Ações da coluna ${escapeHtml(col.title)}" title="Ações da coluna"><i class="fas fa-ellipsis" aria-hidden="true"></i></button>` : '';
+        const lock = col.isPrivate
+            ? `<span class="kb-column-lock" title="Coluna privada: só você vê" role="img" aria-label="Coluna privada: só você vê"><i class="fas fa-lock" aria-hidden="true"></i></span>` : '';
         return `
-            <section class="kb-column" data-group="${escapeHtml(col.id)}" aria-label="${escapeHtml(col.title)}">
+            <section class="kb-column${col.isPrivate ? ' is-private' : ''}" data-group="${escapeHtml(col.id)}" aria-label="${escapeHtml(col.title)}${col.isPrivate ? ' (privada)' : ''}">
                 <header class="kb-column-header">
                     ${handle}
+                    ${lock}
                     <h3 class="kb-column-title" ${editable ? 'data-rename-col title="Duplo clique para renomear"' : ''}>${escapeHtml(col.title)}</h3>
                     <span class="kb-count" aria-label="${count} tarefas">${count}</span>
                     <button class="kb-column-add" type="button" data-add="${escapeHtml(col.id)}" aria-label="Adicionar tarefa em ${escapeHtml(col.title)}" title="Adicionar tarefa">
@@ -149,7 +158,7 @@ const KanbanBoard = (function () {
             const group = body.dataset.group;
             visible.filter(t => t[field] === group)
                 .sort((a, b) => a.position - b.position)
-                .forEach(t => body.appendChild(KanbanCard.create(t, data.tags)));
+                .forEach(t => body.appendChild(KanbanCard.create(t, data.tags, isNote(t))));
             refreshColumn(body.closest('.kb-column'));
             cardSortables.push(createCardSortable(body));
         });
@@ -232,7 +241,7 @@ const KanbanBoard = (function () {
         }
 
         let cardEl = el;
-        if (changedGroup) cardEl = KanbanCard.replace(el, store.findTask(task.id), data.tags);
+        if (changedGroup) cardEl = KanbanCard.replace(el, store.findTask(task.id), data.tags, isNote(store.findTask(task.id)));
         cardEl.classList.add('kb-card-dropped');
         setTimeout(() => cardEl.classList.remove('kb-card-dropped'), 650);
         refreshAllColumns();
@@ -351,8 +360,8 @@ const KanbanBoard = (function () {
         return act(() => store.restoreTask(id), t ? `${t.key} restaurada.` : 'Tarefa restaurada.');
     }
 
-    async function addColumn(title) {
-        const col = await act(() => store.createColumn(title), `Coluna "${title}" criada.`);
+    async function addColumn(title, isPrivate) {
+        const col = await act(() => store.createColumn(title, !!isPrivate), `Coluna ${isPrivate ? 'privada ' : ''}"${title}" criada.`);
         if (col) boardEl.scrollTo({ left: boardEl.scrollWidth, behavior: 'smooth' });
         return col;
     }
@@ -364,6 +373,14 @@ const KanbanBoard = (function () {
         if (from < 0 || to < 0 || to >= ids.length) return Promise.resolve();
         ids.splice(to, 0, ids.splice(from, 1)[0]);
         return act(() => store.reorderColumns(ids));
+    }
+    function archiveColumn(id) {
+        const col = store.findColumn(id);
+        return act(() => store.archiveColumn(id), `Coluna${col ? ` "${col.title}"` : ''} arquivada com as tarefas dela.`);
+    }
+    function restoreColumn(id) {
+        const col = store.findColumn(id);
+        return act(() => store.restoreColumn(id), `Coluna${col ? ` "${col.title}"` : ''} restaurada.`);
     }
     function deleteColumn(id, moveToId) { return act(() => store.deleteColumn(id, moveToId), 'Coluna excluída.'); }
 
@@ -425,7 +442,7 @@ const KanbanBoard = (function () {
     return {
         init, render,
         addTask, editTask, archiveTask, deleteTask, restoreTask, uploadAttachments,
-        addColumn, renameColumn, moveColumn, deleteColumn,
+        isNote, addColumn, renameColumn, moveColumn, deleteColumn, archiveColumn, restoreColumn,
         addTag, editTag, removeTag,
         setSearch, setFilter, clearFilters, setGroupBy,
         getState: () => state,

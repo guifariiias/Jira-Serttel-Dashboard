@@ -56,7 +56,7 @@ const KanbanCard = (function () {
      * @param {KanbanTag[]} tags
      * @returns {string} HTML interno do cartão
      */
-    function bodyHtml(task, tags) {
+    function bodyHtml(task, tags, note) {
         const assigneeLabel = task.assignee || 'Sem responsável';
         const comments = Number(task.comments) || 0;
         const attachments = Number(task.attachments) || 0;
@@ -65,7 +65,7 @@ const KanbanCard = (function () {
                 <div class="kb-card-top">
                     <span class="kb-card-key">${escapeHtml(task.key)}</span>
                     <span class="kb-card-top-right">
-                        <span class="kb-priority kb-priority--${slug(task.priority)}">${escapeHtml(task.priority)}</span>
+                        ${note ? '' : `<span class="kb-priority kb-priority--${slug(task.priority)}">${escapeHtml(task.priority)}</span>`}
                         <button class="kb-card-menu-btn" type="button" data-card-menu="${escapeHtml(task.id)}" aria-haspopup="menu" aria-label="Ações de ${escapeHtml(task.key)}" title="Ações">
                             <i class="fas fa-ellipsis" aria-hidden="true"></i>
                         </button>
@@ -74,17 +74,17 @@ const KanbanCard = (function () {
                 <h4 class="kb-card-summary">${escapeHtml(task.summary)}</h4>
                 <div class="kb-card-tags">
                     ${tagsHtml(task, tags)}
-                    <span class="kb-sector kb-sector--${slug(task.sector)}">${escapeHtml(task.sector)}</span>
+                    ${note || !task.sector ? '' : `<span class="kb-sector kb-sector--${slug(task.sector)}">${escapeHtml(task.sector)}</span>`}
                 </div>
                 <div class="kb-card-footer">
                     <div class="kb-card-meta">
                         <button class="kb-meta kb-meta-button${comments ? '' : ' is-zero'}" type="button" data-card-comments="${escapeHtml(task.id)}" title="Comentários" aria-label="${comments} comentários em ${escapeHtml(task.key)}"><i class="far fa-comment" aria-hidden="true"></i>${comments}<span class="sr-only"> comentários</span></button>
                         <button class="kb-meta kb-meta-button${attachments ? '' : ' is-zero'}" type="button" data-card-attachments="${escapeHtml(task.id)}" title="Anexos (inclui arquivos dos comentários)" aria-label="${attachments} anexos em ${escapeHtml(task.key)}"><i class="fas fa-paperclip" aria-hidden="true"></i>${attachments}<span class="sr-only"> anexos</span></button>
                     </div>
-                    <div class="kb-card-assignee" title="Responsável: ${escapeHtml(assigneeLabel)}">
+                    ${note ? '' : `<div class="kb-card-assignee" title="Responsável: ${escapeHtml(assigneeLabel)}">
                         <span class="kb-card-assignee-name">${escapeHtml(assigneeLabel)}</span>
                         ${avatarHtml(task.assignee, task.assigneeAvatar)}
-                    </div>
+                    </div>`}
                 </div>
             </div>`;
     }
@@ -95,13 +95,13 @@ const KanbanCard = (function () {
      * @param {KanbanTag[]} tags
      * @returns {HTMLElement}
      */
-    function create(task, tags) {
+    function create(task, tags, note) {
         const el = document.createElement('article');
-        el.className = 'kb-card';
+        el.className = 'kb-card' + (note ? ' is-note' : '');
         el.dataset.id = task.id;
         el.tabIndex = 0;
-        el.setAttribute('aria-label', `${task.key}: ${task.summary}. Prioridade ${task.priority}. Responsável ${task.assignee || 'não definido'}.`);
-        el.innerHTML = bodyHtml(task, tags);
+        el.setAttribute('aria-label', `${task.key}: ${task.summary}. ${note ? 'Nota privada.' : `Prioridade ${task.priority}. Responsável ${task.assignee || 'não definido'}.`}`);
+        el.innerHTML = bodyHtml(task, tags, note);
         return el;
     }
 
@@ -112,8 +112,8 @@ const KanbanCard = (function () {
      * @param {KanbanTag[]} tags
      * @returns {HTMLElement} o novo elemento
      */
-    function replace(el, task, tags) {
-        const fresh = create(task, tags);
+    function replace(el, task, tags, note) {
+        const fresh = create(task, tags, note);
         el.replaceWith(fresh);
         return fresh;
     }

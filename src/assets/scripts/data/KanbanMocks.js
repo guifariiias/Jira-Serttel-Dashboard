@@ -30,4 +30,4 @@ const KANBAN_PRIORITIES = ['Crítica', 'Alta', 'Média', 'Baixa'];
 
 const KANBAN_SECTORS = ['TIC'];
 
-const KANBAN_ASSIGNEES = ['Guilherme Farias', 'Lucas Vital', 'Luiz Emanuel'];
+const KANBAN_ASSIGNEES = ['Guilherme', 'Lucas', 'Carlos','Luiz'];

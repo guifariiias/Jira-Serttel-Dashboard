@@ -33,7 +33,7 @@ const KanbanStore = (function () {
     ];
 
     /** @type {{columns: KanbanColumnDef[], tags: KanbanTag[], tasks: KanbanTask[]}} */
-    const data = { columns: [], tags: [], tasks: [] };
+    const data = { columns: [], archivedColumns: [], tags: [], tasks: [] };
     const profileCache = new Map();
 
     let channel = null;
@@ -117,7 +117,7 @@ const KanbanStore = (function () {
     }
 
     // -------------------- Conversão linha <-> objeto --------------------
-    function rowToColumn(r) { return { id: r.id, title: r.title, position: r.position || 0 }; }
+    function rowToColumn(r) { return { id: r.id, title: r.title, position: r.position || 0, isPrivate: !!r.is_private, ownerId: r.owner_id || null, isArchived: !!r.is_archived }; }
     function rowToTag(r) { return { id: r.id, name: r.name, color: safeColor(r.color) }; }
     function rowToTask(r) {
         return {
@@ -133,6 +133,7 @@ const KanbanStore = (function () {
             comments: r.comments_count || 0,
             attachments: r.attachments_count || 0,
             isArchived: !!r.is_archived,
+            archivedWithColumn: !!r.archived_with_column,
             position: r.position || 0,
             tagIds: (r.kanban_task_tags || []).map(x => x.tag_id)
         };
@@ -180,7 +181,10 @@ const KanbanStore = (function () {
             run(c.from(T.tasks).select('*, kanban_task_tags(tag_id)').order('position'), 'Não foi possível carregar as tarefas.'),
             loadAttachmentCounts(c)
         ]);
-        data.columns = cols.map(rowToColumn).sort(byPosition);
+        // Colunas arquivadas só chegam para quem as criou (RLS) e ficam fora do quadro.
+        const allColumns = cols.map(rowToColumn).sort(byPosition);
+        data.columns = allColumns.filter(c => !c.isArchived);
+        data.archivedColumns = allColumns.filter(c => c.isArchived);
         data.tags = tags.map(rowToTag);
         data.tasks = tasks.map(rowToTask);
         data.tasks.forEach(task => { task.attachments = attachmentCounts.get(task.id) || 0; });
@@ -230,13 +234,18 @@ const KanbanStore = (function () {
     // -------------------- Leitura --------------------
     function getData() { return data; }
     function findTask(id) { return data.tasks.find(t => t.id === id); }
-    function findColumn(id) { return data.columns.find(c => c.id === id); }
+    function findColumn(id) { return data.columns.find(c => c.id === id) || data.archivedColumns.find(c => c.id === id); }
     function findTag(id) { return data.tags.find(t => t.id === id); }
     /** Tarefas ativas (não arquivadas) de uma coluna, na ordem de exibição. */
     function activeTasks(columnId) {
         return data.tasks.filter(t => t.columnId === columnId && !t.isArchived).sort(byPosition);
     }
-    function archivedTasks() { return data.tasks.filter(t => t.isArchived); }
+    /** Tarefas arquivadas "soltas" (as de colunas arquivadas aparecem junto da coluna). */
+    function archivedTasks() {
+        const archivedIds = new Set(data.archivedColumns.map(c => c.id));
+        return data.tasks.filter(t => t.isArchived && !archivedIds.has(t.columnId));
+    }
+    function archivedColumnTasks(columnId) { return data.tasks.filter(t => t.columnId === columnId); }
 
     // -------------------- Comentários --------------------
     function normalizeUsername(value) {
@@ -571,9 +580,24 @@ const KanbanStore = (function () {
     }
 
     // -------------------- Colunas --------------------
-    async function createColumn(title) {
+    /**
+     * Cria a coluna no fim do quadro. `isPrivate` = só quem criou enxerga a coluna e as tarefas
+     * dela (garantido por RLS no banco; o dono é preenchido pelo banco via auth.uid()).
+     * is_private só é enviado quando true (coluna pública funciona mesmo sem a migração; a privada exige a migração).
+     */
+    async function createColumn(title, isPrivate) {
         const position = data.columns.length ? Math.max(...data.columns.map(c => c.position)) + 1 : 0;
-        const row = await run(client().from(T.columns).insert({ title, position }).select().single(), 'Não foi possível criar a coluna.');
+        const payload = { title, position };
+        if (isPrivate) payload.is_private = true;
+        const { data: row, error } = await client().from(T.columns).insert(payload).select().single();
+        if (error) {
+            console.error('[Kanban] Não foi possível criar a coluna.', error);
+            // 400 / coluna inexistente (PGRST204, 42703) ao enviar is_private = migração ainda não aplicada
+            const missingMigration = isPrivate && (error.code === 'PGRST204' || error.code === '42703' || /is_private|owner_id/i.test(error.message || ''));
+            throw new Error(missingMigration
+                ? 'Coluna privada indisponível: aplique a migração 20261126_kanban_private_columns.sql no Supabase.'
+                : 'Não foi possível criar a coluna.');
+        }
         const col = rowToColumn(row);
         data.columns.push(col);
         commit();
@@ -593,6 +617,32 @@ const KanbanStore = (function () {
         data.columns.sort(byPosition);
         commit();
         await guarded(() => run(client().rpc('kanban_reorder_columns', { ids }), 'Não foi possível reordenar as colunas.'));
+    }
+
+    /** Mensagem amigável quando a função do banco ainda não existe (migração não aplicada). */
+    function archiveRpcError(error, fallback) {
+        console.error('[Kanban] ' + fallback, error);
+        const missing = error && (error.code === 'PGRST202' || error.code === '42883' || /kanban_(archive|restore)_column/i.test(error.message || ''));
+        if (missing) return new Error('Arquivar colunas indisponível: aplique a migração 20261127_kanban_archive_columns.sql no Supabase.');
+        if (error && /Só quem criou/i.test(error.message || '')) return new Error('Só quem criou a coluna pode arquivá-la ou restaurá-la.');
+        return new Error(fallback);
+    }
+
+    /**
+     * Arquiva a coluna e, junto, todas as tarefas ativas dela (uma única operação no banco).
+     * A coluna arquivada e suas tarefas ficam visíveis só para quem criou a coluna.
+     */
+    async function archiveColumn(id) {
+        const { error } = await client().rpc('kanban_archive_column', { col_id: id });
+        if (error) throw archiveRpcError(error, 'Não foi possível arquivar a coluna.');
+        await load();
+    }
+
+    /** Restaura a coluna (para o fim do quadro) e as tarefas que foram arquivadas junto com ela. */
+    async function restoreColumn(id) {
+        const { error } = await client().rpc('kanban_restore_column', { col_id: id });
+        if (error) throw archiveRpcError(error, 'Não foi possível restaurar a coluna.');
+        await load();
     }
 
     /**
@@ -808,7 +858,7 @@ const KanbanStore = (function () {
         init, load, getData, findTask, findColumn, findTag, activeTasks, archivedTasks,
         listComments, createComment, deleteComment, getProfile, updateUsername,
         inspectAttachment, listTaskAttachments, uploadTaskAttachments, deleteTaskAttachment,
-        createColumn, renameColumn, reorderColumns, deleteColumn,
+        createColumn, renameColumn, reorderColumns, deleteColumn, archiveColumn, restoreColumn, archivedColumnTasks,
         createTask, updateTask, setTaskTags, moveTask, archiveTask, deleteTask, restoreTask,
         createTag, updateTag, deleteTag, safeColor, DEFAULT_TAG_COLOR, MAX_TASK_ATTACHMENTS
     };

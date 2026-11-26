@@ -235,6 +235,30 @@ const KanbanPage = (function () {
         return legacyName && !legacyName.includes('@') ? legacyName : 'Usuário';
     }
 
+    // Transforma URLs do texto do comentário em links (azul + sublinhado, via .kb-comment-link).
+    // O texto é escapado ANTES; só endereços http(s):// e www. viram link e abrem em nova aba.
+    function linkifyText(text) {
+        const escaped = esc(text);
+        return escaped.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi, match => {
+            let url = match, tail = '';
+            // Aspas/colchetes escapados e pontuação final não fazem parte do link
+            // (parêntese de fechamento só sai se não tiver o "(" correspondente dentro do link).
+            for (;;) {
+                const entity = url.match(/(&quot;|&#39;|&lt;|&gt;)$/);
+                if (entity) { tail = entity[1] + tail; url = url.slice(0, -entity[1].length); continue; }
+                const last = url.slice(-1);
+                if (/[.,;:!?\]]/.test(last)
+                    || (last === ')' && (url.match(/\(/g) || []).length < (url.match(/\)/g) || []).length)) {
+                    tail = last + tail; url = url.slice(0, -1); continue;
+                }
+                break;
+            }
+            if (!/[\w]/.test(url.replace(/^(https?:\/\/|www\.)/i, ''))) return match;
+            const href = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+            return `<a class="kb-comment-link" href="${href}" target="_blank" rel="noopener noreferrer">${url}</a>${tail}`;
+        });
+    }
+
     function renderComments(comments) {
         const list = $('kbCommentList');
         if (!comments.length) {
@@ -261,7 +285,7 @@ const KanbanPage = (function () {
                     <div class="kb-comment-meta"><strong>${esc(authorName)}</strong><time datetime="${esc(comment.created_at)}">${esc(dateLabel)}</time>
                         ${userId && comment.user_id === userId ? `<button class="kb-comment-delete" type="button" data-delete-comment="${esc(comment.id)}" aria-label="Excluir comentário" title="Excluir comentário"><i class="fas fa-trash" aria-hidden="true"></i></button>` : ''}
                     </div>
-                    <p class="kb-comment-content">${esc(comment.content)}</p>
+                    <p class="kb-comment-content">${linkifyText(comment.content)}</p>
                 ${images ? `<div class="kb-comment-images">${images}</div>` : ''}
                 ${docs ? `<div class="kb-comment-docs">${docs}</div>` : ''}
                 </div>
@@ -409,6 +433,7 @@ const KanbanPage = (function () {
             { label: 'Renomear coluna',        icon: 'fa-pen',         onClick: () => { const t = document.querySelector(`.kb-column[data-group="${CSS.escape(id)}"] [data-rename-col]`); if (t) startRename(t); } },
             { label: 'Mover para a esquerda',  icon: 'fa-arrow-left',  disabled: index <= 0,                  onClick: () => KanbanBoard.moveColumn(id, -1) },
             { label: 'Mover para a direita',   icon: 'fa-arrow-right', disabled: index >= columns.length - 1, onClick: () => KanbanBoard.moveColumn(id, 1) },
+            { label: 'Arquivar coluna',        icon: 'fa-box-archive',                                      onClick: () => openColumnArchive(id) },
             { label: 'Excluir coluna',         icon: 'fa-trash',       danger: true,                         onClick: () => openColumnDelete(id) }
         ]);
     }
@@ -449,6 +474,10 @@ const KanbanPage = (function () {
         box.innerHTML = `
             <form class="kb-add-column-form" novalidate>
                 <input class="kb-input" type="text" maxlength="40" placeholder="Nome da coluna" aria-label="Nome da nova coluna" autocomplete="off" required>
+                <label class="kb-private-opt">
+                    <input type="checkbox" data-private-col>
+                    <span><i class="fas fa-lock" aria-hidden="true"></i> Coluna privada <small>(só você vê esta coluna e as tarefas dela)</small></span>
+                </label>
                 <div class="kb-add-column-actions">
                     <button class="kb-btn kb-btn-primary" type="submit">Adicionar</button>
                     <button class="kb-btn" type="button" data-cancel-add>Cancelar</button>
@@ -462,11 +491,45 @@ const KanbanPage = (function () {
             e.preventDefault();
             const title = input.value.trim();
             if (!title) { input.focus(); return; }
+            const isPrivate = form.querySelector('[data-private-col]').checked;
             input.disabled = true;
-            KanbanBoard.addColumn(title);
+            KanbanBoard.addColumn(title, isPrivate);
         });
         input.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); KanbanBoard.render(); } });
         box.querySelector('[data-cancel-add]').addEventListener('click', () => KanbanBoard.render());
+    }
+
+    // -------------------- Colunas: arquivar --------------------
+    let archivingColumnId = null;
+
+    function openColumnArchive(id) {
+        const col = store.findColumn(id);
+        if (!col) return;
+        const uid = typeof currentAuthUser !== 'undefined' && currentAuthUser ? currentAuthUser.id : null;
+        if (col.ownerId && col.ownerId !== uid) { announce('Só quem criou a coluna pode arquivá-la.'); return; }
+        archivingColumnId = id;
+        const count = store.getData().tasks.filter(t => t.columnId === id && !t.isArchived).length;
+        $('kbColArchiveText').innerHTML = `A coluna <strong>${esc(col.title)}</strong> sai do quadro`
+            + `${count ? ` e as <strong>${count}</strong> tarefa${count > 1 ? 's' : ''} ativa${count > 1 ? 's' : ''} dela ser${count > 1 ? 'ão arquivadas' : 'á arquivada'} junto` : ''}. `
+            + `Depois de arquivada, <strong>só você</strong> (quem criou a coluna) a vê e pode restaurá-la, em "Arquivadas".`
+            + (col.ownerId ? '' : ' Esta coluna é anterior às colunas privadas e passará a ser sua.');
+        openModal($('kbColArchiveModal'));
+    }
+
+    function bindColumnArchive() {
+        const modal = $('kbColArchiveModal');
+        const close = () => { closeModal(modal); archivingColumnId = null; };
+        $('kbColArchiveCancel').addEventListener('click', close);
+        modal.addEventListener('click', e => { if (e.target === modal) close(); });
+        $('kbColArchiveConfirm').addEventListener('click', async () => {
+            const id = archivingColumnId;
+            if (!id) return;
+            const button = $('kbColArchiveConfirm');
+            button.disabled = true;
+            close();
+            await KanbanBoard.archiveColumn(id);
+            button.disabled = false;
+        });
     }
 
     let deletingColumnId = null;
@@ -477,7 +540,9 @@ const KanbanPage = (function () {
         deletingColumnId = id;
         const tasks = store.getData().tasks.filter(t => t.columnId === id);
         const archived = tasks.filter(t => t.isArchived).length;
-        const others = store.getData().columns.filter(c => c.id !== id);
+        // Só oferece mover para colunas com a mesma privacidade (tarefas privadas não ficam públicas
+        // por engano, nem tarefas públicas somem para os outros dentro de uma coluna privada).
+        const others = store.getData().columns.filter(c => c.id !== id && !!c.isPrivate === !!col.isPrivate);
 
         $('kbColDeleteText').innerHTML = tasks.length === 0
             ? `A coluna <strong>${esc(col.title)}</strong> está vazia e será excluída.`
@@ -682,6 +747,25 @@ const KanbanPage = (function () {
             .concat([...names].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(n => ({ value: n, label: n })));
     }
 
+    /** Coluna privada = bloco de notas: esconde Setor, Prioridade e Responsável (nada disso é obrigatório). */
+    function isNoteColumn(columnId) {
+        const col = store.findColumn(columnId);
+        return !!(col && col.isPrivate);
+    }
+
+    function applyNoteMode() {
+        const note = isNoteColumn($('kbTaskColumn').value);
+        $('kbTaskMetaFields').hidden = note;
+        $('kbTaskModal').classList.toggle('is-note', note);
+        if (!editingTaskId) {
+            $('kbTaskHeading').innerHTML = note
+                ? '<i class="fas fa-lock" aria-hidden="true"></i> Nova nota privada'
+                : '<i class="fas fa-plus" aria-hidden="true"></i> Criar nova tarefa';
+            $('kbTaskIntro').textContent = note ? 'Só você vê esta nota. Setor, prioridade e responsável não são necessários.' : 'A chave do chamado é gerada automaticamente.';
+            $('kbTaskSubmitLabel').textContent = note ? 'Criar nota' : 'Criar tarefa';
+        }
+    }
+
     function renderTagOptions(selectedIds) {
         const tags = store.getData().tags;
         const box = $('kbTaskTags');
@@ -725,7 +809,7 @@ const KanbanPage = (function () {
             : '';
 
         const sectors = KANBAN_SECTORS.slice();
-        if (task && !sectors.includes(task.sector)) sectors.push(task.sector);
+        if (task && task.sector && !sectors.includes(task.sector)) sectors.push(task.sector);
         fillOptions($('kbTaskSector'), sectors.map(s => ({ value: s, label: s })));
         fillOptions($('kbTaskPriority'), KANBAN_PRIORITIES.map(p => ({ value: p, label: p })), 'Média');
         fillOptions($('kbTaskAssignee'), assigneeOptions(task && task.assignee));
@@ -735,7 +819,7 @@ const KanbanPage = (function () {
         if (task) {
             $('kbTaskSummary').value = task.summary;
             $('kbTaskDescription').value = task.description;
-            $('kbTaskSector').value = task.sector;
+            $('kbTaskSector').value = task.sector;   // (vazio em notas: nenhuma opção é selecionada)
             $('kbTaskPriority').value = task.priority;
             $('kbTaskAssignee').value = task.assignee;
             $('kbTaskColumn').value = task.columnId;
@@ -747,6 +831,7 @@ const KanbanPage = (function () {
             if (group === 'priority') $('kbTaskPriority').value = options.preset;
             if (group === 'assignee') $('kbTaskAssignee').value = options.preset;
         }
+        applyNoteMode();
         renderTagOptions(selectedTags);
         openModal($('kbTaskModal'));
         if (task) { refreshTaskComments(task.id); refreshTaskAttachments(task.id); }
@@ -765,6 +850,7 @@ const KanbanPage = (function () {
         $('kbTaskCancel').addEventListener('click', () => closeModal($('kbTaskModal')));
         $('kbTaskClose').addEventListener('click', () => closeModal($('kbTaskModal')));
         $('kbTaskModal').addEventListener('click', e => { if (e.target === $('kbTaskModal')) closeModal($('kbTaskModal')); });
+        $('kbTaskColumn').addEventListener('change', applyNoteMode);
         $('kbTaskManageTags').addEventListener('click', () => { closeModal($('kbTaskModal')); openTagsModal(); });
 
         $('kbTaskForm').addEventListener('submit', async e => {
@@ -774,12 +860,16 @@ const KanbanPage = (function () {
             if (!summary) { $('kbTaskError').textContent = 'Informe o resumo da tarefa.'; $('kbTaskSummary').focus(); return; }
             if (!columnId) { $('kbTaskError').textContent = 'Crie uma coluna antes de adicionar tarefas.'; return; }
 
+            // Em coluna privada (bloco de notas) esses campos ficam ocultos: nota nova vai com valores
+            // neutros (setor vazio, prioridade Média, sem responsável); ao editar, o que já existia é mantido.
+            const note = isNoteColumn(columnId);
+            const existing = editingTaskId ? store.findTask(editingTaskId) : null;
             const fields = {
                 summary,
                 description: $('kbTaskDescription').value.trim(),
-                sector: $('kbTaskSector').value,
-                priority: $('kbTaskPriority').value,
-                assignee: $('kbTaskAssignee').value,
+                sector: note ? (existing ? existing.sector : '') : $('kbTaskSector').value,
+                priority: note ? (existing ? existing.priority : 'Média') : $('kbTaskPriority').value,
+                assignee: note ? (existing ? existing.assignee : '') : $('kbTaskAssignee').value,
                 columnId,
                 tagIds: [...$('kbTaskTags').querySelectorAll('input:checked')].map(i => i.value)
             };
@@ -868,7 +958,7 @@ const KanbanPage = (function () {
 
     // -------------------- Modal "Tarefas arquivadas" --------------------
     function updateArchiveCount() {
-        const count = store.archivedTasks().length;
+        const count = store.archivedTasks().length + store.getData().archivedColumns.length;
         const badge = $('kbArchiveCount');
         badge.textContent = count;
         badge.hidden = count === 0;
@@ -877,11 +967,27 @@ const KanbanPage = (function () {
     function renderArchiveList() {
         const list = $('kbArchiveList');
         const archived = store.archivedTasks().sort((a, b) => a.key.localeCompare(b.key, 'pt-BR', { numeric: true }));
-        if (!archived.length) {
-            list.innerHTML = '<li class="kb-archive-empty"><i class="fas fa-box-open" aria-hidden="true"></i>Nenhuma tarefa arquivada.</li>';
+        const archivedCols = store.getData().archivedColumns;
+        if (!archived.length && !archivedCols.length) {
+            list.innerHTML = '<li class="kb-archive-empty"><i class="fas fa-box-open" aria-hidden="true"></i>Nada arquivado.</li>';
             return;
         }
-        list.innerHTML = archived.map(t => {
+        const columnItems = archivedCols.map(c => {
+            const n = store.archivedColumnTasks(c.id).length;
+            return `
+                <li class="kb-archive-item kb-archive-item--column">
+                    <div class="kb-archive-main">
+                        <div class="kb-archive-top"><span class="kb-card-key"><i class="fas fa-table-columns" aria-hidden="true"></i> Coluna</span>
+                            ${c.isPrivate ? '<span class="kb-column-lock" title="Coluna privada"><i class="fas fa-lock" aria-hidden="true"></i></span>' : ''}</div>
+                        <strong class="kb-archive-summary">${esc(c.title)}</strong>
+                        <div class="kb-archive-meta"><span>${n} tarefa${n === 1 ? '' : 's'}</span><span>Só você vê</span></div>
+                    </div>
+                    <div class="kb-archive-actions">
+                        <button class="kb-btn" type="button" data-restore-column="${esc(c.id)}"><i class="fas fa-rotate-left" aria-hidden="true"></i> Restaurar coluna</button>
+                    </div>
+                </li>`;
+        }).join('');
+        const taskItems = archived.map(t => {
             const col = store.findColumn(t.columnId);
             return `
                 <li class="kb-archive-item">
@@ -891,8 +997,8 @@ const KanbanPage = (function () {
                         <strong class="kb-archive-summary">${esc(t.summary)}</strong>
                         <div class="kb-archive-meta">
                             <span>${esc(col ? col.title : '—')}</span>
-                            <span>${esc(t.sector)}</span>
-                            <span>${esc(t.assignee || 'Sem responsável')}</span>
+                            ${t.sector ? `<span>${esc(t.sector)}</span>` : ''}
+                            ${KanbanBoard.isNote(t) ? '' : `<span>${esc(t.assignee || 'Sem responsável')}</span>`}
                             ${KanbanCard.tagsHtml(t, store.getData().tags)}
                         </div>
                     </div>
@@ -902,6 +1008,7 @@ const KanbanPage = (function () {
                     </div>
                 </li>`;
         }).join('');
+        list.innerHTML = columnItems + taskItems;
     }
 
     function openArchiveModal() {
@@ -917,6 +1024,13 @@ const KanbanPage = (function () {
         $('kbArchiveList').addEventListener('click', async e => {
             const deleteButton = e.target.closest('[data-delete-archived]');
             if (deleteButton) { openTaskDelete(deleteButton.dataset.deleteArchived, true); return; }
+            const colBtn = e.target.closest('[data-restore-column]');
+            if (colBtn) {
+                colBtn.disabled = true;
+                await KanbanBoard.restoreColumn(colBtn.dataset.restoreColumn);
+                renderArchiveList();
+                return;
+            }
             const btn = e.target.closest('[data-restore]');
             if (!btn) return;
             btn.disabled = true;
@@ -1127,6 +1241,7 @@ const KanbanPage = (function () {
         bindTagsModal();
         bindArchiveModal();
         bindColumnDelete();
+        bindColumnArchive();
         bindBoardEvents();
         bindAuthUi();
         bindProfileModal();
@@ -1136,7 +1251,7 @@ const KanbanPage = (function () {
             if (e.key !== 'Escape') return;
             closePopovers();
             closeMenu();
-            ['kbTaskModal', 'kbImageLightbox', 'kbTaskDeleteModal', 'kbTagsModal', 'kbArchiveModal', 'kbColDeleteModal', 'profileModal'].forEach(id => closeModal($(id)));
+            ['kbTaskModal', 'kbImageLightbox', 'kbTaskDeleteModal', 'kbTagsModal', 'kbArchiveModal', 'kbColDeleteModal', 'kbColArchiveModal', 'profileModal'].forEach(id => closeModal($(id)));
             closeLogoutConfirmModal();
         });
 
@@ -1156,7 +1271,6 @@ const KanbanPage = (function () {
     return { init, toast, startBoardOnce, onDataRendered, onRemoteChange, onBoardReady };
 })();
 
-// Access.js chama esta função global depois do login (nome mantido por compatibilidade).
 function startDashboardOnce() { KanbanPage.startBoardOnce(); }
 
 KanbanPage.init();
