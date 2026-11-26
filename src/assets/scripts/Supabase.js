@@ -48,7 +48,7 @@ async function fetchAllMonthsFromSupabase() {
 
 async function upsertMonthToSupabase(key, entry) {
     const client = getSupabaseClient();
-    if (!client) return true; // sem Supabase configurado: só localStorage, nada a sincronizar
+    if (!client) return true;
     const { error } = await client
         .from(SAVED_MONTHS_TABLE)
         .upsert(monthEntryToRow(key, entry), { onConflict: 'month_key' });
