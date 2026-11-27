@@ -58,8 +58,3 @@ Para que a plataforma consiga ler e processar o arquivo corretamente convertendo
 | **resolucao** | Texto | Corrigido |
 | **criado** | Data (YYYY-MM-DD) | 2026-01-01 |
 | **atualizado** | Data (YYYY-MM-DD) | 2026-01-14 |
-
-### Boas Práticas e Regras para a Importação
-1.  **Formatação de Datas:** Certifique-se de que as colunas de data (`criado` e `atualizado`) estejam formatadas como texto em `YYYY-MM-DD` ou formatadas corretamente como data no Excel, para garantir a leitura correta pelo importador do Dashboard.
-2.  **Valores de Prioridade e Resolução:** Mantenha a padronização exata das nomenclaturas já existentes no arquivo (ex: usar "Alta" com inicial maiúscula) para evitar divergências e duplicidades em filtros e agrupamentos visuais.
-3.  **Remoção de Fórmulas:** Antes de subir o arquivo `.xlsx` final, copie e cole tudo como "Apenas Valores" para evitar eventuais erros de processamento originados por cálculos de células de terceiros.
