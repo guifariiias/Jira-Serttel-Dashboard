@@ -51,6 +51,47 @@ const KanbanCard = (function () {
             .join('');
     }
 
+    /** 'YYYY-MM-DD' -> Date local à meia-noite (sem deslocamento de fuso). */
+    function parseDue(value) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+        return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+    }
+
+    /** Situação do prazo: { label, title, state } com state = overdue | today | soon | later. */
+    function dueInfo(value, now, done) {
+        const due = parseDue(value);
+        if (!due) return null;
+        const today = new Date(now || Date.now());
+        today.setHours(0, 0, 0, 0);
+        const days = Math.round((due - today) / 86400000);
+        const sameYear = due.getFullYear() === today.getFullYear();
+        const label = due.toLocaleDateString('pt-BR', sameYear ? { day: '2-digit', month: 'short' } : { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '');
+        const full = due.toLocaleDateString('pt-BR');
+        let state = 'later', note = '';
+        // Tarefa concluída: o prazo fica verde e deixa de indicar "vence"/"venceu"
+        if (done) return { label, state: 'done', title: `Prazo: ${full} (concluído)` };
+        if (days < 0) { state = 'overdue'; note = days === -1 ? 'venceu ontem' : `venceu há ${-days} dias`; }
+        else if (days === 0) { state = 'today'; note = 'vence hoje'; }
+        else if (days === 1) { state = 'soon'; note = 'vence amanhã'; }
+        else if (days <= 3) { state = 'soon'; note = `vence em ${days} dias`; }
+        else { note = `vence em ${days} dias`; }
+        return { label, state, title: `Prazo: ${full} (${note})` };
+    }
+
+    /** Tarefa com a tag "Concluído" (também "Concluída"/"Concluido"; sem diferenciar acento ou caixa). */
+    function isDone(task, tags) {
+        return (task.tagIds || []).some(id => {
+            const t = (tags || []).find(x => x.id === id);
+            return t && slug(t.name).startsWith('conclu');
+        });
+    }
+
+    function dueHtml(task, tags) {
+        const d = dueInfo(task.dueDate, undefined, isDone(task, tags));
+        if (!d) return '';
+        return `<span class="kb-due kb-due--${d.state}" title="${escapeHtml(d.title)}">${escapeHtml(d.label)}</span>`;
+    }
+
     /**
      * @param {KanbanTask} task
      * @param {KanbanTag[]} tags
@@ -80,6 +121,7 @@ const KanbanCard = (function () {
                     <div class="kb-card-meta">
                         <button class="kb-meta kb-meta-button${comments ? '' : ' is-zero'}" type="button" data-card-comments="${escapeHtml(task.id)}" title="Comentários" aria-label="${comments} comentários em ${escapeHtml(task.key)}"><i class="far fa-comment" aria-hidden="true"></i>${comments}<span class="sr-only"> comentários</span></button>
                         <button class="kb-meta kb-meta-button${attachments ? '' : ' is-zero'}" type="button" data-card-attachments="${escapeHtml(task.id)}" title="Anexos (inclui arquivos dos comentários)" aria-label="${attachments} anexos em ${escapeHtml(task.key)}"><i class="fas fa-paperclip" aria-hidden="true"></i>${attachments}<span class="sr-only"> anexos</span></button>
+                        ${dueHtml(task, tags)}
                     </div>
                     ${note ? '' : `<div class="kb-card-assignee" title="Responsável: ${escapeHtml(assigneeLabel)}">
                         <span class="kb-card-assignee-name">${escapeHtml(assigneeLabel)}</span>
@@ -118,5 +160,5 @@ const KanbanCard = (function () {
         return fresh;
     }
 
-    return { create, replace, avatarHtml, tagsHtml, escapeHtml, slug };
+    return { create, replace, avatarHtml, tagsHtml, escapeHtml, slug, dueInfo, parseDue, isDone };
 })();

@@ -139,9 +139,22 @@ const KanbanBoard = (function () {
 
     function isDragging() { return document.body.classList.contains('kb-is-dragging'); }
 
+    // Enquanto um modal está aberto (ou acabou de fechar, durante a animação de saída) o quadro por trás
+    // não é redesenhado: evita travadas em notebooks fracos. O redesenho acontece ao fechar.
+    let modalCooldownUntil = 0, modalFlushTimer = null;
+    function isModalBusy() {
+        return !!document.querySelector('.modal-overlay.open') || Date.now() < modalCooldownUntil;
+    }
+    /** Chamado pela página quando um modal fecha: agenda o redesenho para depois da animação. */
+    function modalClosed() {
+        modalCooldownUntil = Date.now() + 260;
+        clearTimeout(modalFlushTimer);
+        modalFlushTimer = setTimeout(flushPendingRender, 280);
+    }
+
     function render() {
         if (!boardEl || !ready) return;
-        if (isDragging()) { pendingRender = true; return; }
+        if (isDragging() || isModalBusy()) { pendingRender = true; return; }
         pendingRender = false;
         destroySortables();
 
@@ -442,7 +455,7 @@ const KanbanBoard = (function () {
     return {
         init, render,
         addTask, editTask, archiveTask, deleteTask, restoreTask, uploadAttachments,
-        isNote, addColumn, renameColumn, moveColumn, deleteColumn, archiveColumn, restoreColumn,
+        isNote, modalClosed, flushPendingRender, addColumn, renameColumn, moveColumn, deleteColumn, archiveColumn, restoreColumn,
         addTag, editTag, removeTag,
         setSearch, setFilter, clearFilters, setGroupBy,
         getState: () => state,

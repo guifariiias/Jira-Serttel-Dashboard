@@ -148,7 +148,15 @@ const KanbanPage = (function () {
     function openModal(el) { el.classList.add('open'); }
     function closeModal(el) {
         el.classList.remove('open');
+        KanbanBoard.modalClosed();
+        if (el.id === 'kbTagsModal' && isOpen($('kbTaskModal'))) {
+            // Voltou para o card: reflete tags criadas/renomeadas/excluídas, mantendo as marcações atuais
+            const checked = [...$('kbTaskTags').querySelectorAll('input:checked')].map(i => i.value);
+            renderTagOptions(checked);
+            $('kbTaskManageTags').focus({ preventScroll: true });
+        }
         if (el.id === 'kbTaskModal') {
+            setModalLoading(0);
             activeCommentTaskId = null;
             commentRequestId += 1;
             resetPendingFiles();
@@ -277,7 +285,7 @@ const KanbanPage = (function () {
                 </a>`).join('');
             const images = commentFiles.filter(image => image.kind !== 'pdf').map(image => `
                 <button class="kb-comment-image" type="button" data-comment-image="${esc(image.url)}" aria-label="Ampliar imagem do comentário de ${esc(authorName)}">
-                    <img src="${esc(image.url)}" alt="Imagem anexada ao comentário de ${esc(authorName)}" loading="lazy">
+                    <img src="${esc(image.url)}" alt="Imagem anexada ao comentário de ${esc(authorName)}" loading="lazy" decoding="async">
                 </button>`).join('');
             return `<li class="kb-comment">
                 ${KanbanCard.avatarHtml(authorName)}
@@ -293,18 +301,47 @@ const KanbanPage = (function () {
         }).join('');
     }
 
+    // Barra de carregamento do modal inteiro: ativa enquanto comentários e anexos do card carregam
+    let loadingPending = 0;
+    function setModalLoading(count) {
+        loadingPending = count;
+        const box = $('kbTaskModal').querySelector('.kb-task-modal');
+        box.classList.toggle('is-loading', count > 0);
+        box.setAttribute('aria-busy', count > 0 ? 'true' : 'false');
+    }
+    function finishModalLoad() { if (loadingPending > 0) setModalLoading(loadingPending - 1); }
+
+    // Esqueleto de carregamento (shimmer só com transform/opacity: barato em PCs fracos)
+    function commentsSkeletonHtml() {
+        const row = widths => `
+            <li class="kb-skel-comment" aria-hidden="true">
+                <span class="kb-skel kb-skel-avatar"></span>
+                <span class="kb-skel-lines">${widths.map(w => `<span class="kb-skel kb-skel-line" style="width:${w}%"></span>`).join('')}</span>
+            </li>`;
+        return `<li class="kb-comments-loading" role="status"><span class="sr-only">Carregando comentários…</span></li>`
+            + row([34, 92, 64]) + row([28, 78]) + row([40, 86, 52]);
+    }
+    function attachmentsSkeletonHtml() {
+        return '<li class="kb-skel-attach" aria-hidden="true"><span class="kb-skel kb-skel-thumb"></span><span class="kb-skel-lines"><span class="kb-skel kb-skel-line" style="width:55%"></span><span class="kb-skel kb-skel-line" style="width:30%"></span></span></li>';
+    }
+
     async function refreshTaskComments(taskId) {
         const requestId = ++commentRequestId;
         try {
             const comments = await store.listComments(taskId);
             if (requestId === commentRequestId && activeCommentTaskId === taskId && isOpen($('kbTaskModal'))) {
                 renderComments(comments);
+                finishModalLoad();
+                $('kbCommentList').setAttribute('aria-busy', 'false');
                 $('kbCommentList').scrollTop = $('kbCommentList').scrollHeight;
                 $('kbCommentError').textContent = '';
             }
         } catch (error) {
             if (requestId !== commentRequestId || activeCommentTaskId !== taskId) return;
-            $('kbCommentList').innerHTML = `<li class="kb-comments-error"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> ${esc(error.message || 'Não foi possível carregar os comentários.')}</li>`;
+            finishModalLoad();
+            $('kbCommentList').setAttribute('aria-busy', 'false');
+            $('kbCommentList').innerHTML = `<li class="kb-comments-error"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> ${esc(error.message || 'Não foi possível carregar os comentários.')}
+                <button class="kb-link-btn" type="button" data-retry-comments>Tentar novamente</button></li>`;
             console.error('[Kanban] Falha ao carregar comentários.', error);
         }
     }
@@ -317,6 +354,12 @@ const KanbanPage = (function () {
 
     function bindCommentsModal() {
         const modal = $('kbTaskModal');
+        $('kbCommentList').addEventListener('click', e => {
+            if (!e.target.closest('[data-retry-comments]') || !activeCommentTaskId) return;
+            $('kbCommentList').innerHTML = commentsSkeletonHtml();
+            $('kbCommentList').setAttribute('aria-busy', 'true');
+            refreshTaskComments(activeCommentTaskId);
+        });
         modal.addEventListener('click', event => {
             if (event.target === modal) closeModal(modal);
             const target = event.target instanceof Element ? event.target : null;
@@ -636,8 +679,11 @@ const KanbanPage = (function () {
             savedAttachments = items;
             attachmentsLoaded = true;
             renderAttachments();
+            finishModalLoad();
         } catch (error) {
             if (requestId !== attachmentsRequestId) return;
+            finishModalLoad();
+            if (!attachmentsLoaded) $('kbAttachList').innerHTML = '';   // tira o esqueleto
             $('kbAttachError').textContent = error.message || 'Não foi possível carregar os anexos.';
         }
     }
@@ -753,6 +799,8 @@ const KanbanPage = (function () {
         return !!(col && col.isPrivate);
     }
 
+    function syncDueClear() { $('kbTaskDueClear').hidden = !$('kbTaskDue').value; }
+
     function applyNoteMode() {
         const note = isNoteColumn($('kbTaskColumn').value);
         $('kbTaskMetaFields').hidden = note;
@@ -796,17 +844,19 @@ const KanbanPage = (function () {
         $('kbCommentImagesLabel').textContent = 'Selecionar arquivos';
         $('kbCommentImages').closest('.kb-comment-upload').classList.remove('has-files');
         const modalContent = $('kbTaskModal').querySelector('.kb-task-modal');
+        modalContent.tabIndex = -1;                                     // recebe o foco sem mostrar nada
+        try { window.getSelection().removeAllRanges(); } catch (e) { /* sem seleção */ }
         modalContent.classList.toggle('is-create', !task);
         $('kbTaskHeading').innerHTML = task
             ? `<i class="fas fa-clipboard-list" aria-hidden="true"></i> ${esc(task.key)}`
             : '<i class="fas fa-plus" aria-hidden="true"></i> Criar nova tarefa';
         $('kbTaskIntro').textContent = task ? '' : 'A chave do chamado é gerada automaticamente.';
-        $('kbTaskStatusWrap').hidden = !task;
         $('kbTaskSubmitLabel').textContent = task ? 'Salvar alterações' : 'Criar tarefa';
         $('kbTaskSubmitIcon').className = task ? 'fas fa-check' : 'fas fa-plus';
-        $('kbCommentList').innerHTML = task
-            ? '<li class="kb-comments-empty"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>Carregando comentários...</span></li>'
-            : '';
+        $('kbCommentList').innerHTML = task ? commentsSkeletonHtml() : '';
+        $('kbCommentList').setAttribute('aria-busy', task ? 'true' : 'false');
+        setModalLoading(task ? 2 : 0);   // comentários + anexos
+        $('kbAttachList').innerHTML = task ? attachmentsSkeletonHtml() : '';
 
         const sectors = KANBAN_SECTORS.slice();
         if (task && task.sector && !sectors.includes(task.sector)) sectors.push(task.sector);
@@ -823,6 +873,7 @@ const KanbanPage = (function () {
             $('kbTaskPriority').value = task.priority;
             $('kbTaskAssignee').value = task.assignee;
             $('kbTaskColumn').value = task.columnId;
+            $('kbTaskDue').value = task.dueDate || '';
             selectedTags = task.tagIds;
         } else if (options.preset != null) {
             // Pré-seleciona o campo do agrupamento da coluna onde o "+" foi clicado.
@@ -831,6 +882,7 @@ const KanbanPage = (function () {
             if (group === 'priority') $('kbTaskPriority').value = options.preset;
             if (group === 'assignee') $('kbTaskAssignee').value = options.preset;
         }
+        syncDueClear();
         applyNoteMode();
         renderTagOptions(selectedTags);
         openModal($('kbTaskModal'));
@@ -841,7 +893,10 @@ const KanbanPage = (function () {
                 $('kbAttachDrop').focus({ preventScroll: true });
                 return;
             }
-            (options.focusComments ? $('kbCommentContent') : $('kbTaskSummary')).focus();
+            if (options.focusComments) { $('kbCommentContent').focus({ preventScroll: true }); return; }
+            // Só foca o título ao CRIAR. Ao abrir um card existente nada fica focado/selecionado.
+            if (!task) { $('kbTaskSummary').focus(); return; }
+            modalContent.focus({ preventScroll: true });
         }, 60);
     }
 
@@ -851,7 +906,17 @@ const KanbanPage = (function () {
         $('kbTaskClose').addEventListener('click', () => closeModal($('kbTaskModal')));
         $('kbTaskModal').addEventListener('click', e => { if (e.target === $('kbTaskModal')) closeModal($('kbTaskModal')); });
         $('kbTaskColumn').addEventListener('change', applyNoteMode);
-        $('kbTaskManageTags').addEventListener('click', () => { closeModal($('kbTaskModal')); openTagsModal(); });
+        // Clicar em qualquer parte do campo de prazo abre o calendário (sem ícone nativo quando o navegador permite)
+        const dueInput = $('kbTaskDue');
+        if ('showPicker' in HTMLInputElement.prototype) {
+            dueInput.classList.add('kb-date-open-all');
+            dueInput.addEventListener('click', () => { try { dueInput.showPicker(); } catch (e) { /* já aberto / sem gesto */ } });
+        }
+        $('kbTaskDue').addEventListener('input', syncDueClear);
+        $('kbTaskDue').addEventListener('change', syncDueClear);
+        $('kbTaskDueClear').addEventListener('click', () => { $('kbTaskDue').value = ''; syncDueClear(); $('kbTaskDue').focus(); });
+        // Abre o gerenciador por cima do card (sem fechá-lo): ao fechar, o card continua como estava.
+        $('kbTaskManageTags').addEventListener('click', () => openTagsModal());
 
         $('kbTaskForm').addEventListener('submit', async e => {
             e.preventDefault();
@@ -870,6 +935,7 @@ const KanbanPage = (function () {
                 sector: note ? (existing ? existing.sector : '') : $('kbTaskSector').value,
                 priority: note ? (existing ? existing.priority : 'Média') : $('kbTaskPriority').value,
                 assignee: note ? (existing ? existing.assignee : '') : $('kbTaskAssignee').value,
+                dueDate: $('kbTaskDue').value || '',
                 columnId,
                 tagIds: [...$('kbTaskTags').querySelectorAll('input:checked')].map(i => i.value)
             };
@@ -1242,6 +1308,7 @@ const KanbanPage = (function () {
         bindArchiveModal();
         bindColumnDelete();
         bindColumnArchive();
+        KanbanSelect.enhanceAll();
         bindBoardEvents();
         bindAuthUi();
         bindProfileModal();
@@ -1251,8 +1318,11 @@ const KanbanPage = (function () {
             if (e.key !== 'Escape') return;
             closePopovers();
             closeMenu();
-            ['kbTaskModal', 'kbImageLightbox', 'kbTaskDeleteModal', 'kbTagsModal', 'kbArchiveModal', 'kbColDeleteModal', 'kbColArchiveModal', 'profileModal'].forEach(id => closeModal($(id)));
-            closeLogoutConfirmModal();
+            // Esc fecha só o modal que está por cima (ex.: Tags sobre o card volta ao card)
+            const topFirst = ['kbImageLightbox', 'kbTagsModal', 'kbColDeleteModal', 'kbColArchiveModal', 'kbTaskDeleteModal', 'kbArchiveModal', 'profileModal', 'kbTaskModal'];
+            const top = topFirst.find(id => isOpen($(id)));
+            if (top) closeModal($(top));
+            else closeLogoutConfirmModal();
         });
 
         (async function gate() {
