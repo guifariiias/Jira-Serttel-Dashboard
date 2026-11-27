@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Quadro de Tarefas - Serttel Jira</title>
+    <title>Quadro de Tarefas</title>
     <script>try{if(localStorage.getItem('serttel_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
-    <script>/* verificação de sessão em andamento: o dashboard só é exibido depois de confirmar a sessão; sem sessão, redireciona para login.html */setTimeout(function(){document.documentElement.classList.remove('auth-checking')},10000)</script>
+    <script>setTimeout(function(){document.documentElement.classList.remove('auth-checking')},10000)</script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
     <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
@@ -146,7 +146,6 @@
     </div>
 </div>
 
-<!-- Criar / editar tarefa e acompanhar comentários -->
 <div class="modal-overlay" id="kbTaskModal" role="dialog" aria-modal="true" aria-labelledby="kbTaskHeading">
     <div class="modal kb-task-modal is-create">
         <header class="kb-task-topbar">
@@ -222,13 +221,11 @@
     </div>
 </div>
 
-<!-- Visualização ampliada de imagem -->
 <div class="modal-overlay kb-image-lightbox" id="kbImageLightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
     <button class="kb-image-lightbox-close" id="kbImageLightboxClose" type="button" aria-label="Fechar imagem"><i class="fas fa-xmark" aria-hidden="true"></i></button>
     <img id="kbImageLightboxImg" alt="">
 </div>
 
-<!-- Confirmar exclusão da tarefa -->
 <div class="modal-overlay" id="kbTaskDeleteModal" role="dialog" aria-modal="true" aria-labelledby="kbTaskDeleteHeading">
     <div class="modal kb-create-modal">
         <h2 id="kbTaskDeleteHeading"><i class="fas fa-trash"></i> Excluir tarefa</h2>
@@ -240,7 +237,6 @@
     </div>
 </div>
 
-<!-- Gerenciar tags -->
 <div class="modal-overlay" id="kbTagsModal" role="dialog" aria-modal="true" aria-labelledby="kbTagsHeading">
     <div class="modal kb-create-modal">
         <h2 id="kbTagsHeading"><i class="fas fa-tags"></i> Tags de status</h2>
@@ -257,7 +253,6 @@
     </div>
 </div>
 
-<!-- Tarefas arquivadas -->
 <div class="modal-overlay" id="kbArchiveModal" role="dialog" aria-modal="true" aria-labelledby="kbArchiveHeading">
     <div class="modal kb-create-modal kb-archive-modal">
         <h2 id="kbArchiveHeading"><i class="fas fa-box-archive"></i> Arquivadas</h2>
@@ -269,7 +264,6 @@
     </div>
 </div>
 
-<!-- Arquivar coluna -->
 <div class="modal-overlay" id="kbColArchiveModal" role="dialog" aria-modal="true" aria-labelledby="kbColArchiveHeading">
     <div class="modal kb-create-modal">
         <h2 id="kbColArchiveHeading"><i class="fas fa-box-archive"></i> Arquivar coluna</h2>
@@ -281,7 +275,6 @@
     </div>
 </div>
 
-<!-- Excluir coluna -->
 <div class="modal-overlay" id="kbColDeleteModal" role="dialog" aria-modal="true" aria-labelledby="kbColDeleteHeading">
     <div class="modal kb-create-modal">
         <h2 id="kbColDeleteHeading"><i class="fas fa-trash"></i> Excluir coluna</h2>
@@ -295,7 +288,6 @@
     </div>
 </div>
 
-<!-- Username da conta -->
 <div class="modal-overlay" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileHeading">
     <div class="modal kb-create-modal">
         <h2 id="profileHeading"><i class="fas fa-user"></i> Seu username</h2>
