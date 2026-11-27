@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Quadro de Tarefas - Dashboard</title>
-    <script>/* PCs modestos (<= 4 GB de RAM ou <= 4 núcleos): modo leve, com menos efeitos nos modais */try{var m=navigator.deviceMemory,c=navigator.hardwareConcurrency;if((m&&m<=4)||(c&&c<=4))document.documentElement.classList.add('perf-lite')}catch(e){}</script>
+    <script>try{var m=navigator.deviceMemory,c=navigator.hardwareConcurrency;if((m&&m<=4)||(c&&c<=4))document.documentElement.classList.add('perf-lite')}catch(e){}</script>
     <script>try{if(localStorage.getItem('serttel_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
-    <script>/* verificação de sessão em andamento: o dashboard só é exibido depois de confirmar a sessão; sem sessão, redireciona para login.html */setTimeout(function(){document.documentElement.classList.remove('auth-checking')},10000)</script>
+    <script>setTimeout(function(){document.documentElement.classList.remove('auth-checking')},10000)</script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
     <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
