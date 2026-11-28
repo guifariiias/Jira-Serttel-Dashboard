@@ -12,7 +12,7 @@
     const MAGIC_LINK_ENABLED = false;
     const DEFAULT_NEXT = 'index.html';
     // Destinos permitidos após o login (lista fechada => sem open redirect).
-    const NEXT_RE = /^(index|kanban)\.html(#[\w-]{1,40})?$/;
+    const NEXT_RE = /^(index|tarefas)\.html(#[\w-]{1,40})?$/;
     const PREFS_KEY = 'jira_dashboard_prefs';          // mesma chave de tema do dashboard/kanban
     const BOUNCE_KEY = 'serttel_login_bounce';          // gravada por Access.js a cada redirecionamento ao login
     const BOUNCE_WINDOW_MS = 15000;

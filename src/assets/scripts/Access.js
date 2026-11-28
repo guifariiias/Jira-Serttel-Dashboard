@@ -17,7 +17,7 @@
     function buildLoginUrl() {
         // aceita /kanban, /kanban.html, /, /index... (URLs com ou sem extensão)
         const name = (location.pathname.split('/').pop() || 'index').toLowerCase().replace(/\.html$/, '');
-        let target = name === 'kanban' ? 'kanban.html' : 'index.html';
+        let target = name === 'tarefas' ? 'tarefas.html' : 'index.html';
         if (/^#[\w-]{1,40}$/.test(location.hash)) target += location.hash;
         try { localStorage.setItem(LOGIN_NEXT_KEY, JSON.stringify({ next: target, t: Date.now() })); } catch (e) { /* storage indisponível: volta para index.html */ }
         return LOGIN_PAGE;

@@ -43,8 +43,8 @@
         {
             title: 'Projetos',
             items: [
-                { key: 'kanban', label: 'Quadro de Tarefas', icon: 'fa-table-columns', href: 'kanban.html', badge: 'Novo' },
-                { key: 'kanban-archive', label: 'Tarefas arquivadas', icon: 'fa-box-archive', href: 'kanban.html#arquivadas' }
+                { key: 'kanban', label: 'Quadro de Tarefas', icon: 'fa-table-columns', href: 'tarefas.html', badge: 'Novo' },
+                { key: 'kanban-archive', label: 'Tarefas arquivadas', icon: 'fa-box-archive', href: 'tarefas.html#arquivadas' }
             ]
         },
         {
@@ -83,7 +83,7 @@
     // Com URLs sem extensão (/ e /kanban) um link "index.html#x" apontaria para outra URL e
     // recarregaria a página. Quando o destino é a própria página, usamos só a âncora (#x).
     function resolveHref(href, activePage) {
-        const currentFile = activePage === 'kanban' ? 'kanban.html' : 'index.html';
+        const currentFile = activePage === 'kanban' ? 'tarefas.html' : 'index.html';
         const i = href.indexOf('#');
         const file = i === -1 ? href : href.slice(0, i);
         return (file === currentFile && i !== -1) ? href.slice(i) : href;

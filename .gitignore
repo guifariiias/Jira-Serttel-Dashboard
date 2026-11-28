@@ -5,6 +5,7 @@
 /supabase/
 /tests/
 /api/
+/src/
 /Estrutura_Chamados.xlsx
 /.env.example
 /.gitignore
