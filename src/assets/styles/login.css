@@ -208,24 +208,49 @@ html.auth-checking .lg-page { visibility: hidden; }
 .lg-eye-svg .lg-glint { fill: var(--surface-muted); stroke: none; }
 .lg-eye-open, .lg-eye-closed, .lg-blink, .lg-look, .lg-pupil { transform-box: fill-box; transform-origin: center; }
 
-.lg-eye-closed { opacity: 1; transform: translateY(0) scaleY(1); transition: opacity 0.18s ease, transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
-.lg-eye-open   { opacity: 0; transform: scaleY(0.05); transition: opacity 0.14s ease, transform 0.34s cubic-bezier(0.34,1.56,0.64,1); }
+.lg-eye-closed { opacity: 1; transform: translateY(0) scaleY(1); transition: opacity 0.08s linear, transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+.lg-eye-open   { opacity: 0; transform: scaleY(0.05); transition: none; }
 .lg-eye:hover .lg-eye-closed { transform: translateY(0.6px) scaleY(1.06); }
 
 /* Senha visível: a pálpebra abre, o olho dá uma olhada ao redor e fica OLHANDO PARA A SENHA
    (o campo fica à esquerda do botão). A cada tecla digitada ele "lê" um pouquinho. */
-.lg-eye[aria-pressed="true"] .lg-eye-closed { opacity: 0; transform: translateY(-2px) scaleY(0.2); }
-.lg-eye[aria-pressed="true"] .lg-eye-open   { opacity: 1; transform: scaleY(1); }
-.lg-eye[aria-pressed="true"] .lg-look  { animation: lg-look 1s 0.16s cubic-bezier(0.45,0,0.25,1) forwards; }
-.lg-eye[aria-pressed="true"] .lg-blink { animation: lg-blink 5.4s 1.8s infinite; }
-.lg-eye.is-reading .lg-pupil { animation: lg-read 0.38s ease-out; }
+.lg-eye[aria-pressed="true"] .lg-eye-closed { opacity: 0; transform: translateY(-2px) scaleY(0.2); transition: opacity 0.18s ease, transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+.lg-eye[aria-pressed="true"] .lg-eye-open   { opacity: 1; transform: scaleY(1); transition: opacity 0.14s ease, transform 0.34s cubic-bezier(0.34,1.56,0.64,1); }
+.lg-eye[aria-pressed="true"] .lg-look  { animation: lg-look 0.95s 0.5s cubic-bezier(0.45,0,0.25,1) both; }   /* abre olhando reto, pausa e só então vira para a senha */
+.lg-eye[aria-pressed="true"] .lg-blink { animation: lg-blink 5.4s 2.4s infinite; }
+.lg-eye.is-reading .lg-pupil { animation: lg-read 0.42s cubic-bezier(0.3,0,0.2,1); }
+
+/* Fechando (Login.js > closeEye): a pupila volta ao centro e, em seguida, a pálpebra DESCE de verdade:
+   o contorno e o recorte da pupila são animados juntos (atributo d), então a pupila some atrás da pálpebra.
+   No fim o olho fechado entra na mesma posição (sem troca visível) e assenta com um leve ajuste. */
+.lg-eye.is-closing[aria-pressed="true"] .lg-look  { animation: lg-look-back 0.3s cubic-bezier(0.4,0,0.2,1) both; }
+.lg-eye.is-closing[aria-pressed="true"] .lg-blink,
+.lg-eye.is-closing[aria-pressed="true"] .lg-pupil { animation: none; }
+.lg-eye.is-swap .lg-eye-open, .lg-eye.is-swap .lg-eye-closed { transition: none !important; }
+.lg-eye.is-settle .lg-eye-closed { animation: lg-lid-settle 0.32s cubic-bezier(0.3,1.4,0.5,1); }
+.lg-eye.is-settle .lg-eye-lash   { animation: lg-lash-in 0.28s ease-out both; transform-box: fill-box; transform-origin: 50% 0; }
+@keyframes lg-lid-settle { 0% { transform: translateY(-1px) scaleY(1.08); } 100% { transform: translateY(0) scaleY(1); } }
+@keyframes lg-lash-in    { from { opacity: 0; transform: scaleY(0.2); } to { opacity: 1; transform: none; } }
 
 @keyframes lg-look {
-    0%   { transform: translate(0, 0); }
-    28%  { transform: translate(1.8px, -0.5px); }   /* olha para o lado oposto... */
-    100% { transform: translate(-2.7px, 0.4px); }   /* ...e fixa o olhar na senha */
+    0%   { transform: translate(0, 0); }            /* olhar reto, como o olho abriu */
+    30%  { transform: translate(1.8px, -0.5px); }   /* breve olhada para o lado oposto... */
+    100% { transform: translate(-3.3px, 0.5px); }   /* ...e fixa o olhar na senha */
 }
-@keyframes lg-read { 0%, 100% { transform: translate(0, 0); } 35% { transform: translate(1.2px, 0.3px); } 70% { transform: translate(-0.6px, -0.2px); } }
+@keyframes lg-look-back {   /* ao desativar: de onde a pupila estiver (vars do JS) de volta ao centro */
+    from { transform: translate(var(--lg-from-x, -3.3px), var(--lg-from-y, 0.5px)); }
+    to   { transform: translate(0, 0); }
+}
+@keyframes lg-look-calm {   /* movimento reduzido: só um deslize curto, sem olhada para o lado */
+    from { transform: translate(0, 0); }
+    to   { transform: translate(-3.3px, 0.5px); }
+}
+/* A cada tecla a pupila "puxa" para a senha, passeia pelo texto e volta ao ponto de leitura. */
+@keyframes lg-read {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25%      { transform: translate(-1.5px, 0.3px) scale(1.08); }
+    60%      { transform: translate(0.9px, -0.3px) scale(1); }
+}
 @keyframes lg-blink { 0%, 93%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(0.08); } }
 
 /* ---------- Caps Lock (sutil, sem mudar o tamanho do card) ---------- */
@@ -242,7 +267,11 @@ html.auth-checking .lg-page { visibility: hidden; }
 body.theme-dark .lg-caps-tag { color: var(--accent-orange); }
 
 @media (prefers-reduced-motion: reduce) {
-    .lg-eye, .lg-eye-svg, .lg-eye-open, .lg-eye-closed, .lg-caps-tag { transition: none; }
-    .lg-eye .lg-look, .lg-eye .lg-blink, .lg-eye .lg-pupil { animation: none !important; }
-    .lg-eye[aria-pressed="true"] .lg-look { transform: translate(-2.7px, 0.4px); }   /* olhar fixo na senha, sem movimento */
+    .lg-eye, .lg-eye-svg, .lg-caps-tag { transition: none; }
+    /* sem bounce nem escala: só fade; ao desativar a pupila volta ao centro (0.3s) e a pálpebra fecha rápido, sem ajuste final */
+    .lg-eye .lg-eye-open, .lg-eye .lg-eye-closed { transition: opacity 0.15s linear !important; }
+    .lg-eye .lg-blink, .lg-eye .lg-pupil { animation: none !important; }
+    .lg-eye[aria-pressed="true"] .lg-look { animation: lg-look-calm 0.4s 0.3s ease-out both !important; }   /* abrindo: só um deslize curto */
+    .lg-eye.is-closing[aria-pressed="true"] .lg-look { animation: lg-look-back 0.3s ease-out both !important; }
+    .lg-eye.is-settle .lg-eye-closed, .lg-eye.is-settle .lg-eye-lash { animation: none; }
 }

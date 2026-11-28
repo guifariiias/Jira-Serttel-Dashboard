@@ -249,15 +249,96 @@
         passEl.focus();
     }
 
-    // Olho: o visual (aberto/fechado) e a animação vêm do CSS a partir de aria-pressed.
+    // Olho: abrir é só CSS (aria-pressed). Fechar é uma sequência em JS: a pupila volta ao centro e a pálpebra
+    // desce de verdade — o contorno do olho vira a curva do olho fechado e o recorte da pupila acompanha.
+    // Pontos de controle (13 pontos = 4 curvas de Bézier): iguais ao <path> do login.html no estado aberto.
+    const EYE_OPEN = [[1.5, 12], [4.5, 6.5], [8, 4.5], [12, 4.5], [16, 4.5], [19.5, 6.5], [22.5, 12], [19.5, 17.5], [16, 19.5], [12, 19.5], [8, 19.5], [4.5, 17.5], [1.5, 12]];
+    // Fechado: as duas pálpebras coincidem na curva do olho fechado (M2 10.5 C5 15.5 8.5 17 12 17 S19 15.5 22 10.5).
+    const EYE_SHUT = [[2, 10.5], [5, 15.5], [8.5, 17], [12, 17], [15.5, 17], [19, 15.5], [22, 10.5], [19, 15.5], [15.5, 17], [12, 17], [8.5, 17], [5, 15.5], [2, 10.5]];
+    const EYE_PUPIL_RETURN_MS = 300;   // tempo da pupila voltando ao centro (igual ao CSS lg-look-back)
+    const EYE_LID_DELAY_MS = 220;      // a pálpebra começa a descer quando a pupila já quase chegou ao centro
+    const EYE_LID_MS = 380;
+    let eyeClose = null;               // { raf, timer } enquanto o olho está fechando
+
+    function eyePathD(t) {
+        const pts = EYE_OPEN.map((p, i) => [p[0] + (EYE_SHUT[i][0] - p[0]) * t, p[1] + (EYE_SHUT[i][1] - p[1]) * t]);
+        const f = p => p[0].toFixed(3) + ' ' + p[1].toFixed(3);
+        return 'M' + f(pts[0]) + 'C' + f(pts[1]) + ' ' + f(pts[2]) + ' ' + f(pts[3]) +
+            'C' + f(pts[4]) + ' ' + f(pts[5]) + ' ' + f(pts[6]) +
+            'C' + f(pts[7]) + ' ' + f(pts[8]) + ' ' + f(pts[9]) +
+            'C' + f(pts[10]) + ' ' + f(pts[11]) + ' ' + f(pts[12]) + 'Z';
+    }
+    function setEyeShape(btn, t) {
+        const d = eyePathD(t);
+        const outline = btn.querySelector('.lg-eye-outline'), clip = btn.querySelector('#lgEyeClip path');
+        if (outline) outline.setAttribute('d', d);
+        if (clip) clip.setAttribute('d', d);
+    }
+    const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const prefersReducedMotion = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    function cancelEyeClose(btn) {
+        if (!eyeClose) return;
+        cancelAnimationFrame(eyeClose.raf);
+        clearTimeout(eyeClose.timer);
+        eyeClose = null;
+        setEyeShape(btn, 0);
+        btn.classList.remove('is-closing');
+    }
+
+    function closeEye(btn) {
+        if (eyeClose) return;
+        const reduced = prefersReducedMotion();
+        const look = btn.querySelector('.lg-look');
+        // a pupila volta ao centro a partir de onde estiver (mesmo se o clique vier no meio do olhar inicial)
+        const m = look && window.DOMMatrix ? new DOMMatrix(getComputedStyle(look).transform === 'none' ? 'matrix(1,0,0,1,0,0)' : getComputedStyle(look).transform) : null;
+        btn.style.setProperty('--lg-from-x', (m ? m.e : -3.3).toFixed(2) + 'px');
+        btn.style.setProperty('--lg-from-y', (m ? m.f : 0.5).toFixed(2) + 'px');
+        btn.classList.remove('is-reading', 'is-settle');
+        btn.classList.add('is-closing');
+
+        const lidDelay = reduced ? EYE_PUPIL_RETURN_MS : EYE_LID_DELAY_MS;
+        const lidMs = reduced ? 160 : EYE_LID_MS;
+        const state = eyeClose = { raf: 0, timer: 0 };
+        state.timer = setTimeout(() => {
+            const t0 = performance.now();
+            (function frame(now) {
+                if (eyeClose !== state) return;
+                const k = Math.min(1, (now - t0) / lidMs);
+                setEyeShape(btn, reduced ? k : easeInOut(k));
+                if (k < 1) { state.raf = requestAnimationFrame(frame); return; }
+                finishEyeClose(btn, reduced);
+            })(t0);
+        }, lidDelay);
+    }
+
+    function finishEyeClose(btn, reduced) {
+        eyeClose = null;
+        // troca sem transição: o olho fechado entra exatamente onde a pálpebra parou
+        btn.classList.add('is-swap');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.classList.remove('is-closing');
+        void btn.offsetWidth;
+        btn.classList.remove('is-swap');
+        setEyeShape(btn, 0);                         // já escondido; deixa pronto para abrir de novo
+        if (reduced) return;
+        btn.classList.add('is-settle');
+        setTimeout(() => btn.classList.remove('is-settle'), 380);
+    }
+
     function toggleEye() {
         const input = $('loginPassword'), btn = $('loginEye');
         const show = input.type === 'password';
         const start = input.selectionStart, end = input.selectionEnd;   // preserva o cursor
         input.type = show ? 'text' : 'password';
-        btn.setAttribute('aria-pressed', String(show));
         btn.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
-        if (!show) btn.classList.remove('is-reading');
+        if (show) {
+            cancelEyeClose(btn);                     // reabrir no meio do fechamento
+            btn.classList.remove('is-settle');
+            btn.setAttribute('aria-pressed', 'true');
+        } else {
+            closeEye(btn);                           // aria-pressed vira false só no fim da animação
+        }
         input.focus({ preventScroll: true });
         try { input.setSelectionRange(start, end); } catch (e) { /* ignore */ }
     }
@@ -266,7 +347,7 @@
     function bindEyeReading() {
         const input = $('loginPassword'), btn = $('loginEye');
         input.addEventListener('input', () => {
-            if (btn.getAttribute('aria-pressed') !== 'true') return;
+            if (btn.getAttribute('aria-pressed') !== 'true' || btn.classList.contains('is-closing')) return;
             btn.classList.remove('is-reading');
             void btn.offsetWidth;                       // reinicia a animação
             btn.classList.add('is-reading');
