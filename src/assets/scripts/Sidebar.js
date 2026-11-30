@@ -43,7 +43,7 @@
         {
             title: 'Projetos',
             items: [
-                { key: 'kanban', label: 'Quadro de Tarefas', icon: 'fa-table-columns', href: 'tarefas.html', badge: 'Novo' },
+                { key: 'kanban', label: 'Quadro de Tarefas', icon: 'fa-table-columns', href: 'tarefas.html' },
                 { key: 'kanban-archive', label: 'Tarefas arquivadas', icon: 'fa-box-archive', href: 'tarefas.html#arquivadas' }
             ]
         },
@@ -100,7 +100,7 @@
             const items = section.items.map(item => {
                 const isActive = item.key === activePage;
                 const badge = item.badge ? `<span class="sidebar-link-badge">${escapeText(item.badge)}</span>` : '';
-                return `<a class="sidebar-link${isActive ? ' active' : ''}${item.badge ? ' is-new' : ''}"`
+                return `<a class="sidebar-link${isActive ? ' active' : ''}"`
                     + ` href="${escapeText(resolveHref(item.href, activePage))}" data-nav="${escapeText(item.key)}" data-label="${escapeText(item.label)}"`
                     + `${isActive ? ' aria-current="page"' : ''}>`
                     + `<span class="sidebar-link-icon"><i class="fas ${escapeText(item.icon)}" aria-hidden="true"></i></span>`
@@ -220,6 +220,25 @@
         setCollapsed: setSidebarCollapsed,
         toggle: toggleSidebarCollapsed,
         isCollapsed: isSidebarCollapsed,
+        setBadge: function (key, count) {
+            const link = document.querySelector(`[data-nav="${escapeText(key)}"]`);
+            if (!link) return;
+            let badge = link.querySelector('.sidebar-link-badge');
+            if (!count) {
+                if (badge) badge.remove();
+                link.classList.remove('is-notification');
+                return;
+            }
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'sidebar-link-badge';
+                link.appendChild(badge);
+            }
+            badge.textContent = String(count);
+            badge.removeAttribute('title');
+            badge.setAttribute('aria-label', `${count} tarefa${count === 1 ? '' : 's'} nova${count === 1 ? '' : 's'} atribuída${count === 1 ? '' : 's'} a você`);
+            link.classList.add('is-notification');
+        },
         NAV: SIDEBAR_NAV
     };
 

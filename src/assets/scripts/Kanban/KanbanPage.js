@@ -288,7 +288,7 @@ const KanbanPage = (function () {
                     <img src="${esc(image.url)}" alt="Imagem anexada ao comentário de ${esc(authorName)}" loading="lazy" decoding="async">
                 </button>`).join('');
             return `<li class="kb-comment">
-                ${KanbanCard.avatarHtml(authorName)}
+                ${KanbanCard.avatarHtml(authorName, comment.avatarUrl)}
                 <div class="kb-comment-body">
                     <div class="kb-comment-meta"><strong>${esc(authorName)}</strong><time datetime="${esc(comment.created_at)}">${esc(dateLabel)}</time>
                         ${userId && comment.user_id === userId ? `<button class="kb-comment-delete" type="button" data-delete-comment="${esc(comment.id)}" aria-label="Excluir comentário" title="Excluir comentário"><i class="fas fa-trash" aria-hidden="true"></i></button>` : ''}
@@ -959,14 +959,32 @@ const KanbanPage = (function () {
     }
 
     // -------------------- Modal "Gerenciar tags" --------------------
+    let tagListSortable = null;
     function renderTagsList() {
         const tags = store.getData().tags;
+        if (tagListSortable) {
+            tagListSortable.destroy();
+            tagListSortable = null;
+        }
         $('kbTagsList').innerHTML = tags.length ? tags.map(t => `
             <div class="kb-tag-row" data-tag="${esc(t.id)}">
+                <button class="kb-tag-order-handle" type="button" aria-label="Arrastar para reordenar ${esc(t.name)}" title="Arraste para reordenar"><i class="fas fa-grip-vertical" aria-hidden="true"></i></button>
                 <input type="color" class="kb-color" value="${esc(t.color.toLowerCase())}" aria-label="Cor da tag ${esc(t.name)}">
                 <input type="text" class="kb-input" value="${esc(t.name)}" maxlength="30" aria-label="Nome da tag" data-orig="${esc(t.name)}">
                 <button class="kb-icon-btn kb-icon-btn--danger" type="button" data-del-tag aria-label="Excluir tag ${esc(t.name)}" title="Excluir tag"><i class="fas fa-trash" aria-hidden="true"></i></button>
             </div>`).join('') : '<p class="kb-hint-inline">Nenhuma tag criada ainda.</p>';
+        if (tags.length && typeof Sortable !== 'undefined') {
+            tagListSortable = Sortable.create($('kbTagsList'), {
+                animation: 150,
+                draggable: '.kb-tag-row',
+                handle: '.kb-tag-order-handle',
+                onEnd: async () => {
+                    const ids = [...$('kbTagsList').querySelectorAll('.kb-tag-row')].map(row => row.dataset.tag);
+                    const saved = await KanbanBoard.reorderTags(ids);
+                    if (saved !== true) renderTagsList();
+                }
+            });
+        }
     }
 
     function openTagsModal() {
@@ -1158,10 +1176,25 @@ const KanbanPage = (function () {
         if (isOpen($('kbTagsModal')) && !tagsList.contains(document.activeElement)) renderTagsList();
     }
 
+    async function syncUnreadNotifications() {
+        try {
+            const count = await store.getUnreadNotificationCount();
+            if (typeof SerttelSidebar !== 'undefined') SerttelSidebar.setBadge('kanban', count);
+        } catch (error) {
+            console.warn('[Kanban] Não foi possível atualizar a contagem de notificações.', error);
+        }
+    }
+
+    async function openKanbanNotificationsViewed() {
+        await store.markNotificationsViewed();
+        if (typeof SerttelSidebar !== 'undefined') SerttelSidebar.setBadge('kanban', 0);
+    }
+
     function onRemoteChange() {
         refreshFilterOptions();
         if (activeCommentTaskId && isOpen($('kbTaskModal'))) refreshTaskComments(activeCommentTaskId);
         if (editingTaskId && isOpen($('kbTaskModal')) && attachmentsLoaded) refreshTaskAttachments(editingTaskId);
+        syncUnreadNotifications();
     }
 
     function onBoardReady() {
@@ -1172,6 +1205,22 @@ const KanbanPage = (function () {
     }
 
     // -------------------- Username do perfil Supabase --------------------
+    function syncProfilePhoto(profile) {
+        const preview = $('profilePhotoPreview');
+        const headerAvatar = $('profileButtonAvatar');
+        if (!preview) return;
+        const name = profile ? profile.username : '';
+        const avatarUrl = profile && /^https?:\/\//i.test(profile.avatar_url || '') ? profile.avatar_url : '';
+        const avatar = avatarUrl
+            ? `<img src="${esc(avatarUrl)}" alt="Foto de perfil">`
+            : KanbanCard.avatarHtml(name, '');
+        preview.innerHTML = avatar;
+        $('profilePhotoRemove').hidden = !avatarUrl;
+        if (headerAvatar) headerAvatar.innerHTML = avatarUrl
+            ? `<img src="${esc(avatarUrl)}" alt="">`
+            : KanbanCard.avatarHtml(name, '');
+    }
+
     async function openProfileModal() {
         const user = typeof currentAuthUser !== 'undefined' ? currentAuthUser : null;
         if (!user) { toast('Entre novamente para editar seu username.'); return; }
@@ -1189,6 +1238,7 @@ const KanbanPage = (function () {
             if (!profile) throw new Error('Seu perfil não foi encontrado. Contate o administrador do sistema.');
             input.value = profile.username;
             $('profileButtonLabel').textContent = profile.username;
+            syncProfilePhoto(profile);
         } catch (error) {
             if (!isOpen($('profileModal'))) return;
             $('profileError').textContent = error.message || 'Não foi possível carregar seu perfil.';
@@ -1204,6 +1254,31 @@ const KanbanPage = (function () {
     function bindProfileModal() {
         $('profileBtn').addEventListener('click', openProfileModal);
         $('profileCancel').addEventListener('click', () => closeModal($('profileModal')));
+        $('profilePhotoPick').addEventListener('click', () => $('profilePhotoInput').click());
+        $('profilePhotoInput').addEventListener('change', async event => {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            $('profileError').textContent = '';
+            try {
+                const profile = await store.uploadAvatar(file);
+                syncProfilePhoto(profile);
+                toast('Foto de perfil atualizada.');
+            } catch (error) {
+                $('profileError').textContent = error.message || 'Não foi possível atualizar a foto.';
+            } finally {
+                event.target.value = '';
+            }
+        });
+        $('profilePhotoRemove').addEventListener('click', async () => {
+            $('profileError').textContent = '';
+            try {
+                const profile = await store.removeAvatar();
+                syncProfilePhoto(profile);
+                toast('Foto de perfil removida.');
+            } catch (error) {
+                $('profileError').textContent = error.message || 'Não foi possível remover a foto.';
+            }
+        });
         $('profileModal').addEventListener('click', event => {
             if (event.target === $('profileModal')) closeModal($('profileModal'));
         });
@@ -1238,7 +1313,10 @@ const KanbanPage = (function () {
         }
         try {
             const profile = await store.getProfile(user.id);
-            if (profile) $('profileButtonLabel').textContent = profile.username;
+            if (profile) {
+                $('profileButtonLabel').textContent = profile.username;
+                syncProfilePhoto(profile);
+            }
         } catch (error) {
             console.warn('[Kanban] Não foi possível carregar o username do perfil.', error);
         }
@@ -1331,6 +1409,7 @@ const KanbanPage = (function () {
             if (session) {
                 unlockDashboard(session.user);
                 syncProfileButton(session.user);
+                openKanbanNotificationsViewed();
             } else {
                 $('profileButtonLabel').textContent = 'Perfil';
                 lockDashboardForAuth();

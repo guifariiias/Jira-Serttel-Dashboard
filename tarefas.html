@@ -68,14 +68,14 @@
             <div class="topbar-titles">
                 <h1>Quadro de Tarefas</h1>
                 <nav class="kb-breadcrumb" aria-label="Você está em">
-                    <a href="index.html">Serttel Jira</a>
+                    <a href="index.html">Dashboard</a>
                    <span class="kb-breadcrumb-sep" aria-hidden="true">/</span> 
                     <span aria-current="page">Quadro de Tarefas</span>
                 </nav>
             </div>
             <div class="topbar-actions" id="topbarActions">
                 <button class="btn-header btn-header-ghost" type="button" id="profileBtn" aria-label="Editar username" data-tip="Editar username">
-                    <i class="fas fa-user" aria-hidden="true"></i>
+                    <span id="profileButtonAvatar" class="kb-header-avatar"><i class="fas fa-user" aria-hidden="true"></i></span>
                     <span class="btn-header-label" id="profileButtonLabel">Perfil</span>
                 </button>
                 <button class="theme-toggle" id="themeToggleBtn" type="button" aria-pressed="false" aria-label="Alternar tema" data-tip="Alternar tema">
@@ -196,6 +196,7 @@
                     <div class="kb-field">
                         <span class="kb-field-head">Tags de status
                             <button class="kb-link-btn" type="button" id="kbTaskManageTags">Gerenciar tags</button></span>
+                        <small class="kb-tag-order-hint">A ordem definida em “Gerenciar tags” é aplicada a todos os cards.</small>
                         <div class="kb-tag-options" id="kbTaskTags"></div>
                     </div>
                 </section>
@@ -248,7 +249,7 @@
 <div class="modal-overlay" id="kbTagsModal" role="dialog" aria-modal="true" aria-labelledby="kbTagsHeading">
     <div class="modal kb-create-modal">
         <h2 id="kbTagsHeading"><i class="fas fa-tags"></i> Tags de status</h2>
-        <p class="modal-desc">Crie tags como "Em andamento" ou "Em testes" e escolha a cor de cada uma. As alterações são salvas na hora.</p>
+        <p class="modal-desc">Arraste pelas alças para definir a ordem global exibida em todos os cards. Crie tags e escolha a cor de cada uma; as alterações são salvas na hora.</p>
         <div class="kb-tags-list" id="kbTagsList"></div>
         <form class="kb-tag-form" id="kbTagForm" novalidate>
             <input type="color" id="kbTagColor" class="kb-color" value="#17a35f" aria-label="Cor da nova tag">
@@ -302,17 +303,24 @@
 <!-- Username da conta -->
 <div class="modal-overlay" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileHeading">
     <div class="modal kb-create-modal">
-        <h2 id="profileHeading"><i class="fas fa-user"></i> Seu username</h2>
-        <p class="modal-desc">Seu username identifica você nos comentários. O login continua sendo feito com e-mail e senha.</p>
+        <h2 id="profileHeading"><i class="fas fa-user"></i> Seu perfil</h2>
         <form id="profileForm" novalidate>
+            <div class="kb-profile-photo">
+                <div id="profilePhotoPreview" class="kb-profile-photo-preview"><i class="fas fa-user" aria-hidden="true"></i></div>
+                <div class="kb-profile-photo-actions">
+                    <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only">
+                    <button class="kb-btn" type="button" id="profilePhotoPick"><i class="fas fa-camera" aria-hidden="true"></i> Alterar foto</button>
+                    <button class="kb-link-btn" type="button" id="profilePhotoRemove" hidden>Remover foto</button>
+                </div>
+            </div>
             <label class="kb-field" for="profileUsername"><span>Username</span>
-                <input type="text" id="profileUsername" class="kb-input" minlength="3" maxlength="60" autocomplete="username" autocapitalize="words" spellcheck="false" placeholder="ex.: Guilherme Farias" required>
+                <input type="text" id="profileUsername" class="kb-input" minlength="3" maxlength="60" autocomplete="username" autocapitalize="words" spellcheck="false" placeholder="ex.: João Silva" required>
             </label>
-            <p class="kb-comment-help">3 a 60 caracteres: letras maiúsculas ou minúsculas, números, espaços, ponto ou sublinhado. A capitalização será mantida; espaços extras serão removidos. Único, sem diferenciar maiúsculas de minúsculas.</p>
+            <p class="kb-comment-help">3 a 60 caracteres: letras maiúsculas ou minúsculas, números, espaços, ponto ou sublinhado.</p>
             <div class="kb-form-error" id="profileError" role="alert"></div>
             <div class="modal-footer">
                 <button class="btn-cancel" type="button" id="profileCancel">Cancelar</button>
-                <button class="kb-btn kb-btn-primary" type="submit" id="profileSubmit"><i class="fas fa-check" aria-hidden="true"></i> Salvar username</button>
+                <button class="kb-btn kb-btn-primary" type="submit" id="profileSubmit"><i class="fas fa-check" aria-hidden="true"></i> Salvar perfil</button>
             </div>
         </form>
     </div>

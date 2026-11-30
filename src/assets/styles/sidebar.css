@@ -99,7 +99,7 @@
     color: #fff; background: var(--brand-600);
     transition: opacity 0.2s ease;
 }
-.sidebar-link.is-new:not(.active) .sidebar-link-icon i { color: var(--brand-400); opacity: 1; }
+.sidebar-link.is-notification:not(.active) .sidebar-link-icon i { color: var(--brand-400); opacity: 1; }
 
 /* -------------------- Tooltip do estado recolhido -------------------- */
 .sidebar-tip {

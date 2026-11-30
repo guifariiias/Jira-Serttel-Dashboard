@@ -18,6 +18,8 @@ const KanbanStore = (function () {
     const COMMENT_TABLE = 'kanban_comments';
     const COMMENT_IMAGE_TABLE = 'kanban_comment_images';
     const PROFILE_TABLE = 'profiles';
+    const NOTIFICATION_TABLE = 'kanban_task_notifications';
+    const AVATAR_BUCKET = 'profile-avatars';
     const IMAGE_BUCKET = 'kanban-comment-images';
     const MAX_COMMENT_LENGTH = 2000;
     const MAX_COMMENT_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -41,6 +43,7 @@ const KanbanStore = (function () {
     let refetchTimer = null;
     let onRemoteChange = null;
     let snapshot = '';
+    let notificationChannel = null;
 
     // -------------------- Utilidades --------------------
     function client() {
@@ -72,6 +75,10 @@ const KanbanStore = (function () {
         return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value).toUpperCase() : DEFAULT_TAG_COLOR;
     }
 
+    function normalizeLoadName(value) {
+        return String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+    }
+
     function normalizeStatusName(value) {
         return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
             .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -96,9 +103,10 @@ const KanbanStore = (function () {
 
     function withColumnStatusTag(tagIds, columnId) {
         const statusIds = statusTagIds();
-        const result = [...new Set(tagIds.filter(id => findTag(id) && !statusIds.includes(id)))];
         const targetTag = statusTagForColumn(columnId);
-        if (targetTag) result.push(targetTag.id);
+        const allowed = new Set(tagIds.filter(id => findTag(id) && (!statusIds.includes(id) || (targetTag && id === targetTag.id))));
+        const result = [...new Set(tagIds.filter(id => allowed.has(id)))];
+        if (targetTag && !result.includes(targetTag.id)) result.push(targetTag.id);
         return result;
     }
 
@@ -118,7 +126,7 @@ const KanbanStore = (function () {
 
     // -------------------- Conversão linha <-> objeto --------------------
     function rowToColumn(r) { return { id: r.id, title: r.title, position: r.position || 0, isPrivate: !!r.is_private, ownerId: r.owner_id || null, isArchived: !!r.is_archived }; }
-    function rowToTag(r) { return { id: r.id, name: r.name, color: safeColor(r.color) }; }
+    function rowToTag(r) { return { id: r.id, name: r.name, color: safeColor(r.color), position: r.position || 0 }; }
     function rowToTask(r) {
         return {
             id: r.id,
@@ -176,11 +184,12 @@ const KanbanStore = (function () {
     // -------------------- Carregamento --------------------
     async function load() {
         const c = client();
-        const [cols, tags, tasks, attachmentCounts] = await Promise.all([
+        const [cols, tags, tasks, attachmentCounts, profiles] = await Promise.all([
             run(c.from(T.columns).select('*').order('position'), 'Não foi possível carregar as colunas.'),
-            run(c.from(T.tags).select('*').order('created_at'), 'Não foi possível carregar as tags.'),
-            run(c.from(T.tasks).select('*, kanban_task_tags(tag_id)').order('position'), 'Não foi possível carregar as tarefas.'),
-            loadAttachmentCounts(c)
+            run(c.from(T.tags).select('*').order('position').order('created_at'), 'Não foi possível carregar as tags.'),
+            run(c.from(T.tasks).select('*, kanban_task_tags(tag_id, position)').order('position'), 'Não foi possível carregar as tarefas.'),
+            loadAttachmentCounts(c),
+            run(c.from(PROFILE_TABLE).select('id, username, avatar_url'), 'Não foi possível carregar os perfis.')
         ]);
         // Colunas arquivadas só chegam para quem as criou (RLS) e ficam fora do quadro.
         const allColumns = cols.map(rowToColumn).sort(byPosition);
@@ -188,6 +197,10 @@ const KanbanStore = (function () {
         data.archivedColumns = allColumns.filter(c => c.isArchived);
         data.tags = tags.map(rowToTag);
         data.tasks = tasks.map(rowToTask);
+        const avatarByName = new Map((profiles || []).map(p => [normalizeLoadName(p.username), p.avatar_url || '']));
+        data.tasks.forEach(task => {
+            if (task.assignee) task.assigneeAvatar = avatarByName.get(normalizeLoadName(task.assignee)) || '';
+        });
         data.tasks.forEach(task => { task.attachments = attachmentCounts.get(task.id) || 0; });
         commit();
     }
@@ -212,6 +225,7 @@ const KanbanStore = (function () {
         [COMMENT_TABLE, COMMENT_IMAGE_TABLE, PROFILE_TABLE].forEach(table => {
             channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => scheduleRefetch(true));
         });
+        channel.on('postgres_changes', { event: '*', schema: 'public', table: NOTIFICATION_TABLE }, () => scheduleRefetch(true));
         channel.subscribe(status => {
             if (status === 'SUBSCRIBED') console.log('[Supabase] Realtime conectado no Kanban.');
             else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('[Supabase] Realtime do Kanban com problema:', status);
@@ -266,7 +280,7 @@ const KanbanStore = (function () {
     async function getProfile(userId) {
         if (!userId) return null;
         const profile = await run(
-            client().from(PROFILE_TABLE).select('id, username, created_at, updated_at').eq('id', userId).maybeSingle(),
+            client().from(PROFILE_TABLE).select('id, username, avatar_url, created_at, updated_at').eq('id', userId).maybeSingle(),
             'Não foi possível carregar seu perfil.'
         );
         if (profile) profileCache.set(profile.id, profile);
@@ -287,7 +301,7 @@ const KanbanStore = (function () {
         const { data: profile, error } = await c.from(PROFILE_TABLE)
             .update({ username })
             .eq('id', authData.user.id)
-            .select('id, username, created_at, updated_at')
+            .select('id, username, avatar_url, created_at, updated_at')
             .single();
         if (error) {
             console.error('[Kanban] Falha ao atualizar username.', error);
@@ -307,6 +321,87 @@ const KanbanStore = (function () {
         }
         profileCache.set(profile.id, profile);
         return profile;
+    }
+
+    async function uploadAvatar(file) {
+        if (!file) throw new Error('Selecione uma imagem.');
+        if (!/^image\/(jpeg|png|gif|webp)$/.test(file.type)) throw new Error('Use uma imagem JPEG, PNG, GIF ou WebP.');
+        if (file.size > 5 * 1024 * 1024) throw new Error('A imagem deve ter no máximo 5 MB.');
+        const c = client();
+        const { data: authData, error: authError } = await c.auth.getUser();
+        if (authError || !authData.user) throw new Error('Entre novamente para alterar sua foto.');
+        const userId = authData.user.id;
+        const ext = (file.name.match(/\.(jpe?g|png|gif|webp)$/i) || ['.png'])[0].toLowerCase();
+        const path = `${userId}/${Date.now()}${ext}`;
+        await run(c.storage.from(AVATAR_BUCKET).upload(path, file, { upsert: true, cacheControl: '3600' }), 'Não foi possível enviar a foto.');
+        const { data: publicUrl } = c.storage.from(AVATAR_BUCKET).getPublicUrl(path);
+        const avatarUrl = publicUrl && publicUrl.publicUrl;
+        const { data: updatedProfile, error } = await c.from(PROFILE_TABLE)
+            .update({ avatar_url: avatarUrl })
+            .eq('id', userId)
+            .select('id, username, avatar_url')
+            .single();
+        if (error) {
+            console.error('[Kanban] Não foi possível vincular a foto ao perfil.', error);
+            try { await c.storage.from(AVATAR_BUCKET).remove([path]); }
+            catch (cleanupError) { console.warn('[Kanban] Não foi possível remover a foto enviada após falha ao vincular.', cleanupError); }
+            if (error.code === '42703' || /avatar_url/i.test(error.message || '')) {
+                throw new Error('A coluna avatar_url não existe. Execute a migração 20261130_kanban_profiles_tags_notifications.sql no Supabase e atualize o esquema da API.');
+            }
+            if (error.code === '42501') {
+                throw new Error('O banco recusou a gravação da foto. Execute a migração 20261130_kanban_profiles_tags_notifications.sql para liberar a atualização do perfil.');
+            }
+            if (error.code === 'PGRST116') {
+                throw new Error('Perfil não encontrado para vincular a foto. Entre novamente ou contate o administrador.');
+            }
+            throw new Error(`Não foi possível vincular a foto ao perfil${error.message ? `: ${error.message}` : '.'}`);
+        }
+        profileCache.set(updatedProfile.id, updatedProfile);
+        const profile = await getProfile(userId);
+        return profile;
+    }
+
+    async function removeAvatar() {
+        const c = client();
+        const { data: authData, error: authError } = await c.auth.getUser();
+        if (authError || !authData.user) throw new Error('Entre novamente para alterar sua foto.');
+        const userId = authData.user.id;
+        const profile = await getProfile(userId);
+        await run(c.from(PROFILE_TABLE).update({ avatar_url: null }).eq('id', userId).select('id, username, avatar_url').single(), 'Não foi possível remover a foto.');
+        if (profile && /^https?:\/\//i.test(profile.avatar_url || '')) {
+            try {
+                const marker = `/storage/v1/object/public/${AVATAR_BUCKET}/`;
+                const index = profile.avatar_url.indexOf(marker);
+                if (index >= 0) await c.storage.from(AVATAR_BUCKET).remove([decodeURIComponent(profile.avatar_url.slice(index + marker.length))]);
+            } catch (error) { console.warn('[Kanban] Não foi possível remover o arquivo antigo da foto.', error); }
+        }
+        profileCache.delete(userId);
+        return getProfile(userId);
+    }
+
+    async function getUnreadNotificationCount() {
+        const c = client();
+        const { data: authData, error: authError } = await c.auth.getUser();
+        if (authError || !authData.user) return 0;
+        const { count, error } = await c.from(NOTIFICATION_TABLE)
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', authData.user.id)
+            .is('viewed_at', null);
+        if (error) {
+            console.warn('[Kanban] Não foi possível carregar notificações.', error);
+            return 0;
+        }
+        return count || 0;
+    }
+
+    async function markNotificationsViewed() {
+        const c = client();
+        const { data: authData, error: authError } = await c.auth.getUser();
+        if (authError || !authData.user) return;
+        await run(c.from(NOTIFICATION_TABLE)
+            .update({ viewed_at: new Date().toISOString() })
+            .eq('user_id', authData.user.id)
+            .is('viewed_at', null), 'Não foi possível marcar as notificações como visualizadas.');
     }
 
     /**
@@ -355,7 +450,7 @@ const KanbanStore = (function () {
         if (userIds.length) {
             try {
                 const profiles = await run(
-                    c.from(PROFILE_TABLE).select('id, username').in('id', userIds),
+                    c.from(PROFILE_TABLE).select('id, username, avatar_url').in('id', userIds),
                     'Não foi possível carregar os usernames dos comentários.'
                 );
                 const loadedIds = new Set(profiles.map(profile => profile.id));
@@ -386,6 +481,9 @@ const KanbanStore = (function () {
             username: comment.user_id && profileCache.has(comment.user_id)
                 ? profileCache.get(comment.user_id).username
                 : null,
+            avatarUrl: comment.user_id && profileCache.has(comment.user_id)
+                ? profileCache.get(comment.user_id).avatar_url || ''
+                : '',
             images: signedImages.filter(image => image.commentId === comment.id)
         }));
     }
@@ -737,14 +835,15 @@ const KanbanStore = (function () {
         const task = findTask(taskId);
         if (!task) return;
         const valid = withColumnStatusTag(tagIds, task.columnId);
-        const remove = task.tagIds.filter(id => !valid.includes(id));
-        const add = valid.filter(id => !task.tagIds.includes(id));
         task.tagIds = valid;
         commit();
         await guarded(async () => {
             const c = client();
-            if (remove.length) await run(c.from(T.taskTags).delete().eq('task_id', taskId).in('tag_id', remove), 'Não foi possível atualizar as tags.');
-            if (add.length) await run(c.from(T.taskTags).insert(add.map(tag_id => ({ task_id: taskId, tag_id }))), 'Não foi possível atualizar as tags.');
+            await run(c.from(T.taskTags).delete().eq('task_id', taskId), 'Não foi possível atualizar as tags.');
+            if (valid.length) await run(
+                c.from(T.taskTags).insert(valid.map((tag_id, position) => ({ task_id: taskId, tag_id, position }))),
+                'Não foi possível atualizar as tags.'
+            );
         });
     }
 
@@ -835,11 +934,30 @@ const KanbanStore = (function () {
 
     // -------------------- Tags --------------------
     async function createTag(name, color) {
-        const row = await run(client().from(T.tags).insert({ name, color: safeColor(color) }).select().single(), 'Não foi possível criar a tag.');
+        const position = data.tags.reduce((max, tag) => Math.max(max, tag.position), -1) + 1;
+        const row = await run(client().from(T.tags).insert({ name, color: safeColor(color), position }).select().single(), 'Não foi possível criar a tag.');
         const tag = rowToTag(row);
         data.tags.push(tag);
         commit();
         return tag;
+    }
+
+    async function reorderTags(ids) {
+        const ordered = ids.map(id => findTag(id)).filter(Boolean);
+        if (ordered.length !== data.tags.length || new Set(ids).size !== data.tags.length) {
+            throw new Error('A ordem das tags está incompleta. Atualize o quadro e tente novamente.');
+        }
+        data.tags = ordered;
+        data.tags.forEach((tag, position) => { tag.position = position; });
+        commit();
+        await guarded(async () => {
+            const c = client();
+            await Promise.all(data.tags.map(tag => run(
+                c.from(T.tags).update({ position: tag.position }).eq('id', tag.id),
+                'Não foi possível salvar a ordem das tags.'
+            )));
+        });
+        return true;
     }
 
     async function updateTag(id, patch) {
@@ -861,10 +979,11 @@ const KanbanStore = (function () {
 
     return {
         init, load, getData, findTask, findColumn, findTag, activeTasks, archivedTasks,
-        listComments, createComment, deleteComment, getProfile, updateUsername,
+        listComments, createComment, deleteComment, getProfile, updateUsername, uploadAvatar, removeAvatar,
+        getUnreadNotificationCount, markNotificationsViewed,
         inspectAttachment, listTaskAttachments, uploadTaskAttachments, deleteTaskAttachment,
         createColumn, renameColumn, reorderColumns, deleteColumn, archiveColumn, restoreColumn, archivedColumnTasks,
         createTask, updateTask, setTaskTags, moveTask, archiveTask, deleteTask, restoreTask,
-        createTag, updateTag, deleteTag, safeColor, DEFAULT_TAG_COLOR, MAX_TASK_ATTACHMENTS
+        createTag, updateTag, deleteTag, reorderTags, safeColor, DEFAULT_TAG_COLOR, MAX_TASK_ATTACHMENTS
     };
 })();

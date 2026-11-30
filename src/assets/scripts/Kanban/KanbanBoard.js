@@ -400,6 +400,7 @@ const KanbanBoard = (function () {
     function addTag(name, color) { return act(() => store.createTag(name, color)); }
     function editTag(id, patch) { return act(() => store.updateTag(id, patch)); }
     function removeTag(id) { return act(() => store.deleteTag(id), 'Tag excluída.'); }
+    function reorderTags(ids) { return act(() => store.reorderTags(ids), 'Ordem das tags atualizada.'); }
 
     // -------------------- API de tela --------------------
     function setSearch(value) { state.filters.search = value.trim(); render(); }
@@ -456,7 +457,7 @@ const KanbanBoard = (function () {
         init, render,
         addTask, editTask, archiveTask, deleteTask, restoreTask, uploadAttachments,
         isNote, modalClosed, flushPendingRender, addColumn, renameColumn, moveColumn, deleteColumn, archiveColumn, restoreColumn,
-        addTag, editTag, removeTag,
+        addTag, editTag, removeTag, reorderTags,
         setSearch, setFilter, clearFilters, setGroupBy,
         getState: () => state,
         getColumns, activeFilterCount, GROUPS
