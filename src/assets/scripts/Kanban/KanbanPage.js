@@ -369,6 +369,7 @@ const KanbanPage = (function () {
                 $('kbImageLightboxImg').alt = image.querySelector('img').alt;
                 openModal($('kbImageLightbox'));
             }
+
             const deleteButton = target && target.closest('[data-delete-comment]');
             if (deleteButton) {
                 const taskId = activeCommentTaskId;
@@ -429,6 +430,19 @@ const KanbanPage = (function () {
                 submit.disabled = false;
                 submit.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i><span>Comentar</span>';
             }
+        });
+    }
+
+    function bindAvatarProtection() {
+        const protectedEvents = ['contextmenu', 'dragstart', 'copy', 'cut', 'selectstart'];
+        protectedEvents.forEach(type => {
+            document.addEventListener(type, event => {
+                const target = event.target;
+                if (!target || typeof target.closest !== 'function'
+                    || !target.closest('.kb-avatar, .kb-header-avatar, .kb-profile-photo-preview')) return;
+                event.preventDefault();
+                event.stopPropagation();
+            }, true);
         });
     }
 
@@ -1212,12 +1226,12 @@ const KanbanPage = (function () {
         const name = profile ? profile.username : '';
         const avatarUrl = profile && /^https?:\/\//i.test(profile.avatar_url || '') ? profile.avatar_url : '';
         const avatar = avatarUrl
-            ? `<img src="${esc(avatarUrl)}" alt="Foto de perfil">`
+            ? `<img src="${esc(avatarUrl)}" alt="Foto de perfil" draggable="false">`
             : KanbanCard.avatarHtml(name, '');
         preview.innerHTML = avatar;
         $('profilePhotoRemove').hidden = !avatarUrl;
         if (headerAvatar) headerAvatar.innerHTML = avatarUrl
-            ? `<img src="${esc(avatarUrl)}" alt="">`
+            ? `<img src="${esc(avatarUrl)}" alt="" draggable="false">`
             : KanbanCard.avatarHtml(name, '');
     }
 
@@ -1380,6 +1394,7 @@ const KanbanPage = (function () {
         bindToolbar();
         bindTaskModal();
         bindCommentsModal();
+        bindAvatarProtection();
         bindAttachments();
         bindTaskDelete();
         bindTagsModal();

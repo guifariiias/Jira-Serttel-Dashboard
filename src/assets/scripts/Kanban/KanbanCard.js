@@ -39,7 +39,7 @@ const KanbanCard = (function () {
     function avatarHtml(name, avatarUrl) {
         if (!name) return '<span class="kb-avatar kb-avatar--empty" aria-hidden="true"><i class="fas fa-user"></i></span>';
         if (/^https?:\/\//i.test(avatarUrl || '')) {
-            return `<img class="kb-avatar" src="${escapeHtml(avatarUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
+            return `<img class="kb-avatar" src="${escapeHtml(avatarUrl)}" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">`;
         }
         return `<span class="kb-avatar" style="--kb-hue:${avatarHue(name)}" aria-hidden="true">${escapeHtml(initials(name))}</span>`;
     }
