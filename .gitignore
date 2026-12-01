@@ -1,4 +1,3 @@
-# Pastas e arquivos que não devem aparecer no GitHub
 /backup/
 /desenvolvimento/
 /docs/
@@ -6,12 +5,12 @@
 /tests/
 /api/
 /src/
-/Estrutura_Chamados.xlsx
 /.env.example
 /.gitignore
 /gitignore
-/remover-do-github.sh
+/supabase_sql/
+/descontinuados/
 
-# Segredos locais
 .env
 .env.local
+.env.example

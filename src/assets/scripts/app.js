@@ -194,8 +194,8 @@
             restoreFilterValues();
             updateDashboard();
         } else if (keys.length) {
-            const agostoKey = buildMonthKey('Agosto', '2026');
-            const defaultMonthKey = keys.includes(agostoKey) ? agostoKey : keys[keys.length - 1];
+            const novembroKey = buildMonthKey('Novembro', '2026');
+            const defaultMonthKey = keys.includes(novembroKey) ? novembroKey : keys[keys.length - 1];
             loadSavedMonth(defaultMonthKey);
             restoreFilterValues();
             updateDashboard();
@@ -215,8 +215,7 @@
         hideLoadingOverlay(150);
     }
 
-    // Ponto de entrada: decide, com base na sessão do Supabase Auth, se mostra a tela de
-    // login ou libera o dashboard direto (sessão já persistida de uma visita anterior).
+
     (async function init() {
         initAuthListener();
         const session = await getCurrentSession();

@@ -41,9 +41,10 @@
         let changed = false;
         Object.keys(saved).forEach(k => {
             const mes = saved[k] && saved[k].mes;
-            if (typeof mes === 'string' && (mes.includes(',') || / e .+\//.test(mes))) {
+            if (typeof mes === 'string' && (mes.includes(',') || mes.includes('/') || / e .+\//.test(mes))) {
                 delete saved[k];
                 changed = true;
+                if (typeof deleteMonthFromSupabase === 'function') deleteMonthFromSupabase(k); // remove também do Supabase, senão volta no próximo sync
             }
         });
         if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));

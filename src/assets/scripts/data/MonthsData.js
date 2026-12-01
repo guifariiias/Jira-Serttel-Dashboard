@@ -629,81 +629,6 @@
         {chave:"TOTSVC-7924",resumo:"Eliezer - Notebook não reconhece impressora",setor:"Frota",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-31",atualizado:"2026-07-31"},
     ];
 
-    // -------------------- AGOSTO/2026 --------------------
-    const AGOSTO_DATA = [
-        {chave:"TOTSVC-7925",resumo:"Problema para realizar marcação CLock-in",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-03",atualizado:"2026-08-03"},
-        {chave:"TOTSVC-7926",resumo:"Criação de usuário - Protheus",setor:"SST",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-03",atualizado:"2026-08-03"},
-        {chave:"TOTSVC-7927",resumo:"PC pa 06 estava ligada e apareceu \"desligando\" n tela e desligou sem estralar nem ter fumaça e agora não liga mais.",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-03",atualizado:"2026-08-03"},
-        {chave:"TOTSVC-7928",resumo:"RESET SENHA TOTVS -SENHA JOVEM APRENDIZ BLOQUEADA - GABRIELLI STACKMAN DE ALMEIDA",setor:"Filial",relator:"TATIANE MACIEL BARROS ALMEIDA DE SOUZA",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-03",atualizado:"2026-08-04"},
-        {chave:"TOTSVC-7929",resumo:"Máquina Desligou Sozinha - CallCenter",setor:"Call Center",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-03",atualizado:"2026-08-03"},
-        {chave:"TOTSVC-7930",resumo:"Computador com horário errado - Callcenter",setor:"Call Center",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-03",atualizado:"2026-08-03"},
-        {chave:"TOTSVC-7931",resumo:"Liberação empresa 17",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-03",atualizado:"2026-08-03"},
-        {chave:"TOTSVC-7932",resumo:"Erro transmssão NFe",setor:"FIS",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-03",atualizado:"2026-08-03"},
-        {chave:"TOTSVC-7933",resumo:"Erro rejeição 1188",setor:"CTB",relator:"Adriano Gomes",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-03",atualizado:"2026-08-03"},
-        {chave:"TOTSVC-7934",resumo:"Desktop - Caruaru",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-03",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7935",resumo:"Zerar o Saldo - Santander Mobilicidade",setor:"FIN",relator:"Maíra Jennifer",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-04",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7936",resumo:"Erro CIPA",setor:"SST",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-04",atualizado:"2026-08-04"},
-        {chave:"TOTSVC-7937",resumo:"Ajuste na tabela SRR - Emprestimo",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-04",atualizado:"2026-08-04"},
-        {chave:"TOTSVC-7938",resumo:"AJUSTE DE DATA",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-04",atualizado:"2026-08-04"},
-        {chave:"TOTSVC-7939",resumo:"Configurar impressora",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7940",resumo:"LIBERAÇÃO ACESSO PORTAL RH",setor:"Filial",relator:"viviane.matias@serttel.com.br",prioridade:"Média",resolucao:"Itens concluídos",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7941",resumo:"Criar pasta ",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-06"},
-        {chave:"TOTSVC-7942",resumo:"Configuração e instalação de Notebook para nova colaboradora. ",setor:"DP",relator:"Viviana Lyra",prioridade:"Trivial",resolucao:"Itens concluídos",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7943",resumo:"Verificação de Duplicidade - Empresa 12",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7944",resumo:"Verificação de Duplicidade - Empresa 10",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7945",resumo:"Verificação de Duplicidade - Empresa 11",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7946",resumo:"Verificação de Duplicidade - Empresa 13",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7947",resumo:"Verificação de Duplicidade - Empresa 14",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7948",resumo:"Verificação de Duplicidade - Empresa 15",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7949",resumo:"Verificação de Duplicidade - Empresa 16",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7951",resumo:"Verificação de Duplicidade - Empresa 17",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7952",resumo:"Verificação de Duplicidade - Empresa 18",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7954",resumo:"Problemas no download dos vídeos",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-05",atualizado:"2026-08-06"},
-        {chave:"TOTSVC-7955",resumo:"Compra de material",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-05",atualizado:"2026-08-05"},
-        {chave:"TOTSVC-7957",resumo:"LIBERAÇÃO DO MEU USUÁRIO PARA FAZER PEDIDOS DE COMPRAS. ( DOOTAX)",setor:"CTB",relator:"THIAGO VINICIUS CAVALCANTI",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-06",atualizado:"2026-08-06"},
-        {chave:"TOTSVC-7958",resumo:"LANÇAMENTOS DE ENTRADA DO BANCO - IMPORTAÇÃO FINANCEIRO CONSÓRCIO 14 DNIT",setor:"CTB",relator:"THIAGO VINICIUS CAVALCANTI",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-06",atualizado:"2026-08-06"},
-        {chave:"TOTSVC-7959",resumo:"Alteração do dia da liberação da Folha",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-06",atualizado:"2026-08-06"},
-        {chave:"TOTSVC-7960",resumo:"inconsistência no saldo da tabela SE8",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-06",atualizado:"2026-08-06"},
-        {chave:"TOTSVC-7961",resumo:"Patch relatório ESTRUTURA MATR225 - Relação simplificada das estrutura",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-06",atualizado:"2026-08-06"},
-        {chave:"TOTSVC-7962",resumo:"Problemas de rede no notebook - Leandro SST",setor:"SST",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-06",atualizado:"2026-08-06"},
-        {chave:"TOTSVC-7963",resumo:"Zerar o Saldo Inicial do Banco do Brasil - Mobilicidade",setor:"FIN",relator:"Maíra Jennifer",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-06",atualizado:"2026-08-06"},
-        {chave:"TOTSVC-7964",resumo:"LIBERAÇÃO ACESSO PORTAL",setor:"Filial",relator:"viviane.matias@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-06",atualizado:"2026-08-06"},
-        {chave:"TOTSVC-7965",resumo:"LIBERAÇÃO DE ACESSO PARA EMISSÃO DE PEDIDO DE COMPRAS - CONSÓRCIOS",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-08-06",atualizado:"2026-08-07"},
-        {chave:"TOTSVC-7966",resumo:"Ajuste de Saldo Conta Aplicação BB - Mobilicidade ",setor:"FIN",relator:"Maíra Jennifer",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-06",atualizado:"2026-08-07"},
-        {chave:"TOTSVC-7967",resumo:"Configuração impressora - Deisi CPD",setor:"CPD",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-08-07",atualizado:"2026-08-07"},
-        {chave:"TOTSVC-7968",resumo:"Alteração tipo de documento",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-07",atualizado:"2026-08-07"},
-        {chave:"TOTSVC-7969",resumo:"Ajustes Férias - NOVAS VERBAS - Empresa 12 - Consórcio Carioca",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-07",atualizado:"2026-08-07"},
-        {chave:"TOTSVC-7970",resumo:"Exclusão de registros no CONTAS A PAGAR - Geraddo errado",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-07",atualizado:"2026-08-07"},
-        {chave:"TOTSVC-7971",resumo:"ACESSO A BASE 41- SÃO PAULO",setor:"Filial",relator:"TATIANE MACIEL BARROS ALMEIDA DE SOUZA",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-07",atualizado:"2026-08-13"},
-        {chave:"TOTSVC-7972",resumo:"Problema ao iniciar WebAgent - Kathia Filial SP",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-08-10",atualizado:"2026-08-10"},
-        {chave:"TOTSVC-7973",resumo:"Erro TAF",setor:"SST",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-10",atualizado:"2026-08-10"},
-        {chave:"TOTSVC-7974",resumo:"Atualização Banco de Dados empresas 15, 16, 17 e 18 - SD1/D1_CLVL",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-08-10",atualizado:"2026-08-10"},
-        {chave:"TOTSVC-7975",resumo:"Atualização TAF empresas 3, 12 e 14",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-10",atualizado:"2026-08-10"},
-        {chave:"TOTSVC-7976",resumo:"LIBERAÇÃO DE ACESSO PARA EMISSÃO DE PEDIDO DE COMPRAS - SERTTEL (MATRIZ-01)",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-10",atualizado:"2026-08-10"},
-        {chave:"TOTSVC-7977",resumo:"Ajuda com envio e aprovação de SC",setor:"Filial",relator:"julia cardozo coutinho",prioridade:"Alta",resolucao:"Recusado",criado:"2026-08-10",atualizado:"2026-08-11"},
-        {chave:"TOTSVC-7978",resumo:"Ajuste de saldo",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-10",atualizado:"2026-08-10"},
-        {chave:"TOTSVC-7979",resumo:"Cadastro de Tabela",setor:"FIS",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-10",atualizado:"2026-08-10"},
-        {chave:"TOTSVC-7980",resumo:"Usuário bloqueado",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-10",atualizado:"2026-08-10"},
-        {chave:"TOTSVC-7981",resumo:"Instalação de certificado",setor:"FIS",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-11",atualizado:"2026-08-11"},
-        {chave:"TOTSVC-7982",resumo:"Troca de senha",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-11",atualizado:"2026-08-11"},
-        {chave:"TOTSVC-7984",resumo:"instalação dos certificados em todas as filiais",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-11",atualizado:"2026-08-11"},
-        {chave:"TOTSVC-7985",resumo:"PC pa 06 com lenditão e sem aúdio desde o dia que desligou sozinha e foi consertada",setor:"Call Center",relator:"supervisao.callcenter@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-11",atualizado:"2026-08-12"},
-        {chave:"TOTSVC-7986",resumo:"instalação do certificado",setor:"JUR",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-11",atualizado:"2026-08-11"},
-        {chave:"TOTSVC-7987",resumo:"Erro na baixa - contas a receber",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-11",atualizado:"2026-08-11"},
-        {chave:"TOTSVC-7988",resumo:"Ajuste sala DP",setor:"DP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-11",atualizado:"2026-08-11"},
-        {chave:"TOTSVC-7989",resumo:"Ajustes itens filial 14",setor:"FIS",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-11",atualizado:"2026-08-12"},
-        {chave:"TOTSVC-7990",resumo:"Computador de Nycolas sem wi-fi",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-12",atualizado:"2026-08-12"},
-        {chave:"TOTSVC-7991",resumo:"Computadores de Filipe e Jefson sem acesso a internet",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-08-12",atualizado:"2026-08-12"},
-        {chave:"TOTSVC-7992",resumo:"Ajustes itens para emissão NFe filial 01 - 017912",setor:"FIS",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-12",atualizado:"2026-08-12"},
-        {chave:"TOTSVC-7993",resumo:"Problema para baixar arquivo",setor:"JUR",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-12",atualizado:"2026-08-12"},
-        {chave:"TOTSVC-7994",resumo:"Erro rejeição 930 - FIlial 06",setor:"FIS",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-12",atualizado:"2026-08-12"},
-        {chave:"TOTSVC-7995",resumo:"Rejeição NFe 1111",setor:"FIS",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-12",atualizado:"2026-08-12"},
-        {chave:"TOTSVC-7996",resumo:"Notebook com falha ao fechar tela",setor:"SUP",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-12",atualizado:"2026-08-12"},
-        {chave:"TOTSVC-7997",resumo:"Liberação de acesso empresa 18",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-13",atualizado:"2026-08-13"},
-        {chave:"TOTSVC-7998",resumo:"JESSICA BRUNNET - ACESSO AO SISTEMA PROTHEUS (Porto Digital)",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Média",resolucao:"Corrigido",criado:"2026-08-13",atualizado:"2026-08-13"},
-        {chave:"TOTSVC-7999",resumo:"Problema para iniciar sistema",setor:"JUR",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-08-13",atualizado:"2026-08-13"}
-    ];
-
     // ========================================================================
     // FILTROS POR MÊS 
     // ========================================================================
@@ -714,7 +639,7 @@
     const maioData      = APRIL_MAY_DATA.filter(i => i.criado && i.criado.startsWith('2026-05'));
     const junhoData     = JUNE_DATA.filter(i => i.criado && i.criado.startsWith('2026-06'));
     const julhoData     = JULHO_DATA.filter(i => i.criado && i.criado.startsWith('2026-07'));
-    const agostoData    = AGOSTO_DATA.filter(i => i.criado && i.criado.startsWith('2026-08'));
+    const agostoData    = [];
     const setembroData  = [];
     const outubroData   = [];
     const novembroData  = [];

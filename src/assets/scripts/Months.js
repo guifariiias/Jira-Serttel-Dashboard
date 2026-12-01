@@ -3,6 +3,7 @@
     function saveCurrentMonthState() {
         if (!allIssues.length || !config.mes) return;
         if (isMergedView) return; // não criar/gravar entrada na biblioteca ao visualizar múltiplos meses combinados
+        if (!MONTH_ORDER.includes(config.mes)) return; // nunca grava mês com nome inválido (ex.: 'Agosto/2026')
         const key = buildMonthKey(config.mes, config.ano);
         const activeSectorsArray = Array.from(activeSectors.entries()).filter(([,v])=>v).map(([k])=>k);
         saveMonth(key, {
@@ -158,6 +159,9 @@
             grid.innerHTML = '<div class="empty-saved"><i class="fas fa-inbox"></i>Nenhum mês disponível.<br>Entre em contato com o administrador.</div>';
             return;
         }
+        // Exclusão de meses desativada por enquanto: o botão "Excluir" não é mais renderizado no card,
+        // mas deleteImportedMonth() e o modal de confirmação continuam no código. Para reativar, devolva
+        // ao footer do card: <button type="button" class="btn-del-month" onclick="event.stopPropagation(); deleteImportedMonth('KEY')">
         grid.innerHTML = keys.map(k => {
             const e = saved[k];
             const isSelected = selectedMonthKeys.has(k);
@@ -168,9 +172,6 @@
                         <span class="month-count"><i class="fas fa-ticket-alt"></i> ${e.issues.length} chamados</span>
                         ${isImported ? `<div class="saved-month-card-footer">
                             <span class="month-source">${e.source}</span>
-                            <button type="button" class="btn-del-month" title="Excluir mês importado" onclick="event.stopPropagation(); deleteImportedMonth('${k}')">
-                                <i class="fas fa-trash"></i> Excluir
-                            </button>
                         </div>` : `<div class="saved-month-card-footer">
                             <span class="month-source">Base do sistema</span>
                         </div>`}
@@ -221,7 +222,8 @@
 
             isMergedView = entries.length > 1;
             allIssues = mergedIssues;
-            config.mes = periodoLabel;
+            // com 1 mês, usa o nome real (ex.: 'Agosto'); o rótulo combinado só vale para múltiplos meses
+            config.mes = entries.length === 1 ? entries[0].mes : periodoLabel;
             config.ano = entries[entries.length - 1].ano;
             config.dataInicio = inicio;
             config.dataFim = fim;

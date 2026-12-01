@@ -1,4 +1,4 @@
-    // =====================================================================
+// =====================================================================
     // Tema visual dos gráficos — paleta quente (mesma do restante do dashboard)
     // =====================================================================
     Chart.defaults.font.family = "'Inter', 'Segoe UI', Roboto, sans-serif";
@@ -190,6 +190,9 @@
             const volumeThresholds = opts && Array.isArray(opts.volumeThresholds) ? opts.volumeThresholds : [];
             const thresholdMinimum = volumeThresholds.reduce((minimum, threshold) =>
                 total > threshold.total ? Math.max(minimum, threshold.minimumCount) : minimum, minimumCount);
+            // Piso em % (independe do volume): com muitos meses selecionados, fatias pequenas ficavam
+            // com o rótulo espremido/sobreposto. Compara o valor já arredondado, igual ao exibido (1 casa).
+            const minimumPercent = opts && Number.isFinite(opts.minimumPercent) ? opts.minimumPercent : 0;
             const ctx = chart.ctx;
             ctx.save();
             ctx.textAlign = 'center';
@@ -200,6 +203,7 @@
                 const value = Number(data[i]) || 0;
                 const share = value / total;
                 if (value < thresholdMinimum || share <= 0) return;
+                if (Math.round(share * 1000) / 10 < minimumPercent) return;
                 const angle = (arc.startAngle + arc.endAngle) / 2;
                 const radius = (arc.innerRadius + arc.outerRadius) / 2;
                 const fontSize = share < 0.06 ? 8 : 11;
@@ -406,6 +410,7 @@
                 },
                 plugins: {
                     sliceLabels: {
+                        minimumPercent: 2.0,
                         minimumCount: 3,
                         volumeThresholds: [
                             { total: 240, minimumCount: 5 },
