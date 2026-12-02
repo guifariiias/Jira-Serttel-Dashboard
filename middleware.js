@@ -179,6 +179,7 @@ const PAGE = `<!doctype html>
     box-shadow: inset 0 0 0 1px var(--border);
   }
   .progress-bar {
+    display: none !important;
     position: absolute;
     top: 0;
     bottom: 0;
