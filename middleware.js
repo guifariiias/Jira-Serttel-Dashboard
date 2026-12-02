@@ -30,7 +30,7 @@ const PAGE = `<!doctype html>
 <title>Manutenção</title>
 <style>
   :root {
-    --bg: #0b1120;
+    --bg: #000000;
     --surface: #111a2e;
     --border: #1e293b;
     --text: #e2e8f0;
@@ -49,8 +49,8 @@ const PAGE = `<!doctype html>
     display: flex;
     flex-direction: column;
     background:
-      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(245,158,11,0.07), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 50% 100%, rgba(56,189,248,0.05), transparent 60%),
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(0, 0, 0, 0.07), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 50% 100%, rgba(27, 27, 27, 0.43), transparent 60%),
       var(--bg);
     color: var(--text);
     font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
