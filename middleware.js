@@ -26,159 +26,281 @@ const PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1120">
 <title>Manutenção</title>
 <style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111a2e;
+    --border: #1e293b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --accent: #f59e0b;
+    --accent-soft: rgba(245, 158, 11, 0.14);
+    --accent-line: rgba(245, 158, 11, 0.35);
+  }
+
   * { box-sizing: border-box; }
   html, body { min-height: 100%; }
+
   body {
     margin: 0;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background: #f4f7f9;
-    color: #334155;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(245,158,11,0.07), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 50% 100%, rgba(56,189,248,0.05), transparent 60%),
+      var(--bg);
+    color: var(--text);
     font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
+    position: relative;
+    overflow-x: hidden;
   }
+
+  /* Grade técnica sutil de fundo */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(148,163,184,0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,0.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+            mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Faixa de perigo no topo */
+  .hazard-strip {
+    position: relative;
+    z-index: 2;
+    height: 8px;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--accent) 0 12px,
+      transparent 12px 24px
+    );
+    opacity: 0.9;
+  }
+
   main {
+    position: relative;
+    z-index: 1;
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 32px 24px;
+    padding: 32px 24px 20px;
     text-align: center;
   }
-  .illustration {
-    width: min(320px, 72vw);
-    height: auto;
-    display: none;
-    margin: 0 0 10px;
+
+  /* Badge de status pulsante */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 15px;
+    margin-bottom: 22px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    border-radius: 999px;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
   }
+  .badge .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 0 rgba(245,158,11,0.55);
+    animation: pulse 1.8s ease-out infinite;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(245,158,11,0.55); }
+    100% { box-shadow: 0 0 0 12px rgba(245,158,11,0); }
+  }
+
+  /* Ilustração */
+  .illustration {
+    width: min(280px, 66vw);
+    height: auto;
+    display: block;
+    margin: 0 0 6px;
+    filter: drop-shadow(0 0 36px rgba(245,158,11,0.18));
+  }
+  .gear {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spin 26s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
   h1 {
     margin: 0;
-    color: #334155;
-    font-size: clamp(24px, 2.5vw, 32px);
+    font-size: clamp(26px, 3.2vw, 38px);
     line-height: 1.15;
-    letter-spacing: .04em;
+    letter-spacing: -0.01em;
     font-weight: 700;
+    background: linear-gradient(180deg, #f8fafc 0%, #94a3b8 100%);
+    -webkit-background-clip: text;
+            background-clip: text;
+    color: transparent;
   }
   .subtitle {
-    margin: 16px 0 0;
-    color: #64748b;
-    font-size: 13px;
-    line-height: 1.4;
-    letter-spacing: .2em;
+    margin: 14px 0 0;
+    max-width: 460px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.65;
+    letter-spacing: 0.01em;
   }
+
+  /* Barra de progresso indeterminada */
+  .progress {
+    margin-top: 30px;
+    width: min(300px, 70vw);
+    height: 4px;
+    border-radius: 999px;
+    background: var(--surface);
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .progress-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 42%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: slide 2s ease-in-out infinite;
+  }
+  @keyframes slide {
+    0%   { left: -42%; }
+    100% { left: 100%; }
+  }
+
   footer {
+    position: relative;
+    z-index: 1;
     width: 100%;
     padding: 0 0 22px;
-    color: #64748b;
+    color: var(--muted);
     font-size: 13px;
   }
   .contact {
     width: min(78%, 760px);
     margin: 0 auto;
     padding-top: 16px;
-    border-top: 1px solid #d8e0e7;
-    display: none;
+    border-top: 1px solid var(--border);
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: 14px 28px;
   }
   .contact strong {
-    color: #475569;
+    color: var(--text);
     font-weight: 600;
   }
   .contact a {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    color: inherit;
+    color: var(--muted);
     text-decoration: none;
+    transition: color .15s ease;
   }
   .contact a:hover, .contact a:focus-visible {
-    color: #334155;
+    color: var(--accent);
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .contact svg {
     width: 14px;
     height: 14px;
   }
+
   @media (max-width: 520px) {
-    main { padding: 28px 20px; }
+    main { padding: 26px 20px 16px; }
     footer { padding-bottom: 18px; }
     .contact {
       width: 84%;
       flex-direction: column;
       gap: 12px;
+      text-align: center;
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gear, .badge .dot, .progress-bar { animation: none; }
   }
 </style>
 </head>
 <body>
+<div class="hazard-strip" aria-hidden="true"></div>
 <main>
-  <svg class="illustration" viewBox="0 0 300 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Profissional trabalhando ao lado de um servidor">
-    <ellipse cx="151" cy="205" rx="112" ry="7" fill="#EDF0F3"/>
-    <ellipse cx="53" cy="174" rx="19" ry="4" fill="#EEF0F2"/>
-    <ellipse cx="230" cy="187" rx="27" ry="5" fill="#EEF0F2"/>
-    <path d="M112 198H163" stroke="#26364F" stroke-width="9" stroke-linecap="round"/>
-    <path d="M119 173L112 198M159 173L163 198" stroke="#26364F" stroke-width="7" stroke-linecap="round"/>
-    <path d="M120 168L112 198" stroke="#4A5B78" stroke-width="4" stroke-linecap="round"/>
-    <path d="M159 168L163 198" stroke="#4A5B78" stroke-width="4" stroke-linecap="round"/>
+  <span class="badge"><span class="dot" aria-hidden="true"></span>Manutenção em andamento</span>
 
-    <path d="M111 91C108 82 111 72 118 66C122 63 127 62 131 63L148 71C155 74 159 82 158 90L155 119H112L111 91Z" fill="#26364F"/>
-    <path d="M121 66C119 56 126 48 136 48C146 48 152 55 150 65C149 74 143 79 136 79C128 79 123 74 121 66Z" fill="#FCC8B8"/>
-    <path d="M123 57C123 48 131 42 139 44C145 45 149 50 149 56C145 53 141 51 136 52C132 53 128 57 123 57Z" fill="#26364F"/>
-    <path d="M123 56C120 55 117 58 118 61C119 65 122 66 125 64" fill="#FCC8B8"/>
-    <path d="M145 58C148 57 151 59 151 62C150 65 147 66 145 64" fill="#FCC8B8"/>
-    <path d="M143 62C145 62 146 64 145 66" stroke="#26364F" stroke-width="1.5" stroke-linecap="round"/>
-    <circle cx="141" cy="58" r="1" fill="#26364F"/>
+  <svg class="illustration" viewBox="0 0 280 240" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Engrenagem com chave inglesa em manutenção">
+    <defs>
+      <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.18"/>
+        <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
 
-    <path d="M112 88L101 122L127 127L131 92L112 88Z" fill="#26364F"/>
-    <path d="M131 92L156 111L148 124L126 112L131 92Z" fill="#26364F"/>
-    <path d="M101 122L112 165L126 164L127 127L101 122Z" fill="#26364F"/>
-    <path d="M155 111L176 107L182 112L158 122L155 111Z" fill="#26364F"/>
-    <path d="M173 106L183 111" stroke="#26364F" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="140" cy="120" r="118" fill="url(#glow)"/>
 
-    <rect x="171" y="106" width="48" height="7" rx="3.5" fill="#26364F"/>
-    <rect x="176" y="111" width="38" height="31" rx="3" fill="#26364F"/>
-    <rect x="181" y="116" width="28" height="20" rx="1.5" fill="#F8FAFB"/>
-    <path d="M176 142H214" stroke="#26364F" stroke-width="6" stroke-linecap="round"/>
+    <!-- Engrenagem -->
+    <g transform="translate(140 120)">
+      <g class="gear">
+        <g fill="#1e293b">
+          <rect x="-9" y="-72" width="18" height="24" rx="3"/>
+          <rect x="-9" y="-72" width="18" height="24" rx="3" transform="rotate(45)"/>
+          <rect x="-9" y="-72" width="18" height="24" rx="3" transform="rotate(90)"/>
+          <rect x="-9" y="-72" width="18" height="24" rx="3" transform="rotate(135)"/>
+          <rect x="-9" y="-72" width="18" height="24" rx="3" transform="rotate(180)"/>
+          <rect x="-9" y="-72" width="18" height="24" rx="3" transform="rotate(225)"/>
+          <rect x="-9" y="-72" width="18" height="24" rx="3" transform="rotate(270)"/>
+          <rect x="-9" y="-72" width="18" height="24" rx="3" transform="rotate(315)"/>
+          <circle r="56"/>
+        </g>
+        <circle r="42" fill="none" stroke="#334155" stroke-width="1.5"/>
+        <circle r="16" fill="#0b1120" stroke="#f59e0b" stroke-width="2"/>
+        <circle r="5" fill="#f59e0b"/>
+      </g>
+    </g>
 
-    <rect x="210" y="82" width="5" height="16" rx="2.5" transform="rotate(38 210 82)" fill="#26364F"/>
-    <circle cx="210" cy="79" r="4" fill="#26364F"/>
-
-    <path d="M112 165L104 177L91 175L89 181L110 185L126 164L112 165Z" fill="#26364F"/>
-    <path d="M89 181L110 185" stroke="#26364F" stroke-width="5" stroke-linecap="round"/>
-    <path d="M89 181L82 184" stroke="#26364F" stroke-width="5" stroke-linecap="round"/>
-    <path d="M126 164L135 175L150 176L153 181L131 183L112 165Z" fill="#26364F"/>
-    <path d="M131 183L153 181" stroke="#26364F" stroke-width="5" stroke-linecap="round"/>
-    <path d="M153 181L162 184" stroke="#26364F" stroke-width="5" stroke-linecap="round"/>
-    <path d="M91 175L105 177" stroke="#F05B50" stroke-width="3" stroke-linecap="round"/>
-
-    <rect x="206" y="151" width="59" height="14" rx="2" fill="#26364F"/>
-    <rect x="206" y="169" width="59" height="14" rx="2" fill="#26364F"/>
-    <rect x="206" y="187" width="59" height="14" rx="2" fill="#26364F"/>
-    <rect x="213" y="156" width="24" height="3" rx="1.5" fill="#F8FAFB"/>
-    <rect x="213" y="174" width="24" height="3" rx="1.5" fill="#F8FAFB"/>
-    <rect x="213" y="192" width="24" height="3" rx="1.5" fill="#F8FAFB"/>
-    <circle cx="253" cy="158" r="2" fill="#26364F"/>
-    <circle cx="259" cy="158" r="2" fill="#26364F"/>
-    <circle cx="253" cy="176" r="2" fill="#26364F"/>
-    <circle cx="259" cy="176" r="2" fill="#26364F"/>
-    <circle cx="253" cy="194" r="2" fill="#26364F"/>
-    <circle cx="259" cy="194" r="2" fill="#26364F"/>
-
-    <path d="M72 188C72 184 75 181 79 181C82 181 85 183 86 186" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+    <!-- Chave inglesa -->
+    <g transform="translate(140 120) rotate(-35) translate(-78 -78)">
+      <g transform="scale(6.5)">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+              fill="#0f172a" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
   </svg>
-  <h1>Site em Manutenção!</h1>
-  <p class="subtitle">VOLTAREMOS EM BREVE</p>
+
+  <h1>Site em manutenção</h1>
+  <p class="subtitle">Estamos realizando uma manutenção programada para melhorar sua experiência. Voltamos em breve.</p>
+
+  <div class="progress" role="progressbar" aria-label="Manutenção em andamento">
+    <div class="progress-bar"></div>
+  </div>
 </main>
 <footer>
   <div class="contact">
-    <strong>Você pode entrar em contato:</strong>
+    <strong>Precisa de ajuda? Fale com a gente:</strong>
     <a href="tel:+551112345678">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.63 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.3 1.73.51 2.63.63A2 2 0 0 1 22 16.92z"/></svg>
       +55 11 1234-5678
