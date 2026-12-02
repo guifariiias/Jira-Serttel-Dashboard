@@ -26,11 +26,11 @@ const PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#06110b">
+<meta name="theme-color" content="#000000">
 <title>Manutenção</title>
 <style>
   :root {
-    --bg: #020805;
+    --bg: #000000;
     --surface: #111a2e;
     --border: #1e293b;
     --text: #e2e8f0;
@@ -48,30 +48,12 @@ const PAGE = `<!doctype html>
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background:
-      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(52, 211, 153, 0.12), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 50% 100%, rgba(16, 185, 129, 0.32), transparent 60%),
-      var(--bg);
+    background: var(--bg);
     color: var(--text);
     font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     position: relative;
     overflow-x: hidden;
-  }
-
-  /* Grade técnica sutil de fundo */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(148,163,184,0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(148,163,184,0.045) 1px, transparent 1px);
-    background-size: 44px 44px;
-    -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
-            mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
-    pointer-events: none;
-    z-index: 0;
   }
 
   /* Faixa de perigo no topo */
@@ -282,7 +264,7 @@ const PAGE = `<!doctype html>
           <circle r="56"/>
         </g>
         <circle r="42" fill="none" stroke="#334155" stroke-width="1.5"/>
-        <circle r="16" fill="#06110b" stroke="#34d399" stroke-width="2"/>
+        <circle r="16" fill="#000000" stroke="#34d399" stroke-width="2"/>
         <circle r="5" fill="#34d399"/>
       </g>
     </g>
