@@ -102,7 +102,7 @@ const PAGE = `<!doctype html>
 
   /* Badge de status pulsante */
   .badge {
-    display: none;
+    display: none !important;
     display: inline-flex;
     align-items: center;
     gap: 9px;
@@ -201,7 +201,7 @@ const PAGE = `<!doctype html>
     font-size: 13px;
   }
   .contact {
-    display: none;
+    display: none !important;
     width: min(78%, 760px);
     margin: 0 auto;
     padding-top: 16px;
