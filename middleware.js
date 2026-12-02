@@ -169,6 +169,7 @@ const PAGE = `<!doctype html>
 
   /* Barra de progresso indeterminada */
   .progress {
+    display: none !important;
     margin-top: 30px;
     width: min(300px, 70vw);
     height: 4px;
