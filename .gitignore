@@ -1,7 +1,9 @@
+
+# Pastas que não devem ser versionadas
 /backup/
 /desenvolvimento/
-/supabase_sql
-/descontinuados
+/supabase_sql/
+/descontinuados/
 /docs/
 /supabase/
 /tests/
@@ -12,6 +14,10 @@
 /gitignore
 
 
+# Arquivos de ambiente
 .env
 .env.local
 .env.example
+
+# Outros arquivos
+*.zip
