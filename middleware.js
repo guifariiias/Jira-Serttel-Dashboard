@@ -26,28 +26,59 @@ const PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Em manutenção</title>
+<title>Em manutenção · Serttel</title>
 <style>
-  :root { color-scheme: light dark; --bg:#f4f6fa; --fg:#1b2333; --muted:#5b667a; --card:#fff; --accent:#1f6feb; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0f1420; --fg:#e8ecf4; --muted:#9aa6bd; --card:#171e2e; --accent:#58a6ff; } }
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f7fb; --card: #ffffff; --fg: #111827; --muted: #6b7280;
+    --line: #e5e7eb; --accent: #00703c; --accent-soft: #e6f4ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1020; --card: #131a2e; --fg: #f3f4f6; --muted: #9ca3af;
+      --line: #232c45; --accent: #34d399; --accent-soft: #11291f;
+    }
+  }
   * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px;
-         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); }
-  main { max-width:460px; text-align:center; background:var(--card); padding:40px 32px; border-radius:16px;
-         box-shadow:0 8px 30px rgba(0,0,0,.12); }
-  img { max-width:160px; height:auto; margin-bottom:20px; }
-  h1 { font-size:1.5rem; margin:0 0 12px; }
-  p { margin:0 0 8px; line-height:1.55; color:var(--muted); }
-  .bar { height:4px; width:64px; margin:20px auto 0; border-radius:2px; background:var(--accent); }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: grid; place-items: center; padding: 24px;
+    background: var(--bg); color: var(--fg);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main {
+    width: 100%; max-width: 440px; text-align: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 44px 32px 36px; box-shadow: 0 10px 40px rgba(15, 23, 42, .08);
+  }
+  .logo { max-width: 110px; height: auto; border-radius: 16px; margin: 0 auto 28px; display: block; }
+  .icon {
+    width: 64px; height: 64px; margin: 0 auto 20px; border-radius: 18px;
+    display: grid; place-items: center; background: var(--accent-soft); color: var(--accent);
+  }
+  .icon svg { width: 30px; height: 30px; }
+  h1 { margin: 0 0 10px; font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; }
+  p { margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.6; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 26px;
+    padding: 7px 14px; border-radius: 999px; font-size: .8125rem; font-weight: 500;
+    color: var(--accent); background: var(--accent-soft);
+  }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 </style>
 </head>
 <body>
 <main>
-  <img src="/src/assets/images/serttel-logo.png" alt="Serttel" onerror="this.style.display='none'">
+  <img class="logo" src="/src/assets/images/serttel-logo.png" alt="Serttel" onerror="this.style.display='none'">
+  <div class="icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>
+    </svg>
+  </div>
   <h1>Estamos em manutenção</h1>
-  <p>Estamos fazendo melhorias no sistema.</p>
-  <p>Volte em alguns minutos.</p>
-  <div class="bar"></div>
+  <p>Estamos fazendo melhorias no sistema para você. Voltamos em instantes.</p>
+  <span class="pill"><i></i>Volte em alguns minutos</span>
 </main>
 </body>
 </html>`;
