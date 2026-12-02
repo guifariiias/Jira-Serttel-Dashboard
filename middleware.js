@@ -291,7 +291,7 @@ const PAGE = `<!doctype html>
     <g transform="translate(140 120) rotate(-35) translate(-78 -78)">
       <g transform="scale(6.5)">
         <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
-              fill="#0f172a" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              fill="#0f172a" stroke="#14995f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
       </g>
     </g>
   </svg>
