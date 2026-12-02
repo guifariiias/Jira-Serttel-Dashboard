@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="auth-checking">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Quadro de Tarefas - Dashboard</title>
+    <script>try{var m=navigator.deviceMemory,c=navigator.hardwareConcurrency;if((m&&m<=4)||(c&&c<=4))document.documentElement.classList.add('perf-lite')}catch(e){}</script>
+    <script>try{if(localStorage.getItem('serttel_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
+    <script>setTimeout(function(){document.documentElement.classList.remove('auth-checking')},10000)</script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Vercel Web Analytics -->
+    <script>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <!-- Vercel Speed Insights -->
+    <script>
+      window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>
+    <link rel="stylesheet" href="assets/styles/main.css">
+    <link rel="stylesheet" href="assets/styles/sidebar.css">
+    <link rel="stylesheet" href="assets/styles/kanban.css">
+</head>
+<body data-page="kanban" class="page-kanban">
+<div id="jsTooltip" role="tooltip"></div>
+<div class="sr-only" id="kbLive" aria-live="polite"></div>
+<div class="kb-toast" id="kbToast" role="status"></div>
+
+<div class="app-shell blurred" id="dashboardShell">
+
+    <aside class="sidebar" id="appSidebar" aria-label="Navegação principal">
+        <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="appSidebar" aria-label="Recolher menu" title="Recolher menu">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+        </button>
+        <div class="sidebar-brand">
+<!--            <img class="sidebar-brand-logo" src="assets/images/serttel-logo.png" alt=""> -->
+            <div class="sidebar-brand-text">
+                <strong>SERTTEL</strong>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav" id="sidebarNav">
+            <div id="sidebarNavItems"></div>
+            <div class="sidebar-mobile-actions" id="sidebarMobileActions">
+                <span class="sidebar-nav-label sidebar-mobile-actions-label">Ações</span>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-footer-meta"><i class="fas fa-cloud"></i> Quadro sincronizado em tempo real</div>
+        </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="document.getElementById('appSidebar').classList.remove('open')"></div>
+
+    <div class="main-area">
+        <header class="topbar">
+            <button class="sidebar-burger" id="sidebarBurger" type="button" onclick="document.getElementById('appSidebar').classList.toggle('open')" aria-label="Abrir menu">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="topbar-titles">
+                <h1>Quadro de Tarefas</h1>
+                <nav class="kb-breadcrumb" aria-label="Você está em">
+                    <a href="index.html">Dashboard</a>
+                   <span class="kb-breadcrumb-sep" aria-hidden="true">/</span> 
+                    <span aria-current="page">Quadro de Tarefas</span>
+                </nav>
+            </div>
+            <div class="topbar-actions" id="topbarActions">
+                <button class="btn-header btn-header-ghost" type="button" id="profileBtn" aria-label="Editar username" data-tip="Editar username">
+                    <span id="profileButtonAvatar" class="kb-header-avatar"><i class="fas fa-user" aria-hidden="true"></i></span>
+                    <span class="btn-header-label" id="profileButtonLabel">Perfil</span>
+                </button>
+                <button class="theme-toggle" id="themeToggleBtn" type="button" aria-pressed="false" aria-label="Alternar tema" data-tip="Alternar tema">
+                    <i id="themeToggleIcon" class="fas fa-moon theme-toggle-moon" aria-hidden="true"></i>
+                    <span class="btn-header-label">Alternar tema</span>
+                </button>
+                <button class="btn-header btn-header-ghost btn-header-danger" type="button" id="logoutBtn" aria-label="Sair" data-tip="Sair">
+                    <i class="fas fa-right-from-bracket" aria-hidden="true"></i>
+                    <span class="btn-header-label">Sair</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="kb-page">
+            <div class="kb-toolbar" role="toolbar" aria-label="Ações do quadro">
+                <div class="kb-search">
+                    <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" id="kbSearch" placeholder="Buscar por chave ou resumo..." aria-label="Buscar tarefas por chave ou resumo" autocomplete="off">
+                    <button class="kb-search-clear" id="kbSearchClear" type="button" aria-label="Limpar busca" hidden><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                </div>
+
+                <div class="kb-toolbar-actions">
+                    <div class="kb-popover-wrap">
+                        <button class="kb-btn" id="kbFilterBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="kbFilterPanel">
+                            <i class="fas fa-filter" aria-hidden="true"></i> Filtro
+                            <span class="kb-btn-badge" id="kbFilterCount" hidden>0</span>
+                        </button>
+                        <div class="kb-popover kb-filter-panel" id="kbFilterPanel">
+                            <label class="kb-field"><span>Responsável</span>
+                                <select id="kbFilterAssignee" class="kb-input"></select></label>
+                            <label class="kb-field"><span>Prioridade</span>
+                                <select id="kbFilterPriority" class="kb-input"></select></label>
+                            <label class="kb-field"><span>Setor</span>
+                                <select id="kbFilterSector" class="kb-input"></select></label>
+                            <button class="kb-link-btn" id="kbFilterClear" type="button">Limpar filtros</button>
+                        </div>
+                    </div>
+
+                    <div class="kb-popover-wrap">
+                        <button class="kb-btn" id="kbGroupBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="kbGroupMenu">
+                            <i class="fas fa-table-cells-large" aria-hidden="true"></i> Agrupar por: <strong id="kbGroupLabel">Status</strong>
+                            <i class="fas fa-chevron-down kb-btn-caret" aria-hidden="true"></i>
+                        </button>
+                        <div class="kb-popover kb-group-menu" id="kbGroupMenu" role="menu">
+                            <button type="button" role="menuitemradio" aria-checked="true" data-group="status"><i class="fas fa-check" aria-hidden="true"></i> Status</button>
+                            <button type="button" role="menuitemradio" aria-checked="false" data-group="priority"><i class="fas fa-check" aria-hidden="true"></i> Prioridade</button>
+                            <button type="button" role="menuitemradio" aria-checked="false" data-group="assignee"><i class="fas fa-check" aria-hidden="true"></i> Responsável</button>
+                        </div>
+                    </div>
+
+                    <button class="kb-btn" id="kbTagsBtn" type="button">
+                        <i class="fas fa-tags" aria-hidden="true"></i> Tags
+                    </button>
+
+                    <button class="kb-btn" id="kbArchiveBtn" type="button">
+                        <i class="fas fa-box-archive" aria-hidden="true"></i> Arquivadas
+                        <span class="kb-btn-badge" id="kbArchiveCount" hidden>0</span>
+                    </button>
+
+                    <button class="kb-btn kb-btn-primary" id="kbCreateBtn" type="button">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Criar Nova Tarefa
+                    </button>
+                </div>
+            </div>
+
+            <div class="kb-board" id="kbBoard" aria-label="Colunas do quadro Kanban"></div>
+<!--            <p class="kb-hint">Arraste os cartões entre as colunas (e as colunas pela alça ⠿). Duplo clique edita; pelo teclado, foque um cartão e use Alt + ← / →.</p> -->
+        </main>
+    </div>
+</div>
+
+<!-- Criar / editar tarefa e acompanhar comentários -->
+<div class="modal-overlay" id="kbTaskModal" role="dialog" aria-modal="true" aria-labelledby="kbTaskHeading">
+    <div class="modal kb-task-modal is-create">
+        <header class="kb-task-topbar">
+            <div class="kb-task-topbar-main">
+                <!-- Coluna da tarefa: sem controle visível (mover = arrastar o cartão); guarda o valor para salvar/criar -->
+                <select id="kbTaskColumn" class="kb-input" form="kbTaskForm" aria-hidden="true" tabindex="-1" hidden data-no-enhance></select>
+                <div class="kb-task-heading-group">
+                    <h2 id="kbTaskHeading"><i class="fas fa-plus" aria-hidden="true"></i> Criar nova tarefa</h2>
+                    <p id="kbTaskIntro">A chave do chamado é gerada automaticamente.</p>
+                </div>
+            </div>
+            <button class="kb-icon-btn kb-task-close" id="kbTaskClose" type="button" aria-label="Fechar tarefa"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </header>
+        <div class="kb-task-layout">
+            <form id="kbTaskForm" class="kb-task-main" novalidate>
+                <label class="kb-task-title-label" for="kbTaskSummary">Resumo da tarefa</label>
+                <input type="text" id="kbTaskSummary" class="kb-input kb-task-title" maxlength="120" placeholder="Resumo da tarefa" autocomplete="off" required>
+                <label class="kb-field kb-task-description"><span><i class="fas fa-align-left" aria-hidden="true"></i> Descrição</span>
+                    <textarea id="kbTaskDescription" class="kb-input kb-textarea" rows="4" maxlength="2000" placeholder="Adicione uma descrição mais detalhada..."></textarea></label>
+                <section class="kb-field kb-attachments" id="kbAttachments" aria-label="Anexos da tarefa">
+                    <span class="kb-field-head"><span><i class="fas fa-paperclip" aria-hidden="true"></i> Anexos <em class="kb-optional">(imagens e PDFs)</em></span>
+                        <button class="kb-link-btn" type="button" id="kbAttachPick">Adicionar arquivos</button></span>
+                    <div class="kb-dropzone" id="kbAttachDrop" tabindex="0" role="button" aria-label="Adicionar anexos: arraste arquivos, cole uma imagem ou pressione Enter para escolher">
+                        <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i>
+                        <span>Arraste arquivos aqui, cole uma imagem (Ctrl+V) ou clique para escolher</span>
+                        <small>JPEG, PNG, GIF ou WebP (até 5 MB) · PDF (até 10 MB) · até 10 por tarefa</small>
+                    </div>
+                    <input type="file" id="kbAttachInput" class="sr-only" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
+                    <ul class="kb-attach-list" id="kbAttachList" aria-live="polite"></ul>
+                    <p class="kb-attach-note" id="kbAttachNote" hidden></p>
+                    <div class="kb-form-error" id="kbAttachError" role="alert"></div>
+                </section>
+                <section class="kb-task-details" id="kbTaskDetails" aria-label="Detalhes da tarefa">
+                    <div id="kbTaskMetaFields">
+                    <div class="kb-field-row">
+                        <label class="kb-field"><span>Setor</span><select id="kbTaskSector" class="kb-input"></select></label>
+                        <label class="kb-field"><span>Prioridade</span><select id="kbTaskPriority" class="kb-input"></select></label>
+                    </div>
+                    <label class="kb-field"><span>Responsável</span><select id="kbTaskAssignee" class="kb-input"></select></label>
+                    </div>
+                    <div class="kb-field kb-due-field">
+                        <span class="kb-field-head"><span>Prazo <em class="kb-optional">(opcional)</em></span>
+                            <button class="kb-link-btn" type="button" id="kbTaskDueClear" hidden>Remover prazo</button></span>
+                        <input type="date" id="kbTaskDue" class="kb-input kb-date-input" aria-label="Prazo da tarefa">
+                    </div>
+                    <div class="kb-field">
+                        <span class="kb-field-head">Tags de status
+                            <button class="kb-link-btn" type="button" id="kbTaskManageTags">Gerenciar tags</button></span>
+                        <small class="kb-tag-order-hint">A ordem definida em “Gerenciar tags” é aplicada a todos os cards.</small>
+                        <div class="kb-tag-options" id="kbTaskTags"></div>
+                    </div>
+                </section>
+                <div class="kb-form-error" id="kbTaskError" role="alert"></div>
+                <div class="modal-footer kb-task-footer">
+                    <button class="btn-cancel" type="button" id="kbTaskCancel">Fechar</button>
+                    <button class="kb-btn kb-btn-primary" type="submit" id="kbTaskSubmit"><i id="kbTaskSubmitIcon" class="fas fa-plus" aria-hidden="true"></i> <span id="kbTaskSubmitLabel">Criar tarefa</span></button>
+                </div>
+            </form>
+            <aside class="kb-task-comments" id="kbTaskComments" aria-label="Comentários da tarefa">
+                <div class="kb-comments-heading">
+                    <h3><i class="far fa-comment-dots" aria-hidden="true"></i> Comentários e atividade</h3>
+                </div>
+                <ul class="kb-comment-list" id="kbCommentList" aria-live="polite"></ul>
+                <form class="kb-comment-composer" id="kbCommentForm" novalidate>
+                    <label class="sr-only" for="kbCommentContent">Escrever um comentário</label>
+                    <textarea class="kb-input kb-textarea" id="kbCommentContent" rows="2" maxlength="2000" placeholder="Escrever um comentário..." required></textarea>
+                    <div class="kb-comment-compose-actions">
+                        <label class="kb-comment-upload" for="kbCommentImages" title="Anexar imagens ou PDFs"><i class="fas fa-paperclip" aria-hidden="true"></i><span class="kb-comment-attachment-status" id="kbCommentImagesLabel">Selecionar arquivos</span>
+                            <input id="kbCommentImages" type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.pdf" multiple aria-label="Selecionar imagens ou PDFs"></label>
+                        <span class="kb-comment-help">Até 5 arquivos · imagem 5 MB, PDF 10 MB</span>
+                        <button class="kb-btn kb-btn-primary" type="submit" id="kbCommentSubmit"><i class="fas fa-paper-plane" aria-hidden="true"></i><span>Comentar</span></button>
+                    </div>
+                    <div class="kb-form-error" id="kbCommentError" role="alert"></div>
+                </form>
+            </aside>
+        </div>
+    </div>
+</div>
+
+<!-- Visualização ampliada de imagem -->
+<div class="modal-overlay kb-image-lightbox" id="kbImageLightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
+    <button class="kb-image-lightbox-close" id="kbImageLightboxClose" type="button" aria-label="Fechar imagem"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    <img id="kbImageLightboxImg" alt="">
+</div>
+
+<!-- Confirmar exclusão da tarefa -->
+<div class="modal-overlay" id="kbTaskDeleteModal" role="dialog" aria-modal="true" aria-labelledby="kbTaskDeleteHeading">
+    <div class="modal kb-create-modal">
+        <h2 id="kbTaskDeleteHeading"><i class="fas fa-trash"></i> Excluir tarefa</h2>
+        <p class="modal-desc" id="kbTaskDeleteText"></p>
+        <div class="modal-footer">
+            <button class="btn-cancel" type="button" id="kbTaskDeleteCancel">Cancelar</button>
+            <button class="btn-confirm-logout" type="button" id="kbTaskDeleteConfirm"><i class="fas fa-trash"></i> Excluir tarefa</button>
+        </div>
+    </div>
+</div>
+
+<!-- Gerenciar tags -->
+<div class="modal-overlay" id="kbTagsModal" role="dialog" aria-modal="true" aria-labelledby="kbTagsHeading">
+    <div class="modal kb-create-modal">
+        <h2 id="kbTagsHeading"><i class="fas fa-tags"></i> Tags de status</h2>
+        <p class="modal-desc">Arraste pelas alças para definir a ordem global exibida em todos os cards. Crie tags e escolha a cor de cada uma; as alterações são salvas na hora.</p>
+        <div class="kb-tags-list" id="kbTagsList"></div>
+        <form class="kb-tag-form" id="kbTagForm" novalidate>
+            <input type="color" id="kbTagColor" class="kb-color" value="#17a35f" aria-label="Cor da nova tag">
+            <input type="text" id="kbTagName" class="kb-input" maxlength="30" placeholder="Nome da nova tag" autocomplete="off" aria-label="Nome da nova tag">
+            <button class="kb-btn kb-btn-primary" type="submit"><i class="fas fa-plus" aria-hidden="true"></i> Adicionar</button>
+        </form>
+        <div class="modal-footer">
+            <button class="btn-cancel" type="button" id="kbTagsClose">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Tarefas arquivadas -->
+<div class="modal-overlay" id="kbArchiveModal" role="dialog" aria-modal="true" aria-labelledby="kbArchiveHeading">
+    <div class="modal kb-create-modal kb-archive-modal">
+        <h2 id="kbArchiveHeading"><i class="fas fa-box-archive"></i> Arquivadas</h2>
+        <p class="modal-desc">Tarefas e colunas arquivadas saem do quadro, mas continuam salvas. Restaurar uma tarefa a devolve ao fim da coluna original; restaurar uma coluna a devolve ao fim do quadro com as tarefas que foram arquivadas junto com ela. Colunas arquivadas só aparecem para quem as criou.</p>
+        <ul class="kb-archive-list" id="kbArchiveList"></ul>
+        <div class="modal-footer">
+            <button class="btn-cancel" type="button" id="kbArchiveClose">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Arquivar coluna -->
+<div class="modal-overlay" id="kbColArchiveModal" role="dialog" aria-modal="true" aria-labelledby="kbColArchiveHeading">
+    <div class="modal kb-create-modal">
+        <h2 id="kbColArchiveHeading"><i class="fas fa-box-archive"></i> Arquivar coluna</h2>
+        <p class="modal-desc" id="kbColArchiveText"></p>
+        <div class="modal-footer">
+            <button class="btn-cancel" type="button" id="kbColArchiveCancel">Cancelar</button>
+            <button class="btn-confirm-logout" type="button" id="kbColArchiveConfirm"><i class="fas fa-box-archive"></i> Arquivar coluna</button>
+        </div>
+    </div>
+</div>
+
+<!-- Excluir coluna -->
+<div class="modal-overlay" id="kbColDeleteModal" role="dialog" aria-modal="true" aria-labelledby="kbColDeleteHeading">
+    <div class="modal kb-create-modal">
+        <h2 id="kbColDeleteHeading"><i class="fas fa-trash"></i> Excluir coluna</h2>
+        <p class="modal-desc" id="kbColDeleteText"></p>
+        <label class="kb-field" id="kbColDeleteMoveWrap"><span>Destino das tarefas</span>
+            <select id="kbColDeleteMove" class="kb-input"></select></label>
+        <div class="modal-footer">
+            <button class="btn-cancel" type="button" id="kbColDeleteCancel">Cancelar</button>
+            <button class="btn-confirm-logout" type="button" id="kbColDeleteConfirm"><i class="fas fa-trash"></i> Excluir coluna</button>
+        </div>
+    </div>
+</div>
+
+<!-- Username da conta -->
+<div class="modal-overlay" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileHeading">
+    <div class="modal kb-create-modal">
+        <h2 id="profileHeading"><i class="fas fa-user"></i> Seu perfil</h2>
+        <form id="profileForm" novalidate>
+            <div class="kb-profile-photo">
+                <div id="profilePhotoPreview" class="kb-profile-photo-preview"><i class="fas fa-user" aria-hidden="true"></i></div>
+                <div class="kb-profile-photo-actions">
+                    <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only">
+                    <button class="kb-btn" type="button" id="profilePhotoPick"><i class="fas fa-camera" aria-hidden="true"></i> Alterar foto</button>
+                    <button class="kb-link-btn" type="button" id="profilePhotoRemove" hidden>Remover foto</button>
+                </div>
+            </div>
+            <label class="kb-field" for="profileUsername"><span>Username</span>
+                <input type="text" id="profileUsername" class="kb-input" minlength="3" maxlength="60" autocomplete="username" autocapitalize="words" spellcheck="false" placeholder="ex.: João Silva" required>
+            </label>
+            <p class="kb-comment-help">3 a 60 caracteres: letras maiúsculas ou minúsculas, números, espaços, ponto ou sublinhado.</p>
+            <div class="kb-form-error" id="profileError" role="alert"></div>
+            <div class="modal-footer">
+                <button class="btn-cancel" type="button" id="profileCancel">Cancelar</button>
+                <button class="kb-btn kb-btn-primary" type="submit" id="profileSubmit"><i class="fas fa-check" aria-hidden="true"></i> Salvar perfil</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay" id="logoutConfirmModal">
+    <div class="modal">
+        <h2><i class="fas fa-right-from-bracket"></i> Confirmar saída</h2>
+        <p class="modal-desc">Tem certeza que deseja sair? Você precisará entrar novamente para acessar os dados.</p>
+        <div class="modal-footer">
+            <button class="btn-cancel" type="button" id="logoutCancelBtn">Cancelar</button>
+            <button class="btn-confirm-logout" type="button" id="logoutConfirmBtn">
+                <i class="fas fa-right-from-bracket"></i> Sair
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="assets/scripts/Supabase.js"></script>
+<script src="assets/scripts/Auth.js"></script>
+<script src="assets/scripts/Access.js"></script>
+<script src="assets/scripts/Tooltip.js"></script>
+<script src="assets/scripts/Sidebar.js"></script>
+<script src="assets/scripts/data/KanbanMocks.js"></script>
+<script src="assets/scripts/Kanban/KanbanStore.js"></script>
+<script src="assets/scripts/Kanban/KanbanSelect.js"></script>
+<script src="assets/scripts/Kanban/KanbanCard.js"></script>
+<script src="assets/scripts/Kanban/KanbanBoard.js"></script>
+<script src="assets/scripts/Kanban/KanbanPage.js"></script>
+</body>
+</html>

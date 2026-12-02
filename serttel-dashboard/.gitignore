@@ -1,0 +1,37 @@
+# =====================================================================
+#  PRIVADO — NUNCA vai para o Git/GitHub
+#  (para publicar algum item, apague a linha dele e rode: git add -A)
+# =====================================================================
+# backups, descontinuados e versão anterior da raiz
+/_privado/
+# SQL do banco (schema, migrations, rollback)
+/supabase/
+# documentação interna e testes automatizados
+/docs/
+/tests/
+
+# =====================================================================
+#  Segredos e ambiente
+# =====================================================================
+.env
+.env.*
+!.env.example
+
+# =====================================================================
+#  Arquivos compactados e backups
+# =====================================================================
+*.zip
+*.bak
+
+# =====================================================================
+#  Dependências, builds e lixo de ferramentas
+# =====================================================================
+node_modules/
+.vercel/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
