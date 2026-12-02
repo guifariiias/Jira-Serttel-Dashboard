@@ -52,7 +52,7 @@ const PAGE = `<!doctype html>
   .illustration {
     width: min(320px, 72vw);
     height: auto;
-    display: block;
+    display: none;
     margin: 0 0 10px;
   }
   h1 {
@@ -81,7 +81,7 @@ const PAGE = `<!doctype html>
     margin: 0 auto;
     padding-top: 16px;
     border-top: 1px solid #d8e0e7;
-    display: flex;
+    display: none;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
