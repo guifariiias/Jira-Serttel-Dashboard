@@ -26,93 +26,100 @@ const PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Website Under Maintenance</title>
+<title>Manutenção</title>
 <style>
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
+  html, body { min-height: 100%; }
   body {
     margin: 0;
-    background: #f8fafb;
-    color: #25334d;
-    font-family: Arial, Helvetica, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #f4f7f9;
+    color: #334155;
+    font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   main {
-    min-height: 100%;
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 32px 24px 88px;
+    padding: 32px 24px;
     text-align: center;
   }
   .illustration {
-    width: min(300px, 72vw);
+    width: min(320px, 72vw);
     height: auto;
     display: block;
-    margin: 0 0 6px;
+    margin: 0 0 10px;
   }
   h1 {
     margin: 0;
-    color: #26364f;
-    font-family: "Courier New", Courier, monospace;
-    font-size: clamp(22px, 2.2vw, 29px);
+    color: #334155;
+    font-size: clamp(24px, 2.5vw, 32px);
     line-height: 1.15;
-    letter-spacing: 1px;
-    font-weight: 800;
-  }
-  .subtitle {
-    margin: 18px 0 0;
-    color: #354157;
-    font-family: "Courier New", Courier, monospace;
-    font-size: clamp(11px, 1.1vw, 13px);
-    line-height: 1.4;
-    letter-spacing: 1.2px;
-  }
-  footer {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #ffffff;
-    border-top: 1px solid #dde3e8;
-    color: #5e6a78;
-    font-family: "Courier New", Courier, monospace;
-    font-size: 10px;
-  }
-  .contact {
-    display: flex;
-    align-items: center;
-    gap: 22px;
-  }
-  .contact strong {
-    color: #53606f;
+    letter-spacing: .04em;
     font-weight: 700;
   }
-  .contact span {
+  .subtitle {
+    margin: 16px 0 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.4;
+    letter-spacing: .2em;
+  }
+  footer {
+    width: 100%;
+    padding: 0 0 22px;
+    color: #64748b;
+    font-size: 13px;
+  }
+  .contact {
+    width: min(78%, 760px);
+    margin: 0 auto;
+    padding-top: 16px;
+    border-top: 1px solid #d8e0e7;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px 28px;
+  }
+  .contact strong {
+    color: #475569;
+    font-weight: 600;
+  }
+  .contact a {
     display: inline-flex;
     align-items: center;
     gap: 7px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .contact a:hover, .contact a:focus-visible {
+    color: #334155;
+    text-decoration: underline;
   }
   .contact svg {
-    width: 11px;
-    height: 11px;
+    width: 14px;
+    height: 14px;
   }
   @media (max-width: 520px) {
-    main { padding-bottom: 74px; }
-    footer { height: 42px; }
-    .contact { gap: 10px; flex-wrap: wrap; justify-content: center; }
-    .contact .label { display: none; }
+    main { padding: 28px 20px; }
+    footer { padding-bottom: 18px; }
+    .contact {
+      width: 84%;
+      flex-direction: column;
+      gap: 12px;
+    }
   }
 </style>
 </head>
 <body>
 <main>
-  <svg class="illustration" viewBox="0 0 300 220" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Ilustração de manutenção">
+  <svg class="illustration" viewBox="0 0 300 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Profissional trabalhando ao lado de um servidor">
     <ellipse cx="151" cy="205" rx="112" ry="7" fill="#EDF0F3"/>
     <ellipse cx="53" cy="174" rx="19" ry="4" fill="#EEF0F2"/>
     <ellipse cx="230" cy="187" rx="27" ry="5" fill="#EEF0F2"/>
@@ -166,20 +173,20 @@ const PAGE = `<!doctype html>
 
     <path d="M72 188C72 184 75 181 79 181C82 181 85 183 86 186" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
   </svg>
-  <h1>Website Under Maintenance!</h1>
-  <p class="subtitle">WE'LL BE BACK SOON</p>
+  <h1>Site em Manutenção!</h1>
+  <p class="subtitle">VOLTAREMOS EM BREVE</p>
 </main>
 <footer>
   <div class="contact">
-    <strong class="label">You can contact us:</strong>
-    <span>
+    <strong>Você pode entrar em contato:</strong>
+    <a href="tel:+551112345678">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.63 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.3 1.73.51 2.63.63A2 2 0 0 1 22 16.92z"/></svg>
-      +1 123-123-1234
-    </span>
-    <span>
+      +55 11 1234-5678
+    </a>
+    <a href="mailto:contato@exemplo.com">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-      contact@example.com
-    </span>
+      contato@exemplo.com
+    </a>
   </div>
 </footer>
 </body>
