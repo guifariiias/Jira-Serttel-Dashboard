@@ -26,18 +26,18 @@ const PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0b1120">
+<meta name="theme-color" content="#06110b">
 <title>Manutenção</title>
 <style>
   :root {
-    --bg: #000000;
+    --bg: #020805;
     --surface: #111a2e;
     --border: #1e293b;
     --text: #e2e8f0;
     --muted: #64748b;
-    --accent: #f59e0b;
-    --accent-soft: rgba(245, 158, 11, 0.14);
-    --accent-line: rgba(245, 158, 11, 0.35);
+    --accent: #34d399;
+    --accent-soft: rgba(52, 211, 153, 0.14);
+    --accent-line: rgba(52, 211, 153, 0.35);
   }
 
   * { box-sizing: border-box; }
@@ -49,8 +49,8 @@ const PAGE = `<!doctype html>
     display: flex;
     flex-direction: column;
     background:
-      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(0, 0, 0, 0.07), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 50% 100%, rgba(27, 27, 27, 0.43), transparent 60%),
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(52, 211, 153, 0.12), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 50% 100%, rgba(16, 185, 129, 0.32), transparent 60%),
       var(--bg);
     color: var(--text);
     font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -122,12 +122,12 @@ const PAGE = `<!doctype html>
     height: 7px;
     border-radius: 50%;
     background: var(--accent);
-    box-shadow: 0 0 0 0 rgba(245,158,11,0.55);
+    box-shadow: 0 0 0 0 rgba(52,211,153,0.55);
     animation: pulse 1.8s ease-out infinite;
   }
   @keyframes pulse {
-    0%   { box-shadow: 0 0 0 0 rgba(245,158,11,0.55); }
-    100% { box-shadow: 0 0 0 12px rgba(245,158,11,0); }
+    0%   { box-shadow: 0 0 0 0 rgba(52,211,153,0.55); }
+    100% { box-shadow: 0 0 0 12px rgba(52,211,153,0); }
   }
 
   /* Ilustração */
@@ -136,7 +136,7 @@ const PAGE = `<!doctype html>
     height: auto;
     display: block;
     margin: 0 0 6px;
-    filter: drop-shadow(0 0 36px rgba(245,158,11,0.18));
+    filter: drop-shadow(0 0 36px rgba(52,211,153,0.22));
   }
   .gear {
     transform-box: fill-box;
@@ -260,8 +260,8 @@ const PAGE = `<!doctype html>
   <svg class="illustration" viewBox="0 0 280 240" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Engrenagem com chave inglesa em manutenção">
     <defs>
       <radialGradient id="glow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.18"/>
-        <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+        <stop offset="0%" stop-color="#34d399" stop-opacity="0.24"/>
+        <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
       </radialGradient>
     </defs>
 
@@ -282,8 +282,8 @@ const PAGE = `<!doctype html>
           <circle r="56"/>
         </g>
         <circle r="42" fill="none" stroke="#334155" stroke-width="1.5"/>
-        <circle r="16" fill="#0b1120" stroke="#f59e0b" stroke-width="2"/>
-        <circle r="5" fill="#f59e0b"/>
+        <circle r="16" fill="#06110b" stroke="#34d399" stroke-width="2"/>
+        <circle r="5" fill="#34d399"/>
       </g>
     </g>
 
