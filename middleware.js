@@ -297,7 +297,7 @@ const PAGE = `<!doctype html>
   </svg>
 
   <h1>Site em manutenção</h1>
-  <p class="subtitle">Estamos realizando uma manutenção programada para melhorar sua experiência. Voltamos em breve.</p>
+  <p class="subtitle">Voltamos em breve.</p>
 
   <div class="progress" role="progressbar" aria-label="Manutenção em andamento">
     <div class="progress-bar"></div>
