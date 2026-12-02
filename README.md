@@ -1,64 +1,60 @@
-# Serttel Dashboard
+# Guia para Adição e Importação de Chamados
 
-Dashboard de chamados (Jira) e quadro de tarefas (Kanban) da Serttel.
-Frontend estático + funções serverless na Vercel + Supabase (banco e autenticação).
+Este documento detalha como adicionar novos chamados diretamente no código (hardcode) através do arquivo `MonthsData.js` e quais as estruturas necessárias para realizar a importação em lote via dashboard utilizando o arquivo `Estrutura_Chamados.xlsx`.
 
-## Estrutura
+---
 
-```
-.
-├── public/                  Tudo o que o navegador recebe (Vercel: outputDirectory)
-│   ├── index.html           Dashboard de chamados
-│   ├── tarefas.html         Quadro de tarefas (Kanban)
-│   ├── login.html           Tela de login
-│   └── assets/
-│       ├── images/
-│       ├── scripts/         JS do frontend (data/, Kanban/)
-│       └── styles/
-├── api/                     Funções serverless (a Vercel exige esta pasta na raiz)
-│   ├── _lib/                Código compartilhado (jira/, emailLogin/) — não vira rota
-│   ├── auth/email-login.js
-│   ├── jira/                health, issues, servicedesk, source
-│   └── log-error.js
-├── middleware.js            Modo de manutenção
-├── scripts/                 Utilitários (SRI das libs de CDN, limpeza do Git)
-├── vercel.json              Configuração da Vercel
-├── package.json             Scripts (lint) e dependências
-├── eslint.config.js
-├── .env.example             Variáveis de ambiente (sem valores reais)
-└── .github/workflows/       CI (lint)
-```
+## 1. Adicionando Chamados Hardcode (MonthsData.js)
 
-Pastas **locais e privadas** (listadas no `.gitignore`, não vão ao GitHub):
-`_privado/` (backups, descontinuados, versão anterior), `supabase/` (SQL do banco),
-`docs/` e `tests/`.
+Os dados mensais de chamados estão estruturados como arrays de objetos JavaScript [cite: 1]. Para adicionar um novo chamado via hardcode, você precisa inserir um novo objeto dentro do array correspondente ao mês desejado (por exemplo, `JANEIRO_DATA`, `FEVEREIRO_DATA`, etc.) [cite: 1].
 
-## Rodando
+### Estrutura Necessária
 
-```bash
-npm install
-npm run lint          # ESLint
-npm test              # testes (pasta tests/, local)
-npm run sri:check     # confere o SRI das libs de CDN (precisa de internet)
+Cada objeto de chamado deve conter obrigatoriamente as seguintes chaves baseadas na estrutura existente [cite: 1]:
+
+*   **`chave`** (String): O identificador único do chamado (ex: `"TOTSVC-7312"`) [cite: 1].
+*   **`resumo`** (String): Uma breve descrição do problema ou solicitação [cite: 1].
+*   **`setor`** (String): O departamento relacionado ao chamado (ex: `"CTB"`, `"TIC"`, `"Call Center"`) [cite: 1].
+*   **`relator`** (String): O nome ou e-mail de quem abriu o chamado [cite: 1].
+*   **`prioridade`** (String): O nível de urgência (ex: `"Alta"`, `"Média"`, `"Crítica"`, `"Trivial"`) [cite: 1].
+*   **`resolucao`** (String): O status final do chamado (ex: `"Corrigido"`, `"Itens concluídos"`, `"Recusado"`) [cite: 1].
+*   **`criado`** (String): A data de criação no formato `YYYY-MM-DD` [cite: 1].
+*   **`atualizado`** (String): A data da última atualização no formato `YYYY-MM-DD` [cite: 1].
+
+### Exemplo de Inserção
+
+Para adicionar um novo chamado, basta incluir a estrutura abaixo no final da lista do array correspondente:
+
+```javascript
+{
+    chave: "TOTSVC-9999",
+    resumo: "Exemplo de novo chamado adicionado manualmente",
+    setor: "TIC",
+    relator: "nome.sobrenome@serttel.com.br",
+    prioridade: "Alta",
+    resolucao: "Pendente",
+    criado: "2026-09-03",
+    atualizado: "2026-09-03"
+}
 ```
 
-Para ver o site localmente basta servir a pasta `public/` (ex.: `npx serve public`).
+---
 
-## Variáveis de ambiente
+## 2. Importando via Dashboard (Estrutura_Chamados.xlsx)
 
-Copie os nomes de `.env.example` para **Vercel → Project Settings → Environment Variables**.
-Nunca versione valores reais.
+Para facilitar a atualização em lote através de um dashboard, você pode realizar o upload utilizando o arquivo `Estrutura_Chamados.xlsx`. 
 
-## Modo de manutenção
+### Colunas Necessárias
 
-1. Vercel → Environment Variables: `MAINTENANCE_MODE=1`.
-2. Faça **Redeploy**. O site e a `/api` passam a responder **503** com a página de manutenção.
-3. Para reabrir: `MAINTENANCE_MODE=0` + Redeploy.
+Para que a plataforma consiga ler e processar o arquivo corretamente convertendo os dados para a estrutura interna requerida [cite: 1], a planilha deve conter as seguintes colunas na primeira linha (cabeçalho). Elas espelham a exata estrutura dos objetos descritos no `MonthsData.js` [cite: 1]:
 
-Opcional: defina `MAINTENANCE_BYPASS_TOKEN` e a equipe acessa uma vez
-`https://seu-site/?bypass=<token>` para navegar normalmente (cookie de 12 h).
-A página de manutenção fica em `middleware.js` (constante `PAGE`).
-
-## Deploy
-
-Push na branch `main` → a Vercel publica. `vercel.json` aponta `outputDirectory` para `public/`.
+| Nome da Coluna | Formato/Tipo | Exemplo de Preenchimento |
+| :--- | :--- | :--- |
+| **chave** | Texto | TOTSVC-7312 |
+| **resumo** | Texto | FOLHA COMPT 04/2025 - FILIAL 34... |
+| **setor** | Texto | CTB |
+| **relator** | Texto | Hellen |
+| **prioridade** | Texto | Alta |
+| **resolucao** | Texto | Corrigido |
+| **criado** | Data (YYYY-MM-DD) | 2026-01-01 |
+| **atualizado** | Data (YYYY-MM-DD) | 2026-01-14 |
