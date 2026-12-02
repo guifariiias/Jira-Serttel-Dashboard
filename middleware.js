@@ -76,6 +76,7 @@ const PAGE = `<!doctype html>
 
   /* Faixa de perigo no topo */
   .hazard-strip {
+    display: none;
     position: relative;
     z-index: 2;
     height: 8px;
@@ -101,6 +102,7 @@ const PAGE = `<!doctype html>
 
   /* Badge de status pulsante */
   .badge {
+    display: none;
     display: inline-flex;
     align-items: center;
     gap: 9px;
@@ -199,6 +201,7 @@ const PAGE = `<!doctype html>
     font-size: 13px;
   }
   .contact {
+    display: none;
     width: min(78%, 760px);
     margin: 0 auto;
     padding-top: 16px;
