@@ -58,3 +58,7 @@ Para que a plataforma consiga ler e processar o arquivo corretamente convertendo
 | **resolucao** | Texto | Corrigido |
 | **criado** | Data (YYYY-MM-DD) | 2026-01-01 |
 | **atualizado** | Data (YYYY-MM-DD) | 2026-01-14 |
+
+## Modo de manutenção
+
+Na Vercel (Project Settings → Environment Variables) defina `MAINTENANCE_MODE=1` e faça Redeploy para colocar o site em manutenção (503). Volte para `0` e faça Redeploy para reabrir. Opcional: `MAINTENANCE_BYPASS_TOKEN` + `https://seu-site/?bypass=<token>` libera a equipe.
