@@ -1,5 +1,7 @@
 /backup/
 /desenvolvimento/
+/supabase_sql
+/descontinuados
 /docs/
 /supabase/
 /tests/
@@ -8,8 +10,7 @@
 /.env.example
 /.gitignore
 /gitignore
-/supabase_sql/
-/descontinuados/
+
 
 .env
 .env.local
