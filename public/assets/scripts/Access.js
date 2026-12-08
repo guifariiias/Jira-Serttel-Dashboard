@@ -38,7 +38,7 @@
     // Libera o dashboard após um login bem-sucedido (ou sessão já existente ao carregar a
     // página). Atualiza também a dica do botão de logout com o e-mail da pessoa logada.
     function unlockDashboard(user) {
-        sessionGuard.start(user);
+        if (!sessionGuard.start(user)) return;
         const shell = document.getElementById('dashboardShell');
         document.documentElement.classList.remove('auth-checking');
         if (!shell) return;
@@ -110,7 +110,7 @@
 
     const sessionGuard = (() => {
         const IDLE = 30 * 60 * 1000, MAX = 12 * 60 * 60 * 1000, WARNING = 2 * 60 * 1000;
-        let key, state, timer, dialog, previewUntil = 0, ending = false, lastWrite = 0;
+        let key, state, timer, dialog, ending = false, lastWrite = 0;
         const read = () => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
         function save() { try { localStorage.setItem(key, JSON.stringify(state)); } catch { /* local fallback */ } }
         function sync() {
@@ -136,12 +136,12 @@
             sync();
             const now = Date.now();
             if (state.ended || now >= deadline()) { void end(); return; }
-            if (!force && (dialog?.open && !previewUntil || now - lastWrite < 1000)) return;
+            if (!force && (dialog?.open || now - lastWrite < 1000)) return;
             state.last = now;
             lastWrite = now;
             save();
         }
-        function render(remaining, test) {
+        function render(remaining) {
             if (!dialog) {
                 dialog = document.createElement('dialog');
                 dialog.id = 'sessionExpiryDialog';
@@ -153,17 +153,15 @@
                 document.body.append(dialog);
                 dialog.addEventListener('cancel', e => e.preventDefault());
                 dialog.querySelector('#sessionExpiryExit').onclick = () => {
-                    if (previewUntil) { previewUntil = 0; close(); tick(); } else void end();
+                    void end();
                 };
                 dialog.querySelector('#sessionExpiryContinue').onclick = () => {
-                    if (previewUntil) { previewUntil = 0; close(); tick(); return; }
                     activity(true); close(); tick();
                 };
             }
-            const hard = !test && state.start + MAX <= state.last + IDLE;
-            dialog.querySelector('#sessionExpiryMessage').textContent = test ? 'Modo de teste: nenhuma sessão será encerrada pela simulação.' : hard ? 'Você atingirá o limite máximo de 12 horas. Entre novamente para continuar.' : 'Por segurança, sua sessão será encerrada automaticamente devido à inatividade.';
+            const hard = state.start + MAX <= state.last + IDLE;
+            dialog.querySelector('#sessionExpiryMessage').textContent = hard ? 'Você atingirá o limite máximo de 12 horas. Entre novamente para continuar.' : 'Por segurança, sua sessão será encerrada automaticamente devido à inatividade.';
             dialog.querySelector('#sessionExpiryContinue').hidden = hard;
-            dialog.querySelector('#sessionExpiryExit').textContent = test ? 'Fechar teste' : 'Sair agora';
             const seconds = Math.max(0, Math.ceil(remaining / 1000));
             dialog.querySelector('#sessionExpiryCountdown').textContent = String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
             if (!dialog.open) dialog.showModal();
@@ -173,12 +171,12 @@
             sync();
             const now = Date.now(), remaining = deadline() - now;
             if (state.ended || remaining <= 0) { void end(); return; }
-            if (remaining <= WARNING) { previewUntil = 0; render(remaining, false); return; }
-            if (previewUntil > now) render(previewUntil - now, true);
-            else { previewUntil = 0; close(); }
+            if (remaining <= WARNING) { render(remaining); return; }
+            close();
         }
         function start(user) {
-            if (!user || state) return;
+            if (!user) return false;
+            if (state) return !ending;
             const signed = Date.parse(user.last_sign_in_at);
             const now = Date.now();
             const start = Number.isFinite(signed) && signed <= now ? signed : now;
@@ -186,18 +184,6 @@
             const stored = read();
             state = stored && stored.start === start && Number.isFinite(stored.last) ? stored : { start, last: now, ended: false };
             save();
-            const logout = document.getElementById('logoutBtn');
-            if (logout) {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.id = 'sessionExpiryTestBtn';
-                button.className = 'btn-header btn-header-ghost';
-                button.title = 'Testar aviso de expiração de sessão';
-                button.setAttribute('aria-label', button.title);
-                button.textContent = 'Teste de sessão';
-                button.onclick = () => { previewUntil = Date.now() + WARNING; tick(); };
-                logout.before(button);
-            }
             for (const event of ['pointerdown','keydown','touchstart','scroll','pointermove']) {
                 document.addEventListener(event, () => activity(), { passive: true });
             }
@@ -206,6 +192,29 @@
             document.addEventListener('visibilitychange', tick);
             timer = setInterval(tick, 1000);
             tick();
+            return !ending;
         }
         return { start };
+    })();
+
+    (() => {
+        const modal = document.getElementById('logoutConfirmModal');
+        if (!modal) return;
+        const panel = modal.querySelector('.modal');
+        const title = panel.querySelector('h2');
+        title.id = 'logoutConfirmTitle';
+        title.textContent = 'Confirmar saída';
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-modal', 'true');
+        panel.setAttribute('aria-labelledby', title.id);
+        const icon = document.createElement('div');
+        icon.className = 'logout-confirm-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>';
+        title.before(icon);
+        panel.querySelector('.modal-desc').textContent = 'Tem certeza que deseja sair? Você precisará entrar novamente para acessar o sistema.';
+        panel.querySelector('#logoutConfirmBtn').textContent = 'Sair agora';
+        const style = document.createElement('style');
+        style.textContent = '#logoutConfirmModal{background:#0009}#logoutConfirmModal.open{display:flex;align-items:center;justify-content:center}#logoutConfirmModal .modal{box-sizing:border-box;width:min(720px,calc(100% - 32px));max-width:720px;max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:28px 16px 24px;border:1px solid #414141;border-radius:17px;background:#202020;color:#e8e8e8;text-align:center;box-shadow:0 20px 70px #0005}#logoutConfirmModal .logout-confirm-icon{display:flex;align-items:center;justify-content:center;margin:0 auto 28px;width:24px;height:24px;color:#eee}#logoutConfirmModal h2{display:block;font-size:16px;font-weight:700;line-height:1.4;margin:0 0 14px;color:#e8e8e8}#logoutConfirmModal .modal-desc{font-size:14px;line-height:1.5;margin:0;color:#ccc}#logoutConfirmModal .modal-footer{display:flex;gap:11px;justify-content:center;margin:24px 0 0;padding:0;border:0}#logoutConfirmModal .modal-footer button{flex:1;min-width:0;min-height:48px;padding:10px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;box-shadow:none;transform:none;color:#eee}#logoutConfirmModal .btn-cancel{background:transparent;border:1px solid #414141}#logoutConfirmModal #logoutConfirmBtn{background:#262626;border:1px solid transparent}#logoutConfirmModal .modal-footer button:hover{background:#333}#logoutConfirmModal button:focus-visible{outline:2px solid #aaa;outline-offset:2px}@media(max-width:420px){#logoutConfirmModal .modal{padding:24px 14px}#logoutConfirmModal .modal-footer{flex-direction:column}}';
+        document.head.append(style);
     })();
