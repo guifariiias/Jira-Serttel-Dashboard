@@ -38,6 +38,7 @@
     // Libera o dashboard após um login bem-sucedido (ou sessão já existente ao carregar a
     // página). Atualiza também a dica do botão de logout com o e-mail da pessoa logada.
     function unlockDashboard(user) {
+        sessionGuard.start(user);
         const shell = document.getElementById('dashboardShell');
         document.documentElement.classList.remove('auth-checking');
         if (!shell) return;
@@ -106,3 +107,105 @@
         window.scrollTo(0, scrollLockSavedY);
         document.removeEventListener('touchmove', preventBackgroundTouchScroll);
     }
+
+    const sessionGuard = (() => {
+        const IDLE = 30 * 60 * 1000, MAX = 12 * 60 * 60 * 1000, WARNING = 2 * 60 * 1000;
+        let key, state, timer, dialog, previewUntil = 0, ending = false, lastWrite = 0;
+        const read = () => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+        function save() { try { localStorage.setItem(key, JSON.stringify(state)); } catch { /* local fallback */ } }
+        function sync() {
+            const other = read();
+            if (other && other.start === state.start) {
+                state.last = Math.max(state.last, other.last);
+                state.ended = state.ended || other.ended;
+            }
+        }
+        function deadline() { return Math.min(state.start + MAX, state.last + IDLE); }
+        function close() { if (dialog?.open) dialog.close(); }
+        async function end() {
+            if (ending) return;
+            ending = true;
+            state.ended = true;
+            save();
+            close();
+            document.documentElement.classList.add('auth-checking');
+            try { await signOutUser(); } finally { lockDashboardForAuth(); }
+        }
+        function activity(force = false) {
+            if (!state || ending) return;
+            sync();
+            const now = Date.now();
+            if (state.ended || now >= deadline()) { void end(); return; }
+            if (!force && (dialog?.open && !previewUntil || now - lastWrite < 1000)) return;
+            state.last = now;
+            lastWrite = now;
+            save();
+        }
+        function render(remaining, test) {
+            if (!dialog) {
+                dialog = document.createElement('dialog');
+                dialog.id = 'sessionExpiryDialog';
+                dialog.setAttribute('aria-labelledby', 'sessionExpiryTitle');
+                dialog.innerHTML = '<h2 id="sessionExpiryTitle">Sua sessão está prestes a expirar</h2><p id="sessionExpiryMessage"></p><div id="sessionExpiryCountdown" role="timer"></div><p class="session-expiry-caption">Tempo restante para desconexão</p><div class="session-expiry-actions"><button type="button" class="btn-cancel" id="sessionExpiryExit">Sair agora</button><button type="button" class="btn-confirm-logout" id="sessionExpiryContinue">Continuar conectado</button></div>';
+                const style = document.createElement('style');
+                style.textContent = '#sessionExpiryDialog{box-sizing:border-box;width:min(440px,calc(100% - 32px));padding:28px;border:1px solid #aaa5;border-radius:16px;background:Canvas;color:CanvasText;text-align:center;box-shadow:0 20px 70px #0005}#sessionExpiryDialog::backdrop{background:#0009}#sessionExpiryDialog h2{font-size:20px;margin:0 0 12px}#sessionExpiryDialog p{font-size:14px;line-height:1.5;margin:8px 0}#sessionExpiryCountdown{font-size:42px;font-weight:700;font-variant-numeric:tabular-nums;margin:18px 0 0}.session-expiry-caption{opacity:.7}.session-expiry-actions{display:flex;gap:10px;justify-content:center;margin-top:24px;flex-wrap:wrap}.session-expiry-actions button{padding:10px 16px;border-radius:8px;cursor:pointer}#sessionExpiryContinue{background:#333;color:white;border:1px solid #777}';
+                document.head.append(style);
+                document.body.append(dialog);
+                dialog.addEventListener('cancel', e => e.preventDefault());
+                dialog.querySelector('#sessionExpiryExit').onclick = () => {
+                    if (previewUntil) { previewUntil = 0; close(); tick(); } else void end();
+                };
+                dialog.querySelector('#sessionExpiryContinue').onclick = () => {
+                    if (previewUntil) { previewUntil = 0; close(); tick(); return; }
+                    activity(true); close(); tick();
+                };
+            }
+            const hard = !test && state.start + MAX <= state.last + IDLE;
+            dialog.querySelector('#sessionExpiryMessage').textContent = test ? 'Modo de teste: nenhuma sessão será encerrada pela simulação.' : hard ? 'Você atingirá o limite máximo de 12 horas. Entre novamente para continuar.' : 'Por segurança, sua sessão será encerrada automaticamente devido à inatividade.';
+            dialog.querySelector('#sessionExpiryContinue').hidden = hard;
+            dialog.querySelector('#sessionExpiryExit').textContent = test ? 'Fechar teste' : 'Sair agora';
+            const seconds = Math.max(0, Math.ceil(remaining / 1000));
+            dialog.querySelector('#sessionExpiryCountdown').textContent = String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
+            if (!dialog.open) dialog.showModal();
+        }
+        function tick() {
+            if (!state || ending) return;
+            sync();
+            const now = Date.now(), remaining = deadline() - now;
+            if (state.ended || remaining <= 0) { void end(); return; }
+            if (remaining <= WARNING) { previewUntil = 0; render(remaining, false); return; }
+            if (previewUntil > now) render(previewUntil - now, true);
+            else { previewUntil = 0; close(); }
+        }
+        function start(user) {
+            if (!user || state) return;
+            const signed = Date.parse(user.last_sign_in_at);
+            const now = Date.now();
+            const start = Number.isFinite(signed) && signed <= now ? signed : now;
+            key = 'serttel_session_guard:' + user.id;
+            const stored = read();
+            state = stored && stored.start === start && Number.isFinite(stored.last) ? stored : { start, last: now, ended: false };
+            save();
+            const logout = document.getElementById('logoutBtn');
+            if (logout) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.id = 'sessionExpiryTestBtn';
+                button.className = 'btn-header btn-header-ghost';
+                button.title = 'Testar aviso de expiração de sessão';
+                button.setAttribute('aria-label', button.title);
+                button.textContent = 'Teste de sessão';
+                button.onclick = () => { previewUntil = Date.now() + WARNING; tick(); };
+                logout.before(button);
+            }
+            for (const event of ['pointerdown','keydown','touchstart','scroll','pointermove']) {
+                document.addEventListener(event, () => activity(), { passive: true });
+            }
+            window.addEventListener('storage', e => { if (e.key === key) tick(); });
+            window.addEventListener('focus', tick);
+            document.addEventListener('visibilitychange', tick);
+            timer = setInterval(tick, 1000);
+            tick();
+        }
+        return { start };
+    })();
