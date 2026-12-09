@@ -1,14 +1,14 @@
 'use strict';
 
-const nodemailer = require('nodemailer');
+const { createGmailSender, GmailRequestError } = require('../_lib/gmail-reminders');
 const { timingSafeEqual } = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const BATCH_SIZE = 5;
 const RUN_BUDGET_MS = 90_000;
-// Uma entrega SMTP pode ter sido aceita antes de uma desconexão. Uma reserva
-// sem vencimento impede repetir esse envio quando a confirmação é incerta.
-const SMTP_HANDOFF = 'infinity';
+// O Gmail pode ter aceitado a mensagem antes de uma falha de conexão. A
+// reserva sem vencimento evita reenviar quando o resultado é incerto.
+const DELIVERY_IN_PROGRESS = 'infinity';
 
 function respond(res, status, body) {
   res.statusCode = status;
@@ -68,30 +68,30 @@ function reminderMessage(from, reminder, boardUrl) {
   };
 }
 
-function smtpRejected(error) {
-  return Number.isInteger(error.responseCode) && error.responseCode >= 400 && error.responseCode < 600;
+function gmailRejected(error) {
+  return error instanceof GmailRequestError && error.status >= 400 && error.status < 500 && error.status !== 408;
 }
 
-async function deliverReminder(fetchImpl, env, transport, from, reminder, boardUrl, sleep) {
-  await updateDelivery(fetchImpl, env, reminder, reminder.lease_until, { lease_until: SMTP_HANDOFF });
+async function deliverReminder(fetchImpl, env, sendMail, from, reminder, boardUrl, sleep) {
+  await updateDelivery(fetchImpl, env, reminder, reminder.lease_until, { lease_until: DELIVERY_IN_PROGRESS });
   const message = reminderMessage(from, reminder, boardUrl);
   try {
     try {
-      await transport.sendMail(message);
+      await sendMail(message);
     } catch (error) {
-      if (!smtpRejected(error) || error.responseCode >= 500) throw error;
+      if (!(error instanceof GmailRequestError) || error.status !== 429) throw error;
       await sleep(1_000);
-      await transport.sendMail(message);
+      await sendMail(message);
     }
   } catch (error) {
-    if (smtpRejected(error)) {
-      await updateDelivery(fetchImpl, env, reminder, SMTP_HANDOFF, { lease_until: reminder.lease_until });
+    if (gmailRejected(error)) {
+      await updateDelivery(fetchImpl, env, reminder, DELIVERY_IN_PROGRESS, { lease_until: reminder.lease_until });
     } else {
-      console.warn('[kanban-due-emails] Confirmação SMTP indisponível. Envio retido para conferência.');
+      console.warn('[kanban-due-emails] O Gmail não confirmou o envio. Envio retido para conferência.');
     }
     throw error;
   }
-  await updateDelivery(fetchImpl, env, reminder, SMTP_HANDOFF, {
+  await updateDelivery(fetchImpl, env, reminder, DELIVERY_IN_PROGRESS, {
     lease_until: reminder.lease_until,
     sent_at: new Date().toISOString()
   });
@@ -109,51 +109,39 @@ async function handler(req, res, deps = {}) {
   if (isPreview && !isTest) return respond(res, 403, { error: 'scheduled_sending_disabled_in_preview' });
 
   const sender = String(env.KANBAN_GMAIL_USER || '').trim();
-  const appPassword = String(env.KANBAN_GMAIL_APP_PASSWORD || '').replace(/\s/g, '');
-  if (!/^[a-z0-9.]+@gmail\.com$/i.test(sender) || !/^[a-z0-9]{16}$/i.test(appPassword)) {
-    return respond(res, 503, { error: 'missing_gmail_configuration' });
+  if (!/^[a-z0-9.]+@gmail\.com$/i.test(sender)
+      || ![env.KANBAN_GMAIL_CLIENT_ID, env.KANBAN_GMAIL_CLIENT_SECRET, env.KANBAN_GMAIL_REFRESH_TOKEN].every(value => value?.trim())) {
+    return respond(res, 503, { error: 'missing_gmail_oauth_configuration' });
+  }
+
+  const boardUrl = URL.canParse(env.KANBAN_REMINDER_BOARD_URL) ? new URL(env.KANBAN_REMINDER_BOARD_URL) : null;
+  if (!isTest && (!env.SUPABASE_SERVICE_ROLE_KEY || !URL.canParse(env.SUPABASE_URL)
+      || boardUrl?.protocol !== 'https:' || boardUrl.username || boardUrl.password)) {
+    return respond(res, 503, { error: 'missing_reminder_configuration' });
   }
 
   const from = { name: 'Serttel', address: sender };
-  const createTransport = deps.createTransport || nodemailer.createTransport;
-  const transport = createTransport({
-    host: 'smtp.gmail.com',
-    port: 465,
-    secure: true,
-    auth: { user: sender, pass: appPassword },
-    dnsTimeout: 8_000,
-    connectionTimeout: 8_000,
-    greetingTimeout: 8_000,
-    socketTimeout: 10_000,
-    disableFileAccess: true,
-    disableUrlAccess: true
-  });
+  const fetchImpl = deps.fetchImpl || globalThis.fetch;
+  let sendMail;
+  try {
+    sendMail = await createGmailSender(env, fetchImpl);
+  } catch {
+    return respond(res, 503, { error: 'gmail_oauth_unavailable' });
+  }
 
   if (isTest) {
     try {
-      const result = await transport.sendMail({
+      const messageId = await sendMail({
         from, to: sender,
         subject: 'Teste do Quadro de Tarefas da Serttel',
         text: 'Este é um teste de envio dos lembretes do Quadro de Tarefas.'
       });
-      return respond(res, 200, { sent: 1, messageId: result.messageId });
+      return respond(res, 200, { sent: 1, messageId });
     } catch {
       return respond(res, 503, { error: 'gmail_test_failed' });
     }
   }
 
-  const boardUrl = URL.canParse(env.KANBAN_REMINDER_BOARD_URL) ? new URL(env.KANBAN_REMINDER_BOARD_URL) : null;
-  if (!env.SUPABASE_SERVICE_ROLE_KEY || !URL.canParse(env.SUPABASE_URL)
-      || boardUrl?.protocol !== 'https:' || boardUrl.username || boardUrl.password) {
-    return respond(res, 503, { error: 'missing_reminder_configuration' });
-  }
-  try {
-    await transport.verify();
-  } catch {
-    return respond(res, 503, { error: 'gmail_smtp_unavailable' });
-  }
-
-  const fetchImpl = deps.fetchImpl || globalThis.fetch;
   const sleep = deps.sleep || delay;
   const deadline = Date.now() + RUN_BUDGET_MS;
   let sent = 0;
@@ -165,7 +153,7 @@ async function handler(req, res, deps = {}) {
       for (const reminder of reminders) {
         if (Date.now() >= deadline) return respond(res, 503, { error: 'reminder_run_incomplete', sent, failed });
         try {
-          await deliverReminder(fetchImpl, env, transport, from, reminder, boardUrl.href, sleep);
+          await deliverReminder(fetchImpl, env, sendMail, from, reminder, boardUrl.href, sleep);
           sent++;
         } catch {
           failed++;
