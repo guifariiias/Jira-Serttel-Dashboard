@@ -1,4 +1,15 @@
 {
   "outputDirectory": "public",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "functions": {
+    "api/cron/kanban-due-emails.js": {
+      "maxDuration": 240
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/kanban-due-emails",
+      "schedule": "0 10 * * *"
+    }
+  ]
 }
