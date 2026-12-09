@@ -813,7 +813,14 @@ const KanbanPage = (function () {
         return !!(col && col.isPrivate);
     }
 
-    function syncDueClear() { $('kbTaskDueClear').hidden = !$('kbTaskDue').value; }
+    function syncDueFields() {
+        const hasDueDate = Boolean($('kbTaskDue').value);
+        $('kbTaskDueClear').hidden = !hasDueDate;
+        $('kbTaskReminderEmail').disabled = !hasDueDate;
+        $('kbTaskReminderHelp').textContent = hasDueDate
+            ? 'Envia um aviso na véspera e outro no dia do prazo.'
+            : 'Defina um prazo para habilitar os lembretes por e-mail.';
+    }
 
     function applyNoteMode() {
         const note = isNoteColumn($('kbTaskColumn').value);
@@ -888,6 +895,7 @@ const KanbanPage = (function () {
             $('kbTaskAssignee').value = task.assignee;
             $('kbTaskColumn').value = task.columnId;
             $('kbTaskDue').value = task.dueDate || '';
+            $('kbTaskReminderEmail').value = task.reminderEmail || '';
             selectedTags = task.tagIds;
         } else if (options.preset != null) {
             // Pré-seleciona o campo do agrupamento da coluna onde o "+" foi clicado.
@@ -896,7 +904,7 @@ const KanbanPage = (function () {
             if (group === 'priority') $('kbTaskPriority').value = options.preset;
             if (group === 'assignee') $('kbTaskAssignee').value = options.preset;
         }
-        syncDueClear();
+        syncDueFields();
         applyNoteMode();
         renderTagOptions(selectedTags);
         openModal($('kbTaskModal'));
@@ -926,9 +934,13 @@ const KanbanPage = (function () {
             dueInput.classList.add('kb-date-open-all');
             dueInput.addEventListener('click', () => { try { dueInput.showPicker(); } catch (e) { /* já aberto / sem gesto */ } });
         }
-        $('kbTaskDue').addEventListener('input', syncDueClear);
-        $('kbTaskDue').addEventListener('change', syncDueClear);
-        $('kbTaskDueClear').addEventListener('click', () => { $('kbTaskDue').value = ''; syncDueClear(); $('kbTaskDue').focus(); });
+        dueInput.addEventListener('input', syncDueFields);
+        dueInput.addEventListener('change', syncDueFields);
+        $('kbTaskDueClear').addEventListener('click', () => {
+            dueInput.value = '';
+            syncDueFields();
+            dueInput.focus();
+        });
         // Abre o gerenciador por cima do card (sem fechá-lo): ao fechar, o card continua como estava.
         $('kbTaskManageTags').addEventListener('click', () => openTagsModal());
 
@@ -938,6 +950,15 @@ const KanbanPage = (function () {
             const columnId = $('kbTaskColumn').value;
             if (!summary) { $('kbTaskError').textContent = 'Informe o resumo da tarefa.'; $('kbTaskSummary').focus(); return; }
             if (!columnId) { $('kbTaskError').textContent = 'Crie uma coluna antes de adicionar tarefas.'; return; }
+
+            const dueDate = dueInput.value;
+            const emailInput = $('kbTaskReminderEmail');
+            const reminderEmail = dueDate ? emailInput.value.trim() : '';
+            if (reminderEmail && (!emailInput.validity.valid || !/@[^@]+\.[^@]+$/.test(reminderEmail))) {
+                $('kbTaskError').textContent = 'Informe um endereço de e-mail válido para os lembretes.';
+                emailInput.focus();
+                return;
+            }
 
             // Em coluna privada (bloco de notas) esses campos ficam ocultos: nota nova vai com valores
             // neutros (setor vazio, prioridade Média, sem responsável); ao editar, o que já existia é mantido.
@@ -949,7 +970,8 @@ const KanbanPage = (function () {
                 sector: note ? (existing ? existing.sector : '') : $('kbTaskSector').value,
                 priority: note ? (existing ? existing.priority : 'Média') : $('kbTaskPriority').value,
                 assignee: note ? (existing ? existing.assignee : '') : $('kbTaskAssignee').value,
-                dueDate: $('kbTaskDue').value || '',
+                dueDate,
+                reminderEmail,
                 columnId,
                 tagIds: [...$('kbTaskTags').querySelectorAll('input:checked')].map(i => i.value)
             };

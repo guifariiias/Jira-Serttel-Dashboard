@@ -142,6 +142,7 @@ const KanbanStore = (function () {
             attachments: r.attachments_count || 0,
             isArchived: !!r.is_archived,
             archivedWithColumn: !!r.archived_with_column,
+            reminderEmail: r.reminder_email || '',
             dueDate: r.due_date || '',   // 'YYYY-MM-DD' ('' = sem prazo)
             position: r.position || 0,
             tagIds: (r.kanban_task_tags || []).map(x => x.tag_id)
@@ -150,6 +151,7 @@ const KanbanStore = (function () {
 
     const TASK_FIELD_TO_COLUMN = {
         summary: 'title', description: 'description', columnId: 'column_id', sector: 'sector', dueDate: 'due_date',
+        reminderEmail: 'reminder_email',
         priority: 'priority', assignee: 'assignee_name', assigneeAvatar: 'assignee_avatar',
         comments: 'comments_count', attachments: 'attachments_count', isArchived: 'is_archived', position: 'position'
     };
@@ -800,6 +802,7 @@ const KanbanStore = (function () {
         };
         // due_date só é enviado quando há prazo (sem prazo funciona mesmo sem a migração do prazo)
         if (fields.dueDate) insertRow.due_date = fields.dueDate;
+        if (fields.reminderEmail) insertRow.reminder_email = fields.reminderEmail;
         const row = await run(client().from(T.tasks).insert(insertRow).select('*, kanban_task_tags(tag_id)').single(), 'Não foi possível criar a tarefa.');
 
         const task = rowToTask(row);
@@ -820,9 +823,9 @@ const KanbanStore = (function () {
         const row = {};
         Object.keys(patch).forEach(k => {
             if (k === 'tagIds' || k === 'columnId' || !(k in TASK_FIELD_TO_COLUMN)) return;
-            if (k === 'dueDate' && (patch[k] || '') === (task.dueDate || '')) return;   // só grava o prazo se mudou
+            if ((k === 'dueDate' || k === 'reminderEmail') && (patch[k] || '') === (task[k] || '')) return;
             task[k] = patch[k];
-            row[TASK_FIELD_TO_COLUMN[k]] = (k === 'assignee' || k === 'assigneeAvatar' || k === 'description' || k === 'dueDate') ? (patch[k] || null) : patch[k];
+            row[TASK_FIELD_TO_COLUMN[k]] = (k === 'assignee' || k === 'assigneeAvatar' || k === 'description' || k === 'dueDate' || k === 'reminderEmail') ? (patch[k] || null) : patch[k];
         });
         commit();
         await guarded(async () => {
