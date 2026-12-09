@@ -8,10 +8,11 @@ let phase = 'configuration';
 async function verifyActivation() {
   if (env.VERCEL_ENV !== 'production') throw new Error('wrong_environment');
   const password = String(env.KANBAN_GMAIL_APP_PASSWORD || '').replace(/\s/g, '');
-  if (String(env.KANBAN_GMAIL_USER || '').trim() !== mailbox || !/^[a-z0-9]{16}$/i.test(password)
-      || !env.CRON_SECRET || !env.SUPABASE_SERVICE_ROLE_KEY) {
-    throw new Error('missing_configuration');
-  }
+  if (String(env.KANBAN_GMAIL_USER || '').trim() !== mailbox) throw new Error('gmail_sender_mismatch');
+  if (!env.KANBAN_GMAIL_APP_PASSWORD) throw new Error('gmail_password_missing');
+  if (!/^[a-z0-9]{16}$/i.test(password)) throw new Error('gmail_password_format_invalid');
+  if (!env.CRON_SECRET) throw new Error('cron_secret_missing');
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('supabase_key_missing');
   if (env.KANBAN_REMINDER_BOARD_URL?.trim() !== 'https://serttel-jira.vercel.app/tarefas') throw new Error('wrong_board_url');
 
   phase = 'database';
