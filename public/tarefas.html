@@ -165,19 +165,6 @@
             <form id="kbTaskForm" class="kb-task-main" novalidate>
                 <label class="kb-task-title-label" for="kbTaskSummary">Resumo da tarefa</label>
                 <input type="text" id="kbTaskSummary" class="kb-input kb-task-title" maxlength="120" placeholder="Resumo da tarefa" autocomplete="off" required>
-                <section class="kb-reminders" aria-label="Prazo e lembretes">
-                    <div class="kb-field kb-due-field">
-                        <span class="kb-field-head"><label for="kbTaskDue"><i class="far fa-calendar" aria-hidden="true"></i> Prazo <em class="kb-optional">(opcional)</em></label>
-                            <button class="kb-link-btn" type="button" id="kbTaskDueClear" hidden>Remover prazo</button></span>
-                        <input type="date" id="kbTaskDue" class="kb-input kb-date-input">
-                    </div>
-                    <label class="kb-field kb-reminder-email" for="kbTaskReminderEmail">
-                        <span><i class="far fa-envelope" aria-hidden="true"></i> E-mail para lembretes <em class="kb-optional">(opcional)</em></span>
-                        <input type="email" id="kbTaskReminderEmail" class="kb-input" maxlength="254" autocomplete="email"
-                               placeholder="nome@empresa.com.br" aria-describedby="kbTaskReminderHelp" disabled>
-                    </label>
-                    <p class="kb-reminder-help" id="kbTaskReminderHelp">Defina um prazo para habilitar os lembretes por e-mail.</p>
-                </section>
                 <label class="kb-field kb-task-description"><span><i class="fas fa-align-left" aria-hidden="true"></i> Descrição</span>
                     <textarea id="kbTaskDescription" class="kb-input kb-textarea" rows="4" maxlength="2000" placeholder="Adicione uma descrição mais detalhada..."></textarea></label>
                 <section class="kb-field kb-attachments" id="kbAttachments" aria-label="Anexos da tarefa">
@@ -200,6 +187,11 @@
                         <label class="kb-field"><span>Prioridade</span><select id="kbTaskPriority" class="kb-input"></select></label>
                     </div>
                     <label class="kb-field"><span>Responsável</span><select id="kbTaskAssignee" class="kb-input"></select></label>
+                    </div>
+                    <div class="kb-field kb-due-field">
+                        <span class="kb-field-head"><span>Prazo <em class="kb-optional">(opcional)</em></span>
+                            <button class="kb-link-btn" type="button" id="kbTaskDueClear" hidden>Remover prazo</button></span>
+                        <input type="date" id="kbTaskDue" class="kb-input kb-date-input" aria-label="Prazo da tarefa">
                     </div>
                     <div class="kb-field">
                         <span class="kb-field-head">Tags de status

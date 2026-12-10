@@ -311,8 +311,6 @@ export default function middleware(request) {
   if (!isOn()) return next();
 
   const url = new URL(request.url);
-  // A função do cron autentica a requisição com CRON_SECRET.
-  if (url.pathname === '/api/cron/kanban-due-emails') return next();
   const token = process.env.MAINTENANCE_BYPASS_TOKEN;
 
   if (token) {
