@@ -2,6 +2,7 @@
 
 const { timingSafeEqual } = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
+const { createGmailSender, GmailOAuthError, GmailRequestError } = require('../_lib/gmail-reminders');
 
 const RUN_BUDGET_MS = 40_000;
 const REQUEST_TIMEOUT_MS = 7_000;
@@ -98,7 +99,7 @@ async function sendEmail(fetchImpl, apiKey, deliveryId, body) {
     }
     if (response.ok || status >= 500 || [401, 403, 408, 409, 429].includes(status)) {
       const retryAfter = Number(response.headers.get('retry-after'));
-      return { status: 'retry', last_error, retryAfter: Math.max(0, retryAfter || 0) };
+      return { status: 'retry', last_error, retryAfter: Math.max(0, retryAfter || 0), pause: [401, 403, 429].includes(status) };
     }
     return { status: 'failed', last_error };
   } catch {
@@ -106,23 +107,37 @@ async function sendEmail(fetchImpl, apiKey, deliveryId, body) {
   }
 }
 
-async function recordOutcome(fetchImpl, env, delivery, outcome, now) {
-  const { retryAfter = 0, ...fields } = outcome;
+async function sendGmail(sendMail, deliveryId, body) {
+  try {
+    const provider_message_id = await sendMail({ ...body, messageId: `<kanban-deadline-${deliveryId}@gmail.com>` });
+    return { status: 'sent', provider_message_id };
+  } catch (error) {
+    const status = error instanceof GmailRequestError ? error.status : null;
+    const last_error = status ? `gmail_http_${status}` : 'gmail_no_response';
+    if ([401, 403, 429].includes(status)) return { status: 'retry', last_error, pause: true };
+    if (status >= 400 && status < 500 && status !== 408) return { status: 'failed', last_error };
+    // O Gmail não tem chave de idempotência. Uma resposta ambígua fica retida.
+    return { status: 'uncertain', last_error };
+  }
+}
+
+async function recordOutcome(fetchImpl, env, delivery, outcome, now, claimedStatus) {
+  const { retryAfter = 0, status, last_error = null, provider_message_id } = outcome;
   const timestamp = new Date(now).toISOString();
   const backoffSeconds = Math.min(3600, 300 * 2 ** Math.min(delivery.attempts - 1, 4));
   const filters = new URLSearchParams({
     id: `eq.${delivery.id}`,
     claim_token: `eq.${delivery.claim_token}`,
-    status: 'eq.processing',
+    status: `eq.${claimedStatus}`,
     select: 'id'
   });
-  const retry = outcome.status === 'retry';
+  const retry = status === 'retry';
   const updated = await database(fetchImpl, env, `kanban_deadline_email_deliveries?${filters}`, {
     updated_at: timestamp,
-    last_error: null,
-    ...fields,
+    status,
+    last_error,
     ...(retry ? { available_at: new Date(now + Math.max(backoffSeconds, Math.min(retryAfter, 3600)) * 1000).toISOString() } : { request_body: null }),
-    ...(outcome.status === 'sent' ? { sent_at: timestamp } : {})
+    ...(status === 'sent' ? { sent_at: timestamp, provider_message_id } : {})
   }, 'PATCH');
   if (updated.length !== 1) throw new Error('claim_lost');
 }
@@ -138,34 +153,54 @@ async function handler(req, res, dependencies = {}) {
   }
 
   const boardUrl = httpsUrl(env.KANBAN_DEADLINE_BOARD_URL);
+  const provider = env.KANBAN_DEADLINE_PROVIDER || 'resend';
+  const useGmail = provider === 'gmail';
+  const gmailAccount = env.KANBAN_GMAIL_USER?.trim();
+  const validGmail = /^[a-z0-9.]+@gmail\.com$/i.test(gmailAccount || '')
+    && [env.KANBAN_GMAIL_CLIENT_ID, env.KANBAN_GMAIL_CLIENT_SECRET, env.KANBAN_GMAIL_REFRESH_TOKEN].every(value => value?.trim());
+  const validResend = provider === 'resend' && env.KANBAN_DEADLINE_FROM?.trim() && env.RESEND_API_KEY?.trim();
   if (!boardUrl || !httpsUrl(env.SUPABASE_URL) || !env.SUPABASE_SERVICE_ROLE_KEY
-      || !env.KANBAN_DEADLINE_FROM?.trim() || !env.RESEND_API_KEY?.trim()) {
+      || !(useGmail ? validGmail : validResend)) {
     return reply(res, 503, { error: 'missing_reminder_configuration' });
   }
 
+  let sendMail = (id, body) => sendEmail(fetchImpl, env.RESEND_API_KEY, id, body);
+  const from = useGmail ? `Serttel <${gmailAccount}>` : env.KANBAN_DEADLINE_FROM.trim();
+  if (useGmail) {
+    try {
+      const gmailSender = await createGmailSender(env, fetchImpl);
+      sendMail = (id, body) => sendGmail(gmailSender, id, body);
+    } catch (error) {
+      const reason = error instanceof GmailOAuthError ? error.code : 'token_request_failed';
+      return reply(res, 503, { error: 'gmail_oauth_unavailable', reason });
+    }
+  }
+
   const counts = { sent: 0, retry: 0, failed: 0, uncertain: 0, skipped: 0 };
+  const prepare = useGmail ? 'prepare_kanban_deadline_gmail' : 'prepare_kanban_deadline_email';
+  const claimedStatus = useGmail ? 'uncertain' : 'processing';
   const stopAt = now() + RUN_BUDGET_MS;
   let delivery;
   try {
     while (now() < stopAt) {
       [delivery] = await database(fetchImpl, env, 'rpc/claim_kanban_deadline_email', {});
       if (!delivery) break;
-      const [prepared] = await database(fetchImpl, env, 'rpc/prepare_kanban_deadline_email', {
+      const [prepared] = await database(fetchImpl, env, `rpc/${prepare}`, {
         delivery_id: delivery.id,
         token: delivery.claim_token,
-        body: emailFor(delivery, boardUrl, env.KANBAN_DEADLINE_FROM.trim(), now())
+        body: emailFor(delivery, boardUrl, from, now())
       });
       if (!prepared) {
         counts.skipped++;
         continue;
       }
-      const outcome = await sendEmail(fetchImpl, env.RESEND_API_KEY, delivery.id, prepared.request_body);
-      await recordOutcome(fetchImpl, env, delivery, outcome, now());
+      const outcome = await sendMail(delivery.id, prepared.request_body);
+      await recordOutcome(fetchImpl, env, delivery, outcome, now(), claimedStatus);
       counts[outcome.status]++;
       if (outcome.status !== 'sent') {
         console.warn('[kanban-deadline-emails]', { deliveryId: delivery.id, status: outcome.status, error: outcome.last_error });
       }
-      if (['resend_http_429', 'resend_http_401', 'resend_http_403'].includes(outcome.last_error)) break;
+      if (outcome.pause) break;
       await sleep(550);
     }
   } catch {
