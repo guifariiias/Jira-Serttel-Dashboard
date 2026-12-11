@@ -813,10 +813,15 @@ const KanbanPage = (function () {
         return !!(col && col.isPrivate);
     }
 
-    function syncDueClear() { $('kbTaskDueClear').hidden = !$('kbTaskDue').value; }
+    function syncDueClear() {
+        const hasDueDate = !!$('kbTaskDue').value;
+        $('kbTaskDueClear').hidden = !hasDueDate;
+        KanbanDeadlineReminder.show({ hasDueDate, privateNote: isNoteColumn($('kbTaskColumn').value) });
+    }
 
     function applyNoteMode() {
         const note = isNoteColumn($('kbTaskColumn').value);
+        syncDueClear();
         $('kbTaskMetaFields').hidden = note;
         $('kbTaskModal').classList.toggle('is-note', note);
         if (!editingTaskId) {
@@ -842,7 +847,10 @@ const KanbanPage = (function () {
             </label>`).join('');
     }
 
+    let taskFormVersion = 0;
+
     function openTaskModal(opts) {
+        taskFormVersion++;
         const options = opts || {};
         const data = store.getData();
         const task = options.taskId ? store.findTask(options.taskId) : null;
@@ -896,7 +904,7 @@ const KanbanPage = (function () {
             if (group === 'priority') $('kbTaskPriority').value = options.preset;
             if (group === 'assignee') $('kbTaskAssignee').value = options.preset;
         }
-        syncDueClear();
+        KanbanDeadlineReminder.load(task);
         applyNoteMode();
         renderTagOptions(selectedTags);
         openModal($('kbTaskModal'));
@@ -915,6 +923,7 @@ const KanbanPage = (function () {
     }
 
     function bindTaskModal() {
+        KanbanDeadlineReminder.bind();
         $('kbCreateBtn').addEventListener('click', () => openTaskModal());
         $('kbTaskCancel').addEventListener('click', () => closeModal($('kbTaskModal')));
         $('kbTaskClose').addEventListener('click', () => closeModal($('kbTaskModal')));
@@ -934,6 +943,9 @@ const KanbanPage = (function () {
 
         $('kbTaskForm').addEventListener('submit', async e => {
             e.preventDefault();
+            const submit = $('kbTaskSubmit');
+            if (submit.disabled) return;
+            $('kbTaskError').textContent = '';
             const summary = $('kbTaskSummary').value.trim();
             const columnId = $('kbTaskColumn').value;
             if (!summary) { $('kbTaskError').textContent = 'Informe o resumo da tarefa.'; $('kbTaskSummary').focus(); return; }
@@ -943,6 +955,8 @@ const KanbanPage = (function () {
             // neutros (setor vazio, prioridade Média, sem responsável); ao editar, o que já existia é mantido.
             const note = isNoteColumn(columnId);
             const existing = editingTaskId ? store.findTask(editingTaskId) : null;
+            const reminder = KanbanDeadlineReminder.read();
+            if (!reminder) return;
             const fields = {
                 summary,
                 description: $('kbTaskDescription').value.trim(),
@@ -950,22 +964,25 @@ const KanbanPage = (function () {
                 priority: note ? (existing ? existing.priority : 'Média') : $('kbTaskPriority').value,
                 assignee: note ? (existing ? existing.assignee : '') : $('kbTaskAssignee').value,
                 dueDate: $('kbTaskDue').value || '',
+                ...reminder,
                 columnId,
                 tagIds: [...$('kbTaskTags').querySelectorAll('input:checked')].map(i => i.value)
             };
-            const submit = $('kbTaskSubmit');
             const filesToUpload = pendingFiles.map(p => p.file);
+            const formVersion = taskFormVersion;
             submit.disabled = true;
-            closeModal($('kbTaskModal'));
             try {
-                let savedTask;
-                if (editingTaskId) {
-                    savedTask = store.findTask(editingTaskId);
-                    await KanbanBoard.editTask(editingTaskId, fields);
-                } else {
-                    savedTask = await KanbanBoard.addTask(fields);
+                const savedTask = editingTaskId
+                    ? await KanbanBoard.editTask(editingTaskId, fields)
+                    : await KanbanBoard.addTask(fields);
+                if (!savedTask) {
+                    if (formVersion === taskFormVersion) {
+                        $('kbTaskError').textContent = 'Não foi possível salvar a tarefa. Revise os dados e tente novamente.';
+                    }
+                    return;
                 }
-                if (savedTask && filesToUpload.length) await KanbanBoard.uploadAttachments(savedTask.id, filesToUpload);
+                if (formVersion === taskFormVersion) closeModal($('kbTaskModal'));
+                if (filesToUpload.length) await KanbanBoard.uploadAttachments(savedTask.id, filesToUpload);
             } finally {
                 submit.disabled = false;
             }
@@ -1216,6 +1233,18 @@ const KanbanPage = (function () {
         refreshFilterOptions();
         updateArchiveCount();
         if (location.hash === '#arquivadas') openArchiveModal();
+        openLinkedTask();
+    }
+
+    function openLinkedTask() {
+        const link = /^#t-([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.exec(location.hash);
+        if (!boardReady || !link) return;
+        const task = store.findTask(link[1].toLowerCase());
+        if (task && !task.isArchived && store.getData().columns.some(column => column.id === task.columnId)) {
+            openTaskModal({ taskId: task.id });
+        } else {
+            toast('Tarefa indisponível no quadro.');
+        }
     }
 
     // -------------------- Username do perfil Supabase --------------------
@@ -1399,6 +1428,7 @@ const KanbanPage = (function () {
         bindTaskDelete();
         bindTagsModal();
         bindArchiveModal();
+        window.addEventListener('hashchange', openLinkedTask);
         bindColumnDelete();
         bindColumnArchive();
         KanbanSelect.enhanceAll();

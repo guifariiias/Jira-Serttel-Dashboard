@@ -193,6 +193,24 @@
                             <button class="kb-link-btn" type="button" id="kbTaskDueClear" hidden>Remover prazo</button></span>
                         <input type="date" id="kbTaskDue" class="kb-input kb-date-input" aria-label="Prazo da tarefa">
                     </div>
+                    <fieldset class="kb-field kb-deadline-reminder" id="kbDeadlineReminder" hidden>
+                        <legend>Alerta de prazo por e-mail</legend>
+                        <p class="kb-tag-order-hint" id="kbReminderNeedsDue">Defina um prazo para configurar o alerta.</p>
+                        <div class="kb-reminder-settings" id="kbReminderSettings" hidden>
+                            <label class="kb-reminder-toggle"><input type="checkbox" id="kbReminderEnabled"> Enviar alerta por e-mail</label>
+                            <label class="kb-reminder-label" for="kbReminderHours">Horas de antecedência</label>
+                            <input type="number" id="kbReminderHours" class="kb-input kb-reminder-hours" value="24" min="1" max="720" step="1" inputmode="numeric" aria-describedby="kbReminderHelp kbReminderError">
+                            <small id="kbReminderHelp" class="kb-tag-order-hint">De 1 a 720 horas. O prazo termina às 23h59, no horário de Fortaleza.</small>
+                            <label class="kb-reminder-label" for="kbReminderRecipient">Destinatários</label>
+                            <div class="kb-reminder-add">
+                                <input type="email" id="kbReminderRecipient" class="kb-input" maxlength="254" autocomplete="off" placeholder="nome@empresa.com.br" aria-describedby="kbReminderError">
+                                <button type="button" id="kbReminderAdd" class="kb-btn">Adicionar</button>
+                            </div>
+                            <ul class="kb-reminder-recipients" id="kbReminderRecipients" aria-label="Destinatários do alerta"></ul>
+                            <div class="kb-form-error" id="kbReminderError" role="alert"></div>
+                            <span class="sr-only" id="kbReminderStatus" role="status"></span>
+                        </div>
+                    </fieldset>
                     <div class="kb-field">
                         <span class="kb-field-head">Tags de status
                             <button class="kb-link-btn" type="button" id="kbTaskManageTags">Gerenciar tags</button></span>
@@ -349,6 +367,7 @@
 <script src="assets/scripts/Kanban/KanbanSelect.js"></script>
 <script src="assets/scripts/Kanban/KanbanCard.js"></script>
 <script src="assets/scripts/Kanban/KanbanBoard.js"></script>
+<script src="assets/scripts/Kanban/KanbanDeadlineReminder.js"></script>
 <script src="assets/scripts/Kanban/KanbanPage.js"></script>
 </body>
 </html>

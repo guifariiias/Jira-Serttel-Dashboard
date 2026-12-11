@@ -142,6 +142,9 @@ const KanbanStore = (function () {
             attachments: r.attachments_count || 0,
             isArchived: !!r.is_archived,
             archivedWithColumn: !!r.archived_with_column,
+            reminderEnabled: !!r.reminder_enabled,
+            reminderHours: r.reminder_hours ?? 24,
+            reminderRecipients: r.reminder_recipients || [],
             dueDate: r.due_date || '',   // 'YYYY-MM-DD' ('' = sem prazo)
             position: r.position || 0,
             tagIds: (r.kanban_task_tags || []).map(x => x.tag_id)
@@ -150,6 +153,7 @@ const KanbanStore = (function () {
 
     const TASK_FIELD_TO_COLUMN = {
         summary: 'title', description: 'description', columnId: 'column_id', sector: 'sector', dueDate: 'due_date',
+        reminderEnabled: 'reminder_enabled', reminderHours: 'reminder_hours', reminderRecipients: 'reminder_recipients',
         priority: 'priority', assignee: 'assignee_name', assigneeAvatar: 'assignee_avatar',
         comments: 'comments_count', attachments: 'attachments_count', isArchived: 'is_archived', position: 'position'
     };
@@ -800,6 +804,11 @@ const KanbanStore = (function () {
         };
         // due_date só é enviado quando há prazo (sem prazo funciona mesmo sem a migração do prazo)
         if (fields.dueDate) insertRow.due_date = fields.dueDate;
+        if (fields.reminderRecipients) {
+            insertRow.reminder_enabled = fields.reminderEnabled;
+            insertRow.reminder_hours = fields.reminderHours;
+            insertRow.reminder_recipients = fields.reminderRecipients;
+        }
         const row = await run(client().from(T.tasks).insert(insertRow).select('*, kanban_task_tags(tag_id)').single(), 'Não foi possível criar a tarefa.');
 
         const task = rowToTask(row);
@@ -824,9 +833,12 @@ const KanbanStore = (function () {
             task[k] = patch[k];
             row[TASK_FIELD_TO_COLUMN[k]] = (k === 'assignee' || k === 'assigneeAvatar' || k === 'description' || k === 'dueDate') ? (patch[k] || null) : patch[k];
         });
+        if (row.due_date === null) task.reminderEnabled = false;
         commit();
         await guarded(async () => {
-            if (Object.keys(row).length) await run(client().from(T.tasks).update(row).eq('id', id), 'Não foi possível salvar a tarefa.');
+            if (Object.keys(row).length) {
+                await run(client().from(T.tasks).update(row).eq('id', id).select('id').single(), 'Não foi possível salvar a tarefa.');
+            }
             if (patch.tagIds) await setTaskTags(id, patch.tagIds);
         });
     }
