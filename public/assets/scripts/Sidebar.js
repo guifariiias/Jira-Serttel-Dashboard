@@ -236,7 +236,7 @@
             }
             badge.textContent = String(count);
             badge.removeAttribute('title');
-            badge.setAttribute('aria-label', `${count} tarefa${count === 1 ? '' : 's'} nova${count === 1 ? '' : 's'} atribuída${count === 1 ? '' : 's'} a você`);
+            badge.setAttribute('aria-label', count === 1 ? '1 notificação não lida' : `${count} notificações não lidas`);
             link.classList.add('is-notification');
         },
         NAV: SIDEBAR_NAV
