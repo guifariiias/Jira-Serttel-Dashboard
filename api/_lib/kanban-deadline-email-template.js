@@ -1,7 +1,7 @@
 'use strict';
 
 const DUE_FORMAT = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'America/Fortaleza', dateStyle: 'short', timeStyle: 'short'
+  timeZone: 'America/Recife', dateStyle: 'short', timeStyle: 'short'
 });
 
 function remainingTime(due, now) {
@@ -24,9 +24,9 @@ function emailFor(delivery, boardUrl, from, now) {
   const title = delivery.title.replace(/[\r\n\t]+/g, ' ').trim();
   const subject = `Prazo próximo · ${delivery.task_key}`;
   const task = `${delivery.task_key} · ${title}`;
-  const deadline = `${DUE_FORMAT.format(due)} (horário de Fortaleza)`;
+  const deadline = `${DUE_FORMAT.format(due)} (Horário de Recife)`;
   const remaining = remainingTime(due, now);
-  const linkLabel = 'Abrir tarefa no Kanban';
+  const linkLabel = 'Abrir tarefa';
 
   return {
     from,

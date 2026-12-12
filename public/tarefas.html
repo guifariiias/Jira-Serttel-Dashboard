@@ -154,6 +154,7 @@
             <div class="kb-task-topbar-main">
                 <!-- Coluna da tarefa: sem controle visível (mover = arrastar o cartão); guarda o valor para salvar/criar -->
                 <select id="kbTaskColumn" class="kb-input" form="kbTaskForm" aria-hidden="true" tabindex="-1" hidden data-no-enhance></select>
+                <div id="kbTaskReturnSlot" class="kb-task-return" hidden></div>
                 <div class="kb-task-heading-group">
                     <h2 id="kbTaskHeading"><i class="fas fa-plus" aria-hidden="true"></i> Criar nova tarefa</h2>
                     <p id="kbTaskIntro">A chave do chamado é gerada automaticamente.</p>
@@ -225,7 +226,7 @@
                 </section>
                 <section id="kbArchivedTaskDetails" class="kb-archived-task-details" aria-label="Detalhes da tarefa arquivada" hidden></section>
                 <div class="kb-form-error" id="kbTaskError" role="alert"></div>
-                <div class="modal-footer kb-task-footer">
+                <div class="modal-footer kb-task-footer" id="kbTaskFooter">
                     <button class="btn-cancel" type="button" id="kbTaskCancel">Fechar</button>
                     <button class="kb-btn kb-btn-primary" type="submit" id="kbTaskSubmit"><i id="kbTaskSubmitIcon" class="fas fa-plus" aria-hidden="true"></i> <span id="kbTaskSubmitLabel">Criar tarefa</span></button>
                 </div>
