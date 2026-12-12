@@ -893,7 +893,13 @@ const KanbanPage = (function () {
         $('kbAttachPick').hidden = viewingArchivedTask;
         $('kbAttachDrop').hidden = viewingArchivedTask;
         $('kbCommentForm').hidden = viewingArchivedTask;
-        $('kbTaskCancel').textContent = archiveReturnId ? 'Voltar às arquivadas' : 'Fechar';
+        const backButton = $('kbTaskCancel');
+        const returnSlot = $('kbTaskReturnSlot');
+        const footer = $('kbTaskFooter');
+        returnSlot.hidden = !archiveReturnId;
+        footer.hidden = !!archiveReturnId;
+        (archiveReturnId ? returnSlot : footer).prepend(backButton);
+        backButton.textContent = archiveReturnId ? 'Voltar às arquivadas' : 'Fechar';
         if (viewingArchivedTask) renderArchivedTaskDetails(task);
 
         $('kbTaskForm').reset();
@@ -963,7 +969,7 @@ const KanbanPage = (function () {
             if (options.focusComments && !viewingArchivedTask) { $('kbCommentContent').focus({ preventScroll: true }); return; }
             // Só foca o título ao CRIAR. Ao abrir um card existente nada fica focado/selecionado.
             if (!task) { $('kbTaskSummary').focus(); return; }
-            modalContent.focus({ preventScroll: true });
+            (archiveReturnId ? backButton : modalContent).focus({ preventScroll: true });
         }, 60);
     }
 
