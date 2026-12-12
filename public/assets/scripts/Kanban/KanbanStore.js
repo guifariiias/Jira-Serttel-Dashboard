@@ -18,7 +18,6 @@ const KanbanStore = (function () {
     const COMMENT_TABLE = 'kanban_comments';
     const COMMENT_IMAGE_TABLE = 'kanban_comment_images';
     const PROFILE_TABLE = 'profiles';
-    const NOTIFICATION_TABLE = 'kanban_task_notifications';
     const AVATAR_BUCKET = 'profile-avatars';
     const IMAGE_BUCKET = 'kanban-comment-images';
     const MAX_COMMENT_LENGTH = 2000;
@@ -43,7 +42,6 @@ const KanbanStore = (function () {
     let refetchTimer = null;
     let onRemoteChange = null;
     let snapshot = '';
-    let notificationChannel = null;
 
     // -------------------- Utilidades --------------------
     function client() {
@@ -229,7 +227,6 @@ const KanbanStore = (function () {
         [COMMENT_TABLE, COMMENT_IMAGE_TABLE, PROFILE_TABLE].forEach(table => {
             channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => scheduleRefetch(true));
         });
-        channel.on('postgres_changes', { event: '*', schema: 'public', table: NOTIFICATION_TABLE }, () => scheduleRefetch(true));
         channel.subscribe(status => {
             if (status === 'SUBSCRIBED') console.log('[Supabase] Realtime conectado no Kanban.');
             else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('[Supabase] Realtime do Kanban com problema:', status);
@@ -381,31 +378,6 @@ const KanbanStore = (function () {
         }
         profileCache.delete(userId);
         return getProfile(userId);
-    }
-
-    async function getUnreadNotificationCount() {
-        const c = client();
-        const { data: authData, error: authError } = await c.auth.getUser();
-        if (authError || !authData.user) return 0;
-        const { count, error } = await c.from(NOTIFICATION_TABLE)
-            .select('id', { count: 'exact', head: true })
-            .eq('user_id', authData.user.id)
-            .is('viewed_at', null);
-        if (error) {
-            console.warn('[Kanban] Não foi possível carregar notificações.', error);
-            return 0;
-        }
-        return count || 0;
-    }
-
-    async function markNotificationsViewed() {
-        const c = client();
-        const { data: authData, error: authError } = await c.auth.getUser();
-        if (authError || !authData.user) return;
-        await run(c.from(NOTIFICATION_TABLE)
-            .update({ viewed_at: new Date().toISOString() })
-            .eq('user_id', authData.user.id)
-            .is('viewed_at', null), 'Não foi possível marcar as notificações como visualizadas.');
     }
 
     /**
@@ -992,7 +964,6 @@ const KanbanStore = (function () {
     return {
         init, load, getData, findTask, findColumn, findTag, activeTasks, archivedTasks,
         listComments, createComment, deleteComment, getProfile, updateUsername, uploadAvatar, removeAvatar,
-        getUnreadNotificationCount, markNotificationsViewed,
         inspectAttachment, listTaskAttachments, uploadTaskAttachments, deleteTaskAttachment,
         createColumn, renameColumn, reorderColumns, deleteColumn, archiveColumn, restoreColumn, archivedColumnTasks,
         createTask, updateTask, setTaskTags, moveTask, archiveTask, deleteTask, restoreTask,

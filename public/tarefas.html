@@ -218,6 +218,7 @@
                         <div class="kb-tag-options" id="kbTaskTags"></div>
                     </div>
                 </section>
+                <section id="kbArchivedTaskDetails" class="kb-archived-task-details" aria-label="Detalhes da tarefa arquivada" hidden></section>
                 <div class="kb-form-error" id="kbTaskError" role="alert"></div>
                 <div class="modal-footer kb-task-footer">
                     <button class="btn-cancel" type="button" id="kbTaskCancel">Fechar</button>
@@ -284,7 +285,7 @@
 <div class="modal-overlay" id="kbArchiveModal" role="dialog" aria-modal="true" aria-labelledby="kbArchiveHeading">
     <div class="modal kb-create-modal kb-archive-modal">
         <h2 id="kbArchiveHeading"><i class="fas fa-box-archive"></i> Arquivadas</h2>
-        <p class="modal-desc">Tarefas e colunas arquivadas saem do quadro, mas continuam salvas. Restaurar uma tarefa a devolve ao fim da coluna original; restaurar uma coluna a devolve ao fim do quadro com as tarefas que foram arquivadas junto com ela. Colunas arquivadas só aparecem para quem as criou.</p>
+        <p class="modal-desc">Abra uma tarefa para consultar seus detalhes, anexos e comentários.</p>
         <ul class="kb-archive-list" id="kbArchiveList"></ul>
         <div class="modal-footer">
             <button class="btn-cancel" type="button" id="kbArchiveClose">Fechar</button>
@@ -362,6 +363,7 @@
 <script src="assets/scripts/Access.js"></script>
 <script src="assets/scripts/Tooltip.js"></script>
 <script src="assets/scripts/Sidebar.js"></script>
+<script src="assets/scripts/Kanban/KanbanNotifications.js"></script>
 <script src="assets/scripts/data/KanbanMocks.js"></script>
 <script src="assets/scripts/Kanban/KanbanStore.js"></script>
 <script src="assets/scripts/Kanban/KanbanSelect.js"></script>

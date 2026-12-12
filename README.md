@@ -61,6 +61,8 @@ Para que a plataforma consiga ler e processar o arquivo corretamente convertendo
 
 ## Alertas de prazo no Kanban
 
+O sino ao lado do controle de tema mostra atribuições e prazos das suas tarefas no dashboard e no Kanban. Os avisos internos de prazo usam a antecedência da tarefa, inclusive com o e-mail pausado. A migração `supabase/migrations/20261212011000_kanban_notification_center.sql` mantém os avisos individuais e agendados no Supabase.
+
 Em uma tarefa com prazo, abra **Alerta de prazo por e-mail**. Adicione até 10 destinatários, ajuste a antecedência em horas, ative o envio e salve. A antecedência padrão é de 24 horas. O campo `kanban_tasks.due_date` guarda uma data, com vencimento às 23h59 no horário de Fortaleza. Tarefas vencidas, concluídas, entregues ou arquivadas e notas em colunas privadas ficam fora do envio.
 
 Para editar o assunto, o texto e o botão **Abrir tarefa no Kanban**, altere `api/_lib/kanban-deadline-email-template.js` e publique a aplicação novamente. A Vercel define o endereço base em `KANBAN_DEADLINE_BOARD_URL`. Depois de abrir o cartão, o quadro remove a âncora do endereço do navegador.
