@@ -1,4 +1,3 @@
-// A posição no catálogo corresponde à ordem de leitura da imagem em grade.
 const KanbanAvatars = (function () {
     'use strict';
 

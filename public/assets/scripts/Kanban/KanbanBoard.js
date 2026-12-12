@@ -1,21 +1,9 @@
-// KanbanBoard.js — renderização, filtros, agrupamento e drag-and-drop do Quadro Kanban.
-//
-// • Dados: KanbanStore (Supabase). Aqui só ficam o estado de tela (agrupamento e filtros).
-// • Agrupar por:
-//     - Status      → colunas reais do banco (kanban_columns): criar, renomear, reordenar e excluir.
-//     - Prioridade  → colunas virtuais; arrastar um cartão altera a prioridade.
-//     - Responsável → um cartão por responsável; mover troca a participação da coluna de origem.
-// • Drag-and-drop: SortableJS — cartões (entre colunas) e colunas (pela alça, só em "Status").
-// • Tarefas arquivadas (is_archived) nunca aparecem no quadro; ver modal "Arquivadas" (KanbanPage).
-//
-// Depende de: data/KanbanMocks.js, Kanban/KanbanStore.js, Kanban/KanbanCard.js e `Sortable` (CDN).
 
 const KanbanBoard = (function () {
     'use strict';
 
     const GROUP_PREF_KEY = 'serttel_kanban_groupby';
 
-    /** Campo da tarefa controlado por cada tipo de agrupamento. */
     const GROUPS = {
         status:   { label: 'Status',      field: 'columnId' },
         priority: { label: 'Prioridade',  field: 'priority' },
@@ -36,8 +24,6 @@ const KanbanBoard = (function () {
     const store = KanbanStore;
     const data = store.getData();
 
-    // -------------------- Colunas / filtros --------------------
-    /** @returns {KanbanColumnDef[]} */
     function getColumns() {
         if (state.groupBy === 'priority') return KANBAN_PRIORITIES.map(p => ({ id: p, title: p }));
         if (state.groupBy === 'assignee') {
@@ -76,13 +62,11 @@ const KanbanBoard = (function () {
         return ['assignee', 'priority', 'sector'].filter(k => f[k] !== 'all').length;
     }
 
-    /** Tarefa numa coluna privada = "bloco de notas": sem Setor, Prioridade e Responsável. */
     function isNote(task) {
         const col = task && store.findColumn(task.columnId);
         return !!(col && col.isPrivate);
     }
 
-    // -------------------- Renderização --------------------
     function columnTemplate(col, count, editable) {
         const { escapeHtml } = KanbanCard;
         const handle = editable
@@ -147,13 +131,10 @@ const KanbanBoard = (function () {
 
     function isDragging() { return document.body.classList.contains('kb-is-dragging'); }
 
-    // Enquanto um modal está aberto (ou acabou de fechar, durante a animação de saída) o quadro por trás
-    // não é redesenhado: evita travadas em notebooks fracos. O redesenho acontece ao fechar.
     let modalCooldownUntil = 0, modalFlushTimer = null;
     function isModalBusy() {
         return !!document.querySelector('.modal-overlay.open') || Date.now() < modalCooldownUntil;
     }
-    /** Chamado pela página quando um modal fecha: agenda o redesenho para depois da animação. */
     function modalClosed() {
         modalCooldownUntil = Date.now() + 260;
         clearTimeout(modalFlushTimer);
@@ -187,12 +168,11 @@ const KanbanBoard = (function () {
         if (typeof KanbanPage !== 'undefined' && KanbanPage.onDataRendered) KanbanPage.onDataRendered();
     }
 
-    // -------------------- Drag and drop: cartões --------------------
     function createCardSortable(listEl) {
         return Sortable.create(listEl, {
             group: 'kanban',
             draggable: state.groupBy === 'assignee' ? '.kb-card:not(.is-note)' : '.kb-card',
-            filter: '.kb-card-menu-btn',   // o botão ⋯ não inicia arrasto
+            filter: '.kb-card-menu-btn',
             preventOnFilter: false,
             animation: 180,
             easing: 'cubic-bezier(0.2, 0, 0, 1)',
@@ -264,14 +244,12 @@ const KanbanBoard = (function () {
 
         if (changedGroup) announce(`${task.key} movida para ${columnTitle(newGroup)}.`);
 
-        // A parte síncrona do store já atualiza a memória antes de gravar no banco.
         let request;
         if (state.groupBy === 'status') {
             const next = siblingCard(el, 'next');
             const prev = siblingCard(el, 'prev');
             request = store.moveTask(task.id, newGroup, next ? next.dataset.id : null, prev ? prev.dataset.id : null);
         } else if (changedGroup) {
-            // No agrupamento por prioridade, o arrasto só troca esse campo.
             request = store.updateTask(task.id, { [field]: newGroup });
         } else {
             request = Promise.resolve();
@@ -288,7 +266,6 @@ const KanbanBoard = (function () {
 
     function flushPendingRender() { if (pendingRender) render(); }
 
-    // -------------------- Drag and drop: colunas --------------------
     function createColumnSortable() {
         return Sortable.create(boardEl, {
             draggable: '.kb-column',
@@ -311,7 +288,6 @@ const KanbanBoard = (function () {
         });
     }
 
-    // -------------------- Mover pelo teclado (Alt + ← / →) --------------------
     function moveByKeyboard(cardEl, delta) {
         const task = store.findTask(cardEl.dataset.id);
         if (!task || (state.groupBy === 'assignee' && isNote(task))) return;
@@ -339,14 +315,12 @@ const KanbanBoard = (function () {
         request.catch(fail);
     }
 
-    // -------------------- Ações (chamadas pela KanbanPage) --------------------
     function announce(message) {
         const live = document.getElementById('kbLive');
         if (live) live.textContent = message;
         if (typeof KanbanPage !== 'undefined' && KanbanPage.toast) KanbanPage.toast(message);
     }
 
-    /** Erro de gravação: o store já recarregou o estado do banco; mostramos o aviso e redesenhamos. */
     function fail(err) {
         console.error('[Kanban]', err);
         announce((err && err.message) || 'Algo deu errado. Tente novamente.');
@@ -367,7 +341,6 @@ const KanbanBoard = (function () {
         if (task) announce(matchesFilters(task) ? `${task.key} criada.` : `${task.key} criada, mas está oculta pelos filtros atuais.`);
         return task;
     }
-    /** Envia imagens/PDFs para a tarefa (já criada). Mostra progresso e erro pelo aviso do quadro. */
     async function uploadAttachments(taskId, files) {
         const total = files.length;
         if (!total) return 0;
@@ -377,10 +350,9 @@ const KanbanBoard = (function () {
             render();
             announce(saved === 1 ? 'Anexo enviado.' : `${saved} anexos enviados.`);
             return saved;
-        } catch (err) { fail(err); return 0; }
+        } catch (err) { fail(err); return err?.uploadedAttachments || 0; }
     }
 
-    /** `patch.columnId` move a tarefa para o topo da outra coluna; o resto é gravado como campos. */
     function editTask(id, patch) {
         const { columnId, ...fields } = patch;
         return act(async () => {
@@ -435,14 +407,13 @@ const KanbanBoard = (function () {
     function removeTag(id) { return act(() => store.deleteTag(id), 'Tag excluída.'); }
     function reorderTags(ids) { return act(() => store.reorderTags(ids), 'Ordem das tags atualizada.'); }
 
-    // -------------------- API de tela --------------------
     function setSearch(value) { state.filters.search = value.trim(); render(); }
     function setFilter(name, value) { state.filters[name] = value; render(); }
     function clearFilters() { state.filters.assignee = 'all'; state.filters.priority = 'all'; state.filters.sector = 'all'; render(); }
     function setGroupBy(value) {
         if (!GROUPS[value]) return;
         state.groupBy = value;
-        try { localStorage.setItem(GROUP_PREF_KEY, value); } catch (e) { /* ignora */ }
+        try { localStorage.setItem(GROUP_PREF_KEY, value); } catch (e) {   }
         render();
     }
 
@@ -475,7 +446,7 @@ const KanbanBoard = (function () {
         try {
             const saved = localStorage.getItem(GROUP_PREF_KEY);
             if (GROUPS[saved]) state.groupBy = saved;
-        } catch (e) { /* ignora */ }
+        } catch (e) {   }
 
         boardEl.addEventListener('keydown', e => {
             const card = e.target.closest && e.target.closest('.kb-card');

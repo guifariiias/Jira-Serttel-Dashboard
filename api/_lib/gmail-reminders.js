@@ -43,8 +43,6 @@ async function createGmailSender(env, fetchImpl = globalThis.fetch) {
     throw new GmailOAuthError('missing_gmail_send_authorization');
   }
 
-  // O endpoint identifica explicitamente a conta remetente. Um token de outra
-  // conta não pode enviar em seu nome sem delegação válida no Gmail.
   const account = encodeURIComponent(env.KANBAN_GMAIL_USER.trim());
   const messagesUrl = `https://gmail.googleapis.com/gmail/v1/users/${account}/messages/send`;
   return async message => {

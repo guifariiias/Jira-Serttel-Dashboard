@@ -1,7 +1,4 @@
 'use strict';
-// ESLint (flat config). Os scripts do navegador compartilham variáveis globais entre arquivos
-// (carregados por <script>), por isso "no-undef" e "no-unused-vars" ficam desligados em public/assets/scripts/.
-// O foco aqui é pegar erro de sintaxe e bugs óbvios antes do deploy.
 const globals = require('globals');
 
 const relaxed = {

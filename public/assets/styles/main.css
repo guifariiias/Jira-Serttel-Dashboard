@@ -1,12 +1,7 @@
-/* =========================================================================
-   Serttel · Dashboard de Chamados Jira
-   Redesign visual — layout de produto (sidebar + topbar), cards e gráficos
-   ========================================================================= */
 
 :root {
     color-scheme: light;
 
-    /* marca (verde Serttel) */
     --brand-900: #063d26;
     --brand-700: #0d6b3f;
     --brand-600: #12864e;
@@ -15,13 +10,11 @@
     --brand-100: #e3f6ea;
     --brand-50:  #f2fbf5;
 
-    /* acentos */
     --accent-blue:   #3f7fb6;
     --accent-orange: #e6903a;
     --accent-red:    #e5484d;
     --accent-purple: #7c63b0;
 
-    /* neutros (bege quente) — evita o cinza-esverdeado */
     --ink-900: #1c1712;
     --ink-700: #4a4238;
     --ink-500: #7d7367;
@@ -117,9 +110,6 @@ body {
 a { color: inherit; }
 button, input, select { font-family: inherit; }
 
-/* =========================================================================
-   Shell / layout geral
-   ========================================================================= */
 
 .app-shell {
     display: flex;
@@ -128,7 +118,6 @@ button, input, select { font-family: inherit; }
 }
 .app-shell.blurred { filter: blur(10px); pointer-events: none; user-select: none; }
 
-/* -------------------- Sidebar -------------------- */
 .sidebar {
     width: var(--sidebar-width);
     flex: 0 0 var(--sidebar-width);
@@ -181,9 +170,6 @@ button, input, select { font-family: inherit; }
 
 .sidebar-overlay { display: none; }
 
-/* Ações do header (tema, FAQ, selecionar mês, sair) realocadas para dentro do
-   menu lateral em telas estreitas — ver relocateHeaderActions() em app.js.
-   Fica vazio e oculto em telas largas, onde as ações permanecem no topbar. */
 .sidebar-mobile-actions {
     display: none;
     padding: 0 2px 4px;
@@ -191,10 +177,6 @@ button, input, select { font-family: inherit; }
 .sidebar-mobile-actions.filled { display: block; }
 .sidebar-mobile-actions-label { display: block; }
 
-/* Botões de ação do header (tema, FAQ, selecionar mês, sair): ícone-only
-   e lado a lado no topbar desktop, mas viram uma lista vertical de itens
-   ícone + rótulo dentro do menu mobile, no mesmo padrão visual dos links
-   de navegação (.sidebar-link) — em vez de quadrados de ícone soltos. */
 .btn-header-label { display: none; }
 
 .sidebar-mobile-actions .topbar-actions {
@@ -234,7 +216,6 @@ button, input, select { font-family: inherit; }
     background: rgba(239,68,68,0.14); color: #fca5a5;
 }
 
-/* -------------------- Área principal -------------------- */
 .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
 .topbar {
@@ -373,9 +354,6 @@ body.theme-dark .theme-toggle-sun { color: #f2bf63; transform: rotate(-18deg); }
     scroll-margin-top: calc(var(--topbar-height) + 24px);
 }
 
-/* =========================================================================
-   Overlays: acesso e loading
-   ========================================================================= */
 
 .access-overlay {
     position: fixed; inset: 0; z-index: 2000;
@@ -384,8 +362,6 @@ body.theme-dark .theme-toggle-sun { color: #f2bf63; transform: rotate(-18deg); }
     backdrop-filter: blur(8px);
     padding: 20px;
 }
-/* Enquanto a sessão é verificada (html.auth-checking) o modal de login fica oculto e aparece só
-   um spinner; Access.js remove a classe ao confirmar login ou ausência de sessão. */
 html.auth-checking .access-overlay { display: none; }
 html.auth-checking body::after {
     content: ''; position: fixed; top: 50%; left: 50%; z-index: 1999;
@@ -440,9 +416,6 @@ html.auth-checking body::after {
 @keyframes spin { to { transform: rotate(360deg); } }
 .loading-spinner-text { font-weight: 700; color: var(--ink-700); font-size: 0.9rem; }
 
-/* =========================================================================
-   Modal
-   ========================================================================= */
 
 .modal-overlay {
     position: fixed; inset: 0;
@@ -535,9 +508,6 @@ html.auth-checking body::after {
 .btn-confirm-delete-month:hover { filter: brightness(1.04); }
 .btn-confirm-delete-month:disabled { opacity: 0.7; cursor: wait; }
 
-/* =========================================================================
-   Data source bar
-   ========================================================================= */
 
 .data-source-bar {
     display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -554,10 +524,6 @@ html.auth-checking body::after {
 }
 .data-source-extra:empty { display: none; }
 
-/* =========================================================================
-   Monitoramento de SLA (termômetros circulares de urgência)
-   Substitui o antigo stats-grid. #statsGrid continua sendo o âncora da sidebar.
-   ========================================================================= */
 
 .sla-card {
     --sla-critical: #EF233C;
@@ -643,16 +609,12 @@ html.auth-checking body::after {
 .sla-note { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.74rem; line-height: 1.45; color: var(--ink-500); }
 .sla-note:empty { display: none; }
 
-/* carregamento: esqueleto circular no lugar dos termômetros (mesmo padrão dos demais blocos) */
 .sla-skeleton { display: none; position: absolute; inset: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; justify-items: center; align-items: start; padding-top: 14px; background: var(--surface); }
 .sla-skeleton .skeleton-block { width: min(100%, var(--sla-ring-size)); aspect-ratio: 1 / 1; border-radius: 50%; }
 .sla-card.is-loading .sla-skeleton { display: grid; }
 .sla-card.is-loading .sla-gauges, .sla-card.is-loading .sla-message { visibility: hidden; }
 .sla-card.is-loading .sla-note { opacity: 0.5; }
 
-/* =========================================================================
-   Smart Insights (Resumo Inteligente)
-   ========================================================================= */
 
 .smart-insights {
     background: var(--surface);
@@ -724,16 +686,12 @@ html.auth-checking body::after {
     .smart-insights-meta { margin-left: 0; width: 100%; }
 }
 
-/* =========================================================================
-   Foco por teclado e dispositivos de toque
-   ========================================================================= */
 
 :where(a, button, select, input, summary, [role="button"], [tabindex]):focus-visible {
     outline: 2px solid var(--brand-500);
     outline-offset: 2px;
 }
 
-/* Telas de toque não têm "hover" real: evita estados presos após o toque */
 @media (hover: none) {
     .sla-card:hover { box-shadow: var(--shadow-sm); }
     .sla-gauge:hover { background: transparent; }
@@ -742,9 +700,6 @@ html.auth-checking body::after {
     .btn-reset:hover, .btn-export:hover { background: var(--surface-muted); border-color: var(--line); color: var(--ink-700); }
 }
 
-/* =========================================================================
-   Tooltips
-   ========================================================================= */
 
 .info-tip {
     display: inline-flex; align-items: center; justify-content: center;
@@ -803,9 +758,6 @@ body.theme-dark .chart-external-tooltip { background: #f5f4f2; color: #1c1712; }
 }
 body.theme-dark .chart-external-tooltip .ctt-total { border-top-color: rgba(16,35,28,0.18); }
 
-/* =========================================================================
-   Skeleton loading
-   ========================================================================= */
 
 .skeleton-block {
     background: linear-gradient(90deg, var(--surface-muted) 25%, var(--surface-alt) 37%, var(--surface-muted) 63%);
@@ -821,9 +773,6 @@ body.theme-dark .chart-external-tooltip .ctt-total { border-top-color: rgba(16,3
 .skeleton-overlay-inline { position: absolute; inset: 0; display: flex; gap: 18px; flex-wrap: wrap; }
 .skeleton-overlay-inline .skeleton-block { flex: 1; min-width: 170px; border-radius: var(--radius-lg); }
 
-/* =========================================================================
-   Heatmap
-   ========================================================================= */
 
 .heatmap-box { margin-top: 0; }
 .heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 14px; }
@@ -850,9 +799,6 @@ body.theme-dark .heatmap-cell { border: none; }
 }
 .chart-empty-state i { color: var(--brand-600); font-size: 1rem; }
 
-/* =========================================================================
-   Painel de filtros
-   ========================================================================= */
 
 .filters-panel {
     background: var(--surface); border-radius: var(--radius-lg); padding: 20px 24px 22px;
@@ -913,9 +859,6 @@ body.theme-dark .heatmap-cell { border: none; }
 }
 .btn-reset:hover { background: var(--surface-alt); border-color: var(--ink-300); color: var(--ink-900); }
 
-/* =========================================================================
-   Cards de gráficos e seções
-   ========================================================================= */
 
 .charts-section, .timeline-box, .table-wrapper {
     background: var(--surface);
@@ -955,9 +898,6 @@ body.theme-dark .heatmap-cell { border: none; }
 .chart-box.no-hover:hover { box-shadow: none; }
 #setorChart { max-height: 360px !important; min-height: 280px !important; cursor: pointer; }
 canvas { max-height: 260px; width: 100% !important; }
-/* timelineChart e setorTimelineChart já ficam dentro de um wrapper com altura fixa
-   (position:relative + height em px) — o cap genérico de 260px acima descasava
-   dessa altura e distorcia o gráfico ao recolher/expandir a seção. */
 #timelineChartWrap canvas, #setorTimelineWrap canvas { max-height: none !important; height: 100% !important; }
 
 .timeline-box { padding: 22px 24px; }
@@ -973,9 +913,6 @@ canvas { max-height: 260px; width: 100% !important; }
 .timeline-box.collapsed .timeline-box-toggle i { transform: rotate(180deg); }
 .timeline-subtitle { font-size: 0.78rem; color: var(--ink-500); margin-bottom: 18px; padding-left: 25px; }
 
-/* =========================================================================
-   Tabela
-   ========================================================================= */
 
 .table-wrapper { padding: 22px; overflow: hidden; }
 .table-wrapper h3 { font-size: 0.94rem; font-weight: 800; margin-bottom: 0; color: var(--ink-900); display: flex; align-items: center; gap: 9px; }
@@ -1041,9 +978,6 @@ tbody tr:hover { background: var(--brand-50); }
 
 .footer { text-align: center; margin-top: 8px; font-size: 0.78rem; color: var(--ink-300); font-weight: 600; }
 
-/* =========================================================================
-   Seleção de meses / importação
-   ========================================================================= */
 
 .saved-months-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
 .saved-month-card {
@@ -1347,9 +1281,6 @@ tbody tr:hover { background: var(--brand-50); }
 }
 .btn-import-month:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 
-/* =========================================================================
-   Responsivo
-   ========================================================================= */
 
 @media (max-width: 1100px) {
     .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); transition: transform 0.25s ease; box-shadow: var(--shadow-lg); }
@@ -1411,9 +1342,6 @@ tbody tr:hover { background: var(--brand-50); }
     .smart-insights-list.is-updating { animation: none; }
 }
 
-/* =========================================================================
-   FAQ modal
-   ========================================================================= */
 
 .modal-faq { max-width: 760px; }
 .faq-list { display: flex; flex-direction: column; gap: 12px; }
@@ -1466,7 +1394,6 @@ tbody tr:hover { background: var(--brand-50); }
 }
 .faq-code-block code { background: none; padding: 0; color: inherit; font-weight: 400; }
 
-/* Monitoramento de SLA — mobile: uma coluna, termômetro à esquerda e dados à direita */
 @media (max-width: 560px) {
     .sla-period, .sla-period select { width: 100%; }
     .sla-card { --sla-ring-size: 116px; --sla-ring-stroke: 11; }
@@ -1490,14 +1417,9 @@ tbody tr:hover { background: var(--brand-50); }
     .sla-message, .sla-skeleton .skeleton-block { animation: none !important; }
 }
 
-/* =========================================================================
-   Arrastar e soltar (DragDrop.js) — reorganização de seções e cards
-   Só usa variáveis de tema já existentes, então funciona em claro e escuro.
-   ========================================================================= */
 
 .dnd-item { position: relative; }
 
-/* Alça: grip de 6 pontos. Seções → centro do topo; cards → canto superior direito. */
 .dnd-handle {
     position: absolute;
     z-index: 3;
@@ -1513,14 +1435,14 @@ tbody tr:hover { background: var(--brand-50); }
     color: var(--ink-300);
     opacity: 0.55;
     cursor: grab;
-    touch-action: none;                  /* só a alça "prende" o dedo; o resto da página continua rolando */
+    touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
     transition: opacity var(--t-base) var(--ease-ui), color var(--t-base) var(--ease-ui), background-color var(--t-base) var(--ease-ui);
 }
-.dnd-handle::after { content: ''; position: absolute; inset: -8px -6px; }   /* área de toque maior que o desenho */
+.dnd-handle::after { content: ''; position: absolute; inset: -8px -6px; }
 .dnd-handle svg { width: 14px; height: 9px; fill: currentColor; pointer-events: none; }
 .dnd-item-section > .dnd-handle { top: 3px; left: 50%; transform: translateX(-50%); }
 .dnd-item-card > .dnd-handle { top: 8px; right: 10px; width: 30px; }
@@ -1536,7 +1458,6 @@ tbody tr:hover { background: var(--brand-50); }
     .dnd-handle::after { inset: -12px -8px; }
 }
 
-/* Item sendo arrastado: "levantado" (a posição vem por transform, definido em JS). */
 .dnd-lifted {
     z-index: 1500;
     pointer-events: none !important;
@@ -1550,14 +1471,12 @@ tbody tr:hover { background: var(--brand-50); }
     box-shadow: var(--shadow-lg), 0 0 0 2px color-mix(in srgb, var(--brand-500) 42%, transparent) !important;
 }
 .dnd-lifted > .dnd-handle { cursor: grabbing; opacity: 1; color: var(--brand-600); }
-/* Itens muito altos (ex.: tabela) flutuam recortados, com esmaecimento embaixo. */
 .dnd-lifted-clipped {
     overflow: hidden !important;
     -webkit-mask-image: linear-gradient(#000 72%, transparent);
     mask-image: linear-gradient(#000 72%, transparent);
 }
 
-/* Indicador de destino: o espaço onde o item vai pousar. */
 .dnd-placeholder {
     background: var(--brand-50) !important;
     border: 2px dashed var(--brand-400) !important;
@@ -1566,7 +1485,6 @@ tbody tr:hover { background: var(--brand-50); }
 }
 .dnd-placeholder > * { visibility: hidden; }
 
-/* Durante o arraste: cursor único, sem seleção de texto e sem hover/tooltips nos gráficos. */
 html.dnd-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 html.dnd-dragging body { pointer-events: none; }
 
@@ -1589,9 +1507,6 @@ html.dnd-dragging body { pointer-events: none; }
 }
 
 
-/* =========================================================================
-   Edição de chamados (TicketEdit.js)
-   ========================================================================= */
 .th-actions, .td-actions { text-align: center; }
 .btn-row-edit {
     width: 32px; height: 32px; border-radius: var(--radius-sm); border: 1.5px solid var(--line); background: var(--surface-muted);
@@ -1605,7 +1520,6 @@ html.dnd-dragging body { pointer-events: none; }
 .edit-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .edit-field-full { grid-column: 1 / -1; }
 .edit-field label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-500); }
-/* Todos os campos do modal compartilham altura, borda, foco e erro (texto, combobox, data, textarea) */
 .edit-field input, .edit-field textarea {
     width: 100%; height: 44px; padding: 0 14px; border-radius: var(--radius-sm); border: 1.5px solid var(--line);
     background: var(--surface-muted); font-size: 0.88rem; font-weight: 500; color: var(--ink-900); outline: none; font-family: inherit;
@@ -1672,15 +1586,7 @@ html.dnd-dragging body { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .app-toast, .btn-row-edit, .combo-toggle, .combo-toggle i, .edit-field input, .edit-field textarea { transition: none; } }
 
 
-/* ==========================================================================
-   Dashboard — visual simples e plano.
-   Carregado DEPOIS de main.css e sidebar.css. Só sobrescreve aparência
-   (cores, bordas, raios, sombras); estrutura e comportamento não mudam.
-   Escopo: body[data-page="dashboard"] — tarefas.html e login.html não são afetados.
-   Mesma linguagem do login: superfícies planas, campos preenchidos, botão escuro.
-   ========================================================================== */
 
-/* -------------------- Tokens (claro) -------------------- */
 body[data-page="dashboard"] {
   --bg:            #f6f3ec;
   --surface:       #ffffff;
@@ -1698,7 +1604,6 @@ body[data-page="dashboard"] {
   --shadow-md: 0 8px 24px -12px rgba(28, 23, 18, .18);
   --shadow-lg: 0 20px 48px -18px rgba(28, 23, 18, .28);
 
-  /* sidebar clara */
   --sidebar-bg:      var(--surface);
   --sidebar-bg-alt:  var(--surface-muted);
   --sidebar-line:    var(--line);
@@ -1708,7 +1613,6 @@ body[data-page="dashboard"] {
   --topbar-height: 68px;
 }
 
-/* -------------------- Tokens (escuro) -------------------- */
 body[data-page="dashboard"].theme-dark {
   --bg:            #0e0e0e;
   --surface:       #171717;
@@ -1726,7 +1630,6 @@ body[data-page="dashboard"].theme-dark {
   --sidebar-text-hi: var(--ink-900);
 }
 
-/* -------------------- Sidebar (clara, plana) -------------------- */
 body[data-page="dashboard"] .sidebar { border-right: 1px solid var(--line); }
 body[data-page="dashboard"] .sidebar-brand { border-bottom-color: var(--line); }
 body[data-page="dashboard"] .sidebar-brand-text strong { color: var(--ink-900); letter-spacing: .12em; font-size: 1rem; }
@@ -1753,7 +1656,6 @@ body[data-page="dashboard"] .data-source-icon { color: var(--brand-600); }
 body[data-page="dashboard"] .sidebar-link-badge { color: #fff; background: var(--brand-600); }
 body[data-page="dashboard"].theme-dark .sidebar-link-badge { color: #04180e; background: var(--brand-500); }
 
-/* ações dentro do menu mobile */
 body[data-page="dashboard"] .sidebar-mobile-actions .btn-header,
 body[data-page="dashboard"] .sidebar-mobile-actions .theme-toggle { color: var(--ink-500); }
 body[data-page="dashboard"] .sidebar-mobile-actions .btn-header:hover,
@@ -1772,7 +1674,6 @@ body[data-page="dashboard"] .sidebar-mobile-actions .btn-header-danger:hover {
   color: var(--accent-red);
 }
 
-/* -------------------- Topbar -------------------- */
 body[data-page="dashboard"] .topbar {
   padding: 12px 28px;
   background: var(--bg);
@@ -1818,14 +1719,12 @@ body[data-page="dashboard"] .btn-header-danger:hover {
   background: rgba(229, 72, 77, .08);
 }
 
-/* -------------------- Conteúdo -------------------- */
 body[data-page="dashboard"] .dashboard-container {
   max-width: 1480px;
   margin: 0 auto;
   padding: 24px clamp(14px, 2vw, 28px) 56px;
 }
 
-/* cartões: planos, borda fina, sem sombra */
 body[data-page="dashboard"] .smart-insights,
 body[data-page="dashboard"] .sla-card,
 body[data-page="dashboard"] .filters-panel,
@@ -1846,7 +1745,6 @@ body[data-page="dashboard"] .charts-section,
 body[data-page="dashboard"] .timeline-box,
 body[data-page="dashboard"] .table-wrapper { margin-bottom: 18px; }
 
-/* títulos de seção */
 body[data-page="dashboard"] .smart-insights-title,
 body[data-page="dashboard"] .sla-title { font-size: 1rem; letter-spacing: -.1px; }
 body[data-page="dashboard"] .charts-section-title,
@@ -1855,7 +1753,6 @@ body[data-page="dashboard"] .charts-section-title > i,
 body[data-page="dashboard"] .filters-panel-title > i,
 body[data-page="dashboard"] .smart-insights-icon { color: var(--brand-600); }
 
-/* botão de recolher seção */
 body[data-page="dashboard"] .charts-section-toggle,
 body[data-page="dashboard"] .timeline-box-toggle {
   width: 32px;
@@ -1872,7 +1769,6 @@ body[data-page="dashboard"] .timeline-box-toggle:hover {
   color: var(--ink-900);
 }
 
-/* caixas de gráfico: sem fundo, só contorno */
 body[data-page="dashboard"] .chart-box {
   background: transparent;
   border: 1px solid var(--line);
@@ -1882,7 +1778,6 @@ body[data-page="dashboard"] .chart-box {
 body[data-page="dashboard"] .chart-box:hover { box-shadow: none; }
 body[data-page="dashboard"] .info-tip { background: var(--surface-muted); color: var(--ink-500); }
 
-/* -------------------- Filtros -------------------- */
 body[data-page="dashboard"] .filter-group select,
 body[data-page="dashboard"] .filter-group input {
   height: 42px;
@@ -1907,7 +1802,6 @@ body[data-page="dashboard"] .sla-period select {
 }
 body[data-page="dashboard"] .sla-period select:hover { border-color: var(--line); }
 
-/* botões secundários */
 body[data-page="dashboard"] .btn-reset,
 body[data-page="dashboard"] .btn-export {
   background: var(--surface);
@@ -1924,7 +1818,6 @@ body[data-page="dashboard"] .btn-export:hover {
   color: var(--ink-900);
 }
 
-/* -------------------- Tabela -------------------- */
 body[data-page="dashboard"] th {
   background: var(--surface);
   color: var(--ink-500);
@@ -1940,7 +1833,6 @@ body[data-page="dashboard"] .badge-priority,
 body[data-page="dashboard"] .badge-sector { border-radius: var(--radius-xs); font-weight: 600; }
 body[data-page="dashboard"] .badge-sector { background: var(--brand-100); color: var(--brand-700); }
 
-/* paginação */
 body[data-page="dashboard"] .page-btn {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -1954,7 +1846,6 @@ body[data-page="dashboard"] .page-btn.active {
   color: var(--surface);
 }
 
-/* -------------------- Modais -------------------- */
 body[data-page="dashboard"] .modal { border-radius: var(--radius-xl); padding: 28px; }
 body[data-page="dashboard"] .saved-month-card {
   border: 1px solid var(--line);
@@ -1964,9 +1855,7 @@ body[data-page="dashboard"] .saved-month-card:hover { background: var(--surface-
 
 body[data-page="dashboard"] .footer { color: var(--ink-500); font-weight: 500; }
 
-/* -------------------- Mobile -------------------- */
 @media (max-width: 1100px) {
-  /* menu hambúrguer ao lado do título (antes quebrava para a linha de cima) */
   body[data-page="dashboard"] .topbar { flex-wrap: nowrap; gap: 12px; }
   body[data-page="dashboard"] .topbar-titles h1 { white-space: normal; font-size: 1rem; line-height: 1.2; }
 }

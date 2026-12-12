@@ -1,6 +1,4 @@
 'use strict';
-// http.js — envoltório comum das rotas: método, autenticação, erros centralizados e cabeçalhos seguros.
-// Sem CORS de propósito: o frontend e a API ficam na mesma origem (Vercel).
 
 const { getConfig } = require('./config');
 const { authenticateRequest } = require('./auth');
@@ -22,7 +20,6 @@ function send(res, status, body, extraHeaders = {}) {
   res.end(JSON.stringify(body));
 }
 
-// handler({ cfg, user, query, jira() }) => objeto serializável
 function withRoute(handler, { methods = ['GET'] } = {}) {
   return async function route(req, res, deps = {}) {
     try {
@@ -39,7 +36,6 @@ function withRoute(handler, { methods = ['GET'] } = {}) {
       send(res, 200, result);
     } catch (err) {
       const pub = toPublicError(err);
-      // Log mínimo e sem dados sensíveis: apenas o código de erro.
       console.error('[jira-api]', err && err.code ? err.code : 'internal', pub.status);
       send(res, pub.status, pub.body, pub.retryAfter ? { 'Retry-After': String(pub.retryAfter) } : {});
     }

@@ -1,8 +1,3 @@
-// KanbanDueAlerts.js — avisa ao abrir o quadro quando há tarefas atrasadas ou vencendo hoje/amanhã.
-//
-// Observação: o monitoramento de SLA do dashboard mede DISTRIBUIÇÃO de urgência (os chamados do Jira
-// não têm prazo). Os únicos prazos reais do sistema são os do Kanban (campo "Prazo"), por isso o
-// alerta fica aqui. Aparece no máximo uma vez por dia por navegador.
 (function (root) {
   'use strict';
 
@@ -14,7 +9,6 @@
     return d.toISOString().slice(0, 10);
   }
 
-  // today: 'YYYY-MM-DD' no fuso do usuário.
   function summarizeDue(tasks, today) {
     const tomorrow = addDays(today, 1);
     const out = { overdue: 0, today: 0, tomorrow: 0 };
@@ -56,7 +50,6 @@
     try {
       if (localStorage.getItem(STORAGE_KEY) === today) return;
     } catch (e) {
-      /* storage indisponível: segue e avisa */
     }
     const text = describe(summarizeDue(KanbanStore.getData().tasks, today));
     if (!text) return;
@@ -69,11 +62,9 @@
     try {
       localStorage.setItem(STORAGE_KEY, today);
     } catch (e) {
-      /* storage indisponível */
     }
   }
 
-  // O quadro carrega de forma assíncrona: espera as tarefas chegarem (até 20 s) e avisa uma vez.
   document.addEventListener('DOMContentLoaded', () => {
     let tries = 0;
     const timer = setInterval(() => {

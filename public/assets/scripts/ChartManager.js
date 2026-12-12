@@ -1,6 +1,3 @@
-// =====================================================================
-    // Tema visual dos gráficos — paleta quente (mesma do restante do dashboard)
-    // =====================================================================
     Chart.defaults.font.family = "'Inter', 'Segoe UI', Roboto, sans-serif";
     Chart.defaults.font.size = 12;
     Chart.defaults.color = '#7d7367';
@@ -24,7 +21,6 @@
     Chart.defaults.scale.border.display = false;
     Chart.defaults.scale.ticks.padding = 8;
 
-    // ----- helpers de cor / formatação ---------------------------------------------------------
     function chartIsDark() { return document.body.classList.contains('theme-dark'); }
     function chartInk()    { return chartIsDark() ? '#f5f4f2' : '#1c1712'; }
     function chartMuted()  { return chartIsDark() ? '#9a968f' : '#7d7367'; }
@@ -45,7 +41,6 @@
         return color;
     }
 
-    // Escolhe texto claro ou escuro conforme a cor do fundo (para o % dentro das fatias)
     function readableOn(color) {
         let lum = 0.4;
         if (typeof color === 'string' && color.charAt(0) === '#') {
@@ -73,7 +68,6 @@
         return data.reduce((acc, v, i) => (chart.getDataVisibility(i) ? acc + (Number(v) || 0) : acc), 0);
     }
 
-    // ----- gradientes (funções "scriptable": só desenham quando a área do gráfico já existe) ---
     function barGradient(color, horizontal) {
         return function (ctx) {
             const chart = ctx.chart, area = chart.chartArea;
@@ -102,9 +96,7 @@
         ctx.rect(x, y, w, h);
     }
 
-    // ----- plugins locais ----------------------------------------------------------------------
 
-    // Valor numérico na ponta de cada barra
     const barValueLabelsPlugin = {
         id: 'barValueLabels',
         afterDatasetsDraw(chart) {
@@ -135,7 +127,6 @@
         }
     };
 
-    // Trilho claro atrás das barras horizontais
     const barTrackPlugin = {
         id: 'barTrack',
         beforeDatasetsDraw(chart) {
@@ -155,7 +146,6 @@
         }
     };
 
-    // Linha vertical tracejada seguindo o mouse nos gráficos de linha/área
     const crosshairPlugin = {
         id: 'crosshair',
         afterDatasetsDraw(chart) {
@@ -176,7 +166,6 @@
         }
     };
 
-    // % dentro das fatias grandes (fatias pequenas ficam só na legenda e no hover)
     const sliceLabelsPlugin = {
         id: 'sliceLabels',
         afterDatasetsDraw(chart, args, opts) {
@@ -190,8 +179,6 @@
             const volumeThresholds = opts && Array.isArray(opts.volumeThresholds) ? opts.volumeThresholds : [];
             const thresholdMinimum = volumeThresholds.reduce((minimum, threshold) =>
                 total > threshold.total ? Math.max(minimum, threshold.minimumCount) : minimum, minimumCount);
-            // Piso em % (independe do volume): com muitos meses selecionados, fatias pequenas ficavam
-            // com o rótulo espremido/sobreposto. Compara o valor já arredondado, igual ao exibido (1 casa).
             const minimumPercent = opts && Number.isFinite(opts.minimumPercent) ? opts.minimumPercent : 0;
             const ctx = chart.ctx;
             ctx.save();
@@ -224,7 +211,6 @@
         }
     };
 
-    // Texto no centro da rosca: total por padrão; setor + quantidade + % ao passar o mouse
     const doughnutCenterPlugin = {
         id: 'doughnutCenter',
         afterDraw(chart, args, opts) {
@@ -284,7 +270,6 @@
         return { x: arc.x, y: arc.y };
     };
 
-    // Tooltip padrão das roscas: quantidade + % do total
     function doughnutTooltipCallbacks() {
         return {
             title: function (items) { return items.length ? items[0].label : ''; },
@@ -363,7 +348,6 @@
 
     function updateDashboard() {
         let filtered = getFilteredData();
-        // Monitoramento de SLA (substitui o antigo stats-grid) — ver SlaMonitor.js
         renderSlaMonitor(filtered);
 
         if (typeof renderSmartInsights === 'function') renderSmartInsights(filtered);
@@ -711,7 +695,7 @@
         const totalsPorSetor = new Map();
         filtered.forEach(i => {
             if (!i.criado) return;
-            const mesKey = i.criado.substring(0, 7); // "YYYY-MM"
+            const mesKey = i.criado.substring(0, 7);
             const setor = i.setor && i.setor.trim() !== '' ? i.setor : 'Não informado';
             if (!activeSectors.get(setor)) return;
             if (!monthSetorMap.has(mesKey)) monthSetorMap.set(mesKey, new Map());
@@ -859,8 +843,8 @@
             if (count === 0) return 'var(--surface-muted)';
             const intensity = count / max;
 
-            const start = [230, 245, 236]; // e6f5ec
-            const end = [13, 85, 51]; // 0d5533
+            const start = [230, 245, 236];
+            const end = [13, 85, 51];
             const rgb = start.map((s, idx) => Math.round(s + (end[idx] - s) * intensity));
             return `rgb(${rgb.join(',')})`;
         }

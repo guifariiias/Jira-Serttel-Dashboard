@@ -1,18 +1,4 @@
-// SlaMonitor.js — Monitoramento de SLA (termômetros circulares de urgência)
-//
-// O que os percentuais significam:
-//   A base de chamados NÃO possui prazo de SLA, data-limite ou vencimento (campos disponíveis:
-//   chave, resumo, setor, relator, prioridade, resolucao, criado, atualizado). Por isso os
-//   indicadores representam a DISTRIBUIÇÃO DE URGÊNCIA: percentual = chamados do nível ÷ total
-//   de chamados classificados (Crítico + Alta + Médio + Baixo) no período. Não é % de SLA cumprido.
-//   Se a base passar a ter prazos, basta trocar slaComputeSummary() — o restante (SVG, estados,
-//   animação) não depende da regra de cálculo.
-//
-// Depende de: State.js (allIssues, config), Filters.js (getFilteredData via ChartManager.js),
-//   ChartManager.js (fmtPct, pluralChamados), UIPrefs.js (getPrefs/savePrefs via saveUIPrefs).
 
-    // Mapeamento prioridade -> nível de urgência. As chaves são normalizadas (minúsculas, sem acento).
-    // 'Crítico' também respeita config.criticalPriorities (definido por mês) para não divergir do resto do dashboard.
     const SLA_LEVELS = [
         { key: 'critical', label: 'Crítico + Alta', singular: 'chamado crítico ou de alta prioridade', plural: 'chamados críticos ou de alta prioridade', icon: 'fa-circle-exclamation' },
         { key: 'medium',   label: 'Médio',   singular: 'chamado de urgência média', plural: 'chamados de urgência média', icon: 'fa-circle-minus' },
@@ -29,8 +15,8 @@
         { value: '7d',  label: 'Últimos 7 dias',      days: 7 },
         { value: '1d',  label: 'Último dia',          days: 1 }
     ];
-    const SLA_RING_GAP = 5;       // % do círculo deixado como separação entre início e fim do arco
-    const SLA_COUNT_MS = 650;     // duração da animação do número (arco usa CSS, 650ms)
+    const SLA_RING_GAP = 5;
+    const SLA_COUNT_MS = 650;
 
     let slaPeriod = 'all';
     let slaBuilt = false;
@@ -54,7 +40,6 @@
         return SLA_PRIORITY_MAP[slaNormalize(issue.prioridade)] || null;
     }
 
-    // Remove duplicados pela chave (mantém a ocorrência mais recentemente atualizada).
     function slaDedupe(issues) {
         const byKey = new Map();
         const noKey = [];
@@ -74,9 +59,6 @@
         return isNaN(d.getTime()) ? null : d;
     }
 
-    // Janela relativa ao chamado mais recente da base filtrada (a base é histórica por mês,
-    // então "hoje" não serve de âncora). A planilha só tem datas, sem hora: "Último dia" = dia da
-    // criação mais recente.
     function slaApplyPeriod(issues, periodValue) {
         const period = SLA_PERIODS.find(p => p.value === periodValue) || SLA_PERIODS[0];
         if (!period.days) return { issues, anchor: null, from: null };
@@ -106,7 +88,6 @@
         return { levels, classified, unclassified, total: win.issues.length, anchor: win.anchor, from: win.from };
     }
 
-    // ---------- DOM ----------
     function slaGaugeMarkup(level) {
         return `
             <div class="sla-gauge sla-${level.key}" data-level="${level.key}" role="group">
@@ -161,12 +142,11 @@
         select.value = slaPeriod;
         select.addEventListener('change', () => {
             slaPeriod = select.value;
-            try { if (typeof saveUIPrefs === 'function') saveUIPrefs(); } catch (e) { /* prefs são opcionais */ }
+            try { if (typeof saveUIPrefs === 'function') saveUIPrefs(); } catch (e) {   }
             if (typeof getFilteredData === 'function') renderSlaMonitor(getFilteredData());
         });
-        void host.offsetWidth; // força layout: o primeiro preenchimento dos arcos anima a partir de zero
+        void host.offsetWidth;
         slaBuilt = true;
-        // Os medidores acabaram de ser criados via innerHTML: aplica a ordem salva e recria as alças de arrastar.
         if (window.DashboardDnD) window.DashboardDnD.refresh();
         return true;
     }
@@ -183,7 +163,6 @@
             const k = Math.min(1, (now - t0) / SLA_COUNT_MS);
             const eased = 1 - Math.pow(1 - k, 3);
             const v = from + (target - from) * eased;
-            // durante o tween, evita mostrar "<1%" piscando: usa o inteiro mais próximo
             el.textContent = k >= 1 ? text(target) : Math.round(v) + '%';
             if (k < 1) slaCountTweens.set(el, requestAnimationFrame(step));
         };
@@ -195,7 +174,6 @@
         if (!gauge) return;
         const arc = gauge.querySelector('.sla-ring-arc');
         const pct = isEmpty ? 0 : data.pct;
-        // comprimento visível: proporcional ao percentual, descontando a pequena separação no círculo
         const len = pct > 0 ? Math.max(0.8, (pct / 100) * (100 - SLA_RING_GAP)) : 0;
         arc.setAttribute('stroke-dasharray', `${len} 100`);
         arc.classList.toggle('is-zero', len === 0);
@@ -264,7 +242,6 @@
         }
     }
 
-    // Estado de carregamento — acompanhado do overlay global (showLoadingOverlay/hideLoadingOverlay).
     function setSlaLoading(isLoading) {
         const host = document.getElementById('statsGrid');
         if (!host) return;
@@ -276,6 +253,6 @@
         try {
             const prefs = (typeof getPrefs === 'function') ? getPrefs() : {};
             if (prefs && SLA_PERIODS.some(p => p.value === prefs.slaPeriod)) slaPeriod = prefs.slaPeriod;
-        } catch (e) { /* ignora */ }
+        } catch (e) {   }
     }
     function getSlaPeriod() { return slaPeriod; }

@@ -1,11 +1,3 @@
-// KanbanCard.js — componente de cartão de tarefa do Quadro Kanban.
-// JavaScript puro (o projeto é estático, sem build/React). Recebe um KanbanTask (ver
-// data/KanbanMocks.js) e a lista de tags do quadro, e devolve um elemento DOM pronto para ser
-// inserido numa coluna. Mostra as tags de status (com a cor de cada uma) e o menu de ações (⋯).
-//
-// Estrutura: .kb-card (item arrastável, sem visual próprio) > .kb-card-body (visual do cartão).
-// A separação existe porque o SortableJS posiciona o "clone" de arrasto via `transform` no
-// elemento externo — a rotação/escala do efeito de arrasto é aplicada no .kb-card-body.
 
 const KanbanCard = (function () {
     'use strict';
@@ -16,7 +8,6 @@ const KanbanCard = (function () {
         ));
     }
 
-    /** "Prioridade Média" -> "media"; "Desenvolvimento" -> "desenvolvimento" (para classes CSS). */
     function slug(value) {
         return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     }
@@ -28,7 +19,6 @@ const KanbanCard = (function () {
         return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
 
-    /** Matiz estável por nome, para que cada pessoa tenha sempre o mesmo avatar colorido. */
     function avatarHue(name) {
         let hash = 0;
         const text = String(name || '');
@@ -46,7 +36,6 @@ const KanbanCard = (function () {
         return `<span class="kb-avatar" style="--kb-hue:${avatarHue(name)}" aria-hidden="true">${escapeHtml(initials(name))}</span>`;
     }
 
-    /** Chips das tags de status do cartão (a cor vem do banco, validada como #RRGGBB). */
     function tagsHtml(task, tags) {
         const selected = new Set(task.tagIds || []);
         return (tags || []).filter(tag => selected.has(tag.id))
@@ -54,13 +43,11 @@ const KanbanCard = (function () {
             .join('');
     }
 
-    /** 'YYYY-MM-DD' -> Date local à meia-noite (sem deslocamento de fuso). */
     function parseDue(value) {
         const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
         return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
     }
 
-    /** Situação do prazo: { label, title, state } com state = overdue | today | soon | later. */
     function dueInfo(value, now, done) {
         const due = parseDue(value);
         if (!due) return null;
@@ -71,7 +58,6 @@ const KanbanCard = (function () {
         const label = due.toLocaleDateString('pt-BR', sameYear ? { day: '2-digit', month: 'short' } : { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '');
         const full = due.toLocaleDateString('pt-BR');
         let state = 'later', note = '';
-        // Tarefa concluída: o prazo fica verde e deixa de indicar "vence"/"venceu"
         if (done) return { label, state: 'done', title: `Prazo: ${full} (concluído)` };
         if (days < 0) { state = 'overdue'; note = days === -1 ? 'venceu ontem' : `venceu há ${-days} dias`; }
         else if (days === 0) { state = 'today'; note = 'vence hoje'; }
@@ -81,7 +67,6 @@ const KanbanCard = (function () {
         return { label, state, title: `Prazo: ${full} (${note})` };
     }
 
-    /** Tarefa com a tag "Concluído" (também "Concluída"/"Concluido"; sem diferenciar acento ou caixa). */
     function isDone(task, tags) {
         return (task.tagIds || []).some(id => {
             const t = (tags || []).find(x => x.id === id);
@@ -95,11 +80,6 @@ const KanbanCard = (function () {
         return `<span class="kb-due kb-due--${d.state}" title="${escapeHtml(d.title)}">${escapeHtml(d.label)}</span>`;
     }
 
-    /**
-     * @param {KanbanTask} task
-     * @param {KanbanTag[]} tags
-     * @returns {string} HTML interno do cartão
-     */
     function bodyHtml(task, tags, note) {
         const names = task.assignees;
         const assigneeLabel = names.length > 1 ? `${names.length} responsáveis` : names[0] || 'Sem responsável';
@@ -138,12 +118,6 @@ const KanbanCard = (function () {
             </div>`;
     }
 
-    /**
-     * Cria o elemento do cartão.
-     * @param {KanbanTask} task
-     * @param {KanbanTag[]} tags
-     * @returns {HTMLElement}
-     */
     function create(task, tags, note) {
         const el = document.createElement('article');
         el.className = 'kb-card' + (note ? ' is-note' : '');
@@ -154,13 +128,6 @@ const KanbanCard = (function () {
         return el;
     }
 
-    /**
-     * Recria o cartão no mesmo lugar do DOM (usado depois de uma mudança de campo).
-     * @param {HTMLElement} el
-     * @param {KanbanTask} task
-     * @param {KanbanTag[]} tags
-     * @returns {HTMLElement} o novo elemento
-     */
     function replace(el, task, tags, note) {
         const fresh = create(task, tags, note);
         el.replaceWith(fresh);

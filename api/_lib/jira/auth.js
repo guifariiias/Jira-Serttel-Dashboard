@@ -1,7 +1,4 @@
 'use strict';
-// auth.js — protege as rotas internas validando o token de sessão do Supabase Auth
-// (o mesmo login já usado pelo dashboard). Falha "fechada": sem validação, sem acesso.
-// Não há cache e o token nunca é registrado em log.
 
 const { JiraIntegrationError } = require('./errors');
 

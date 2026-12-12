@@ -1,8 +1,5 @@
 'use strict';
-// ip.js — extração do IP do cliente e verificação contra a lista de redes permitidas (IPv4/IPv6, CIDR).
 
-// Na Vercel os cabeçalhos de IP são definidos pela própria plataforma (não vêm do cliente).
-// Fora dela (ex.: desenvolvimento local) eles seriam falsificáveis, então usa-se o socket.
 function clientIp(req, env = process.env) {
   const h = (req && req.headers) || {};
   let raw;
@@ -15,8 +12,8 @@ function clientIp(req, env = process.env) {
 }
 
 function normalizeIp(ip) {
-  let s = String(ip || '').trim().toLowerCase().replace(/%.*$/, ''); // remove zone (fe80::1%eth0)
-  const mapped = s.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/); // IPv4 mapeado em IPv6
+  let s = String(ip || '').trim().toLowerCase().replace(/%.*$/, '');
+  const mapped = s.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
   if (mapped) s = mapped[1];
   return s;
 }
@@ -38,14 +35,14 @@ function parseV6(s) {
     const n = parseV4(v4[1]);
     if (n === null) return null;
     tail = [Number((n >> 16n) & 0xffffn).toString(16), Number(n & 0xffffn).toString(16)];
-    str = str.slice(0, -v4[1].length) + '0:0'; // placeholder p/ contagem; substituído abaixo
+    str = str.slice(0, -v4[1].length) + '0:0';
   }
   const halves = str.split('::');
   if (halves.length > 2) return null;
   const toGroups = part => (part === '' ? [] : part.split(':'));
   let head = toGroups(halves[0]);
   let rest = halves.length === 2 ? toGroups(halves[1]) : [];
-  if (tail.length) { // troca o placeholder pelos dois grupos do IPv4 embutido
+  if (tail.length) {
     if (halves.length === 2) rest = rest.slice(0, -2).concat(tail);
     else head = head.slice(0, -2).concat(tail);
   }
@@ -72,8 +69,6 @@ function parseIp(s) {
   return null;
 }
 
-// Aceita "203.0.113.10", "198.51.100.0/24", "2001:db8::/32". Entradas inválidas são ignoradas
-// (nunca viram "permitir tudo").
 function parseAllowList(text) {
   return String(text || '').split(',').map(x => x.trim()).filter(Boolean).map(entry => {
     const [addr, bits] = entry.split('/');

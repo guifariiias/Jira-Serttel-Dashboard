@@ -1,10 +1,4 @@
-// app.js — ponto de entrada: liga os event listeners da UI e inicializa o dashboard
 
-    // Em telas estreitas (onde o botão de hambúrguer aparece), os botões de ação do
-    // header (tema, FAQ, selecionar mês, sair) saem do topbar e passam a aparecer
-    // apenas dentro do menu lateral, junto com o restante da navegação. Move o mesmo
-    // nó do DOM entre os dois lugares (em vez de duplicar os botões) para preservar
-    // os ids e os listeners já ligados a eles.
     const HEADER_ACTIONS_MOBILE_QUERY = '(max-width: 1100px)';
     function relocateHeaderActions() {
         const actions = document.getElementById('topbarActions');
@@ -27,12 +21,6 @@
         window.addEventListener('resize', relocateHeaderActions);
     }
 
-    // -------------------- Acordeões animados (<details>) --------------------
-    // Os accordions de ajuda ("Colunas necessárias...", FAQ) usam <details>/<summary>
-    // nativos, que por padrão abrem/fecham o conteúdo instantaneamente. Aqui a abertura
-    // nativa é interceptada e substituída por uma transição suave de altura, mantendo o
-    // atributo "open" real (acessibilidade e o seletor CSS [open] continuam funcionando) —
-    // só a remoção do atributo, ao fechar, é adiada até o fim da animação.
     function initAnimatedDetails(selector) {
         document.querySelectorAll(selector).forEach(details => {
             const summary = details.querySelector(':scope > summary');
@@ -47,8 +35,6 @@
 
                 let done = false;
                 if (details.open) {
-                    // Fechar: mede a altura atual, força reflow e anima até 0. A seta e a
-                    // borda já reagem no clique (via classe), sem esperar a animação acabar.
                     details.classList.add('details-collapsing');
                     const finish = () => { details.open = false; body.style.height = ''; details.classList.remove('anim-busy', 'details-collapsing'); };
                     const onEnd = (e) => {
@@ -64,8 +50,6 @@
                     body.addEventListener('transitionend', onEnd);
                     setTimeout(() => { if (!done) { done = true; finish(); } }, 320);
                 } else {
-                    // Abrir: já marca open=true para o conteúdo existir no layout,
-                    // parte de 0 e anima até a altura real do conteúdo.
                     details.open = true;
                     const finish = () => { body.style.height = ''; details.classList.remove('anim-busy'); };
                     const onEnd = (e) => {
@@ -158,9 +142,6 @@
         }
     });
 
-    // Chamado sempre que o Supabase avisa (via Realtime) que outro usuário importou,
-    // atualizou ou excluiu um mês salvo. Mantém a lista de "Meses salvos" e o formulário
-    // de importação em sincronia sem precisar dar F5, sem interromper o que já está na tela.
     function handleRemoteMonthsChange() {
         const modal = document.getElementById('savedModal');
         if (modal && modal.classList.contains('open')) {
@@ -169,9 +150,6 @@
         }
     }
 
-    // Carrega os dados do dashboard (Supabase + meses salvos). Só é chamada depois que o
-    // login é confirmado (sessão existente ao abrir a página, ou logo após um signInWithEmail
-    // bem-sucedido) — nunca antes disso, para não bater no Supabase sem usuário autenticado.
     let dashboardStarted = false;
     async function startDashboardOnce() {
         if (dashboardStarted) return;
@@ -183,7 +161,7 @@
         initDefaultMonths();
         restoreUIPrefs();
         const saved = getSavedMonths();
-        const keys = getSortedMonthKeys(saved); // ordem cronológica, não a ordem retornada pelo Supabase
+        const keys = getSortedMonthKeys(saved);
         const prefs = getPrefs();
         const savedSelectedKeys = (Array.isArray(prefs.selectedMonthKeys) && prefs.selectedMonthKeys.length)
             ? prefs.selectedMonthKeys.filter(k => saved[k])

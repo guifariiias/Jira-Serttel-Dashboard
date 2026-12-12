@@ -1,4 +1,3 @@
-// Configuração do alerta no formulário do Kanban. O banco valida os mesmos limites.
 const KanbanDeadlineReminder = (function () {
     'use strict';
 
@@ -98,7 +97,7 @@ const KanbanDeadlineReminder = (function () {
         $('kbReminderChooseDue').addEventListener('click', () => {
             const due = $('kbTaskDue');
             due.focus();
-            try { due.showPicker?.(); } catch { /* O campo permanece focado para entrada manual. */ }
+            try { due.showPicker?.(); } catch {   }
         });
         $('kbReminderAdd').addEventListener('click', addRecipient);
         $('kbReminderRecipient').addEventListener('keydown', event => {
@@ -144,14 +143,21 @@ const KanbanDeadlineReminder = (function () {
         syncState();
     }
 
+    function settings() {
+        return { reminderEnabled: $('kbReminderEnabled').checked, reminderHours, reminderRecipients: [...recipients] };
+    }
+
+    function draft() {
+        return canConfigure ? { ...settings(), pendingRecipient: $('kbReminderRecipient').value.trim() } : null;
+    }
+
     function read() {
         if (!canConfigure) return {};
         if ($('kbReminderRecipient').value.trim() && !addRecipient()) return null;
-        const enabled = $('kbReminderEnabled').checked;
-        if (enabled && !recipients.length) return error('Adicione pelo menos um destinatário.', $('kbReminderRecipient'));
-        const settings = { reminderEnabled: enabled, reminderHours, reminderRecipients: [...recipients] };
-        return JSON.stringify(settings) === JSON.stringify(original) ? {} : settings;
+        const current = settings();
+        if (current.reminderEnabled && !recipients.length) return error('Adicione pelo menos um destinatário.', $('kbReminderRecipient'));
+        return JSON.stringify(current) === JSON.stringify(original) ? {} : current;
     }
 
-    return { bind, load, show, read };
+    return { bind, load, show, read, draft };
 })();

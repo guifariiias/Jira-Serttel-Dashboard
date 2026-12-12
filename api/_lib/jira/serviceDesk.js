@@ -1,8 +1,4 @@
 'use strict';
-// serviceDesk.js — Jira Service Management (/rest/servicedeskapi). Somente leitura.
-// ATENÇÃO: o ID da fila (ex.: 74) é diferente do ID do Service Desk; ambos vêm de variáveis separadas.
-// Os endpoints de fila podem exigir o cabeçalho X-ExperimentalApi — ele é enviado por precaução
-// e deve ser revisado após a validação contra a instância real.
 
 const { JiraIntegrationError } = require('./errors');
 const T = require('./transformers');
@@ -63,7 +59,6 @@ function createServiceDeskService(client, cfg) {
     const p = paging(start, limit, cfg);
     const data = await client.request(`/rest/servicedeskapi/servicedesk/${deskId}/queue/${qid}/issue`,
       { query: p, headers: EXPERIMENTAL });
-    // Os campos devolvidos dependem das colunas da fila; o transformer tolera campos ausentes.
     return {
       issues: ((data && data.values) || []).map(i => T.toInternalIssue(i, cfg)),
       page: pageInfo(data, p.start, p.limit)

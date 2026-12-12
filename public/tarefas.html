@@ -14,12 +14,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-    <!-- Vercel Web Analytics -->
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <!-- Vercel Speed Insights -->
     <script>
       window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
     </script>
@@ -40,7 +38,6 @@
             <i class="fas fa-chevron-left" aria-hidden="true"></i>
         </button>
         <div class="sidebar-brand">
-<!--            <img class="sidebar-brand-logo" src="assets/images/serttel-logo.png" alt=""> -->
             <div class="sidebar-brand-text">
                 <strong>SERTTEL</strong>
             </div>
@@ -142,17 +139,14 @@
             </div>
 
             <div class="kb-board" id="kbBoard" aria-label="Colunas do quadro Kanban"></div>
-<!--            <p class="kb-hint">Arraste os cartões entre as colunas (e as colunas pela alça ⠿). Duplo clique edita; pelo teclado, foque um cartão e use Alt + ← / →.</p> -->
         </main>
     </div>
 </div>
 
-<!-- Criar / editar tarefa e acompanhar comentários -->
 <div class="modal-overlay" id="kbTaskModal" role="dialog" aria-modal="true" aria-labelledby="kbTaskHeading">
     <div class="modal kb-task-modal is-create">
         <header class="kb-task-topbar">
             <div class="kb-task-topbar-main">
-                <!-- Coluna da tarefa: sem controle visível (mover = arrastar o cartão); guarda o valor para salvar/criar -->
                 <select id="kbTaskColumn" class="kb-input" form="kbTaskForm" aria-hidden="true" tabindex="-1" hidden data-no-enhance></select>
                 <div id="kbTaskReturnSlot" class="kb-task-return" hidden></div>
                 <div class="kb-task-heading-group">
@@ -300,13 +294,20 @@
     </div>
 </div>
 
-<!-- Visualização ampliada de imagem -->
+<dialog class="kb-task-discard" id="kbTaskDiscardDialog" role="alertdialog" aria-labelledby="kbTaskDiscardHeading" aria-describedby="kbTaskDiscardDescription">
+    <h2 id="kbTaskDiscardHeading">Descartar alterações?</h2>
+    <p id="kbTaskDiscardDescription">Há alterações nesta tarefa que ainda não foram salvas.</p>
+    <form class="modal-footer" method="dialog">
+        <button class="btn-cancel" type="submit" value="keep" autofocus>Continuar editando</button>
+        <button class="btn-confirm-logout" type="submit" value="discard">Descartar alterações</button>
+    </form>
+</dialog>
+
 <div class="modal-overlay kb-image-lightbox" id="kbImageLightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
     <button class="kb-image-lightbox-close" id="kbImageLightboxClose" type="button" aria-label="Fechar imagem"><i class="fas fa-xmark" aria-hidden="true"></i></button>
     <img id="kbImageLightboxImg" alt="">
 </div>
 
-<!-- Confirmar exclusão da tarefa -->
 <div class="modal-overlay" id="kbTaskDeleteModal" role="dialog" aria-modal="true" aria-labelledby="kbTaskDeleteHeading">
     <div class="modal kb-create-modal">
         <h2 id="kbTaskDeleteHeading"><i class="fas fa-trash"></i> Excluir tarefa</h2>
@@ -318,7 +319,6 @@
     </div>
 </div>
 
-<!-- Gerenciar tags -->
 <div class="modal-overlay" id="kbTagsModal" role="dialog" aria-modal="true" aria-labelledby="kbTagsHeading">
     <div class="modal kb-create-modal">
         <h2 id="kbTagsHeading"><i class="fas fa-tags"></i> Tags de status</h2>
@@ -335,7 +335,6 @@
     </div>
 </div>
 
-<!-- Tarefas arquivadas -->
 <div class="modal-overlay" id="kbArchiveModal" role="dialog" aria-modal="true" aria-labelledby="kbArchiveHeading">
     <div class="modal kb-create-modal kb-archive-modal">
         <h2 id="kbArchiveHeading"><i class="fas fa-box-archive"></i> Arquivadas</h2>
@@ -347,7 +346,6 @@
     </div>
 </div>
 
-<!-- Arquivar coluna -->
 <div class="modal-overlay" id="kbColArchiveModal" role="dialog" aria-modal="true" aria-labelledby="kbColArchiveHeading">
     <div class="modal kb-create-modal">
         <h2 id="kbColArchiveHeading"><i class="fas fa-box-archive"></i> Arquivar coluna</h2>
@@ -359,7 +357,6 @@
     </div>
 </div>
 
-<!-- Excluir coluna -->
 <div class="modal-overlay" id="kbColDeleteModal" role="dialog" aria-modal="true" aria-labelledby="kbColDeleteHeading">
     <div class="modal kb-create-modal">
         <h2 id="kbColDeleteHeading"><i class="fas fa-trash"></i> Excluir coluna</h2>

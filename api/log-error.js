@@ -1,6 +1,4 @@
 'use strict';
-// POST /api/log-error  -> 204. Recebe erros do navegador (ErrorReporter.js) e os escreve nos logs
-// da função (Vercel → Logs). Sem armazenamento, sem e-mail/IP/token: só campos curtos e validados.
 
 const MAX_BODY_BYTES = 4096;
 
@@ -10,7 +8,7 @@ function cut(value, max) {
 
 function sameOrigin(req) {
   const h = req.headers || {};
-  if (!h.origin) return true; // navegadores enviam Origin em POST cross-origin; same-origin pode omitir
+  if (!h.origin) return true;
   try { return new URL(h.origin).host === h.host; } catch (e) { return false; }
 }
 

@@ -1,7 +1,3 @@
-// SavedFilters.js — filtros salvos do dashboard (por navegador e por usuário).
-//
-// Guarda a combinação de Relator / Setor / Prioridade / Resolução / Busca com um nome e reaplica
-// com um clique. Os dados ficam em localStorage (chave por usuário); nada vai para o servidor.
 (function (root) {
   'use strict';
 
@@ -33,7 +29,6 @@
     }
   }
 
-  // Substitui o filtro de mesmo nome (sem diferenciar maiúsculas) ou acrescenta; respeita o limite.
   function upsertFilter(list, name, values) {
     const clean = cleanName(name);
     if (!clean) return list;
@@ -51,7 +46,6 @@
     return;
   }
 
-  // ---------- Página ----------
   const $ = (id) => document.getElementById(id);
 
   function storageKey() {
@@ -62,7 +56,7 @@
     try { return parseStored(localStorage.getItem(storageKey())); } catch (e) { return []; }
   }
   function save(list) {
-    try { localStorage.setItem(storageKey(), JSON.stringify(list)); } catch (e) { /* storage indisponível */ }
+    try { localStorage.setItem(storageKey(), JSON.stringify(list)); } catch (e) {   }
   }
 
   function currentValues() {
@@ -74,7 +68,6 @@
       const el = $(id);
       if (!el) return;
       const wanted = values[id];
-      // Só aplica se a opção ainda existir no mês carregado; senão volta para "todos".
       const has = el.tagName !== 'SELECT' || Array.from(el.options).some((o) => o.value === wanted);
       el.value = has ? wanted : el.tagName === 'SELECT' ? 'all' : '';
       el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));

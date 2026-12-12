@@ -1,15 +1,3 @@
-// KanbanStore.js — camada de dados do Quadro Kanban sobre o Supabase.
-//
-// • Quadro: kanban_columns, kanban_tasks, kanban_tags, kanban_task_tags (ver kanban_schema.sql).
-// • Comentários/perfis: kanban_comments, kanban_comment_images, profiles (ver migrations).
-// • Estado em memória (`data`) = espelho do banco. Cada operação atualiza a memória primeiro
-//   (interface instantânea) e depois grava no Supabase; se a gravação falhar, o estado é
-//   recarregado do banco e o erro é repassado para a interface mostrar um aviso.
-// • Tempo real: qualquer mudança nas tabelas do quadro, comentários ou perfis dispara um
-//   recarregamento com debounce; a interface só é redesenhada se algo realmente mudou.
-//
-// Depende de: Supabase.js (getSupabaseClient) e da sessão do Supabase Auth (as políticas de RLS
-// só liberam o papel `authenticated`).
 
 const KanbanStore = (function () {
     'use strict';
@@ -34,7 +22,6 @@ const KanbanStore = (function () {
         ['concluido', 'concluida']
     ];
 
-    /** @type {{columns: KanbanColumnDef[], tags: KanbanTag[], tasks: KanbanTask[]}} */
     const data = { columns: [], archivedColumns: [], tags: [], tasks: [] };
     const profileCache = new Map();
     let avatarByName = new Map();
@@ -46,7 +33,6 @@ const KanbanStore = (function () {
     let onRemoteChange = null;
     let snapshot = '';
 
-    // -------------------- Utilidades --------------------
     function client() {
         const c = getSupabaseClient();
         if (!c) throw new Error('Supabase não configurado.');
@@ -125,7 +111,6 @@ const KanbanStore = (function () {
 
     function commit() { snapshot = JSON.stringify(data); }
 
-    /** Em caso de erro de gravação: volta ao que está no banco e repassa o erro. */
     async function guarded(fn) {
         try { return await fn(); }
         catch (err) {
@@ -135,7 +120,6 @@ const KanbanStore = (function () {
         }
     }
 
-    // -------------------- Conversão linha <-> objeto --------------------
     function rowToColumn(r) { return { id: r.id, title: r.title, position: r.position || 0, isPrivate: !!r.is_private, ownerId: r.owner_id || null, isArchived: !!r.is_archived }; }
     function rowToTag(r) { return { id: r.id, name: r.name, color: safeColor(r.color), position: r.position || 0 }; }
     function rowToTask(r) {
@@ -155,7 +139,7 @@ const KanbanStore = (function () {
             reminderEnabled: !!r.reminder_enabled,
             reminderHours: r.reminder_hours ?? 24,
             reminderRecipients: r.reminder_recipients || [],
-            dueDate: r.due_date || '',   // 'YYYY-MM-DD' ('' = sem prazo)
+            dueDate: r.due_date || '',
             position: r.position || 0,
             tagIds: (r.kanban_task_tags || []).map(x => x.tag_id)
         };
@@ -168,12 +152,6 @@ const KanbanStore = (function () {
         comments: 'comments_count', attachments: 'attachments_count', isArchived: 'is_archived', position: 'position'
     };
 
-    // -------------------- Contagem de anexos (clipe do cartão) --------------------
-    /**
-     * Anexos por tarefa = anexos diretos da tarefa + arquivos (imagens/PDF) dos comentários dela.
-     * Se a migration de anexos ainda não foi executada, a contagem falha em silêncio (zeros) e o
-     * restante do quadro continua funcionando.
-     */
     async function loadAttachmentCounts(c) {
         const counts = new Map();
         const bump = id => { if (id) counts.set(id, (counts.get(id) || 0) + 1); };
@@ -195,7 +173,6 @@ const KanbanStore = (function () {
         return counts;
     }
 
-    // -------------------- Carregamento --------------------
     async function load() {
         const c = client();
         const [cols, tags, tasks, attachmentCounts, profiles] = await Promise.all([
@@ -205,7 +182,6 @@ const KanbanStore = (function () {
             loadAttachmentCounts(c),
             run(c.from(PROFILE_TABLE).select('id, username, avatar_url'), 'Não foi possível carregar os perfis.')
         ]);
-        // Colunas arquivadas só chegam para quem as criou (RLS) e ficam fora do quadro.
         const allColumns = cols.map(rowToColumn).sort(byPosition);
         data.columns = allColumns.filter(c => !c.isArchived);
         data.archivedColumns = allColumns.filter(c => c.isArchived);
@@ -218,7 +194,6 @@ const KanbanStore = (function () {
         commit();
     }
 
-    // -------------------- Tempo real --------------------
     function scheduleRefetch(forceNotify) {
         clearTimeout(refetchTimer);
         refetchTimer = setTimeout(async () => {
@@ -251,14 +226,12 @@ const KanbanStore = (function () {
         });
     }
 
-    /** Carrega tudo e liga o tempo real. `onChange` é chamado quando OUTRA pessoa altera algo. */
     async function init(onChange) {
         onRemoteChange = onChange;
         await load();
         subscribe();
     }
 
-    // -------------------- Leitura --------------------
     function getData() { return data; }
     function avatarForName(name) { return avatarByName.get(normalizeLoadName(name)) || ''; }
     function assigneeNames() {
@@ -273,18 +246,15 @@ const KanbanStore = (function () {
         if (isTaskArchived(task)) throw new Error('A tarefa arquivada é somente leitura. Restaure-a para fazer alterações.');
     }
     function findTag(id) { return data.tags.find(t => t.id === id); }
-    /** Tarefas ativas (não arquivadas) de uma coluna, na ordem de exibição. */
     function activeTasks(columnId) {
         return data.tasks.filter(t => t.columnId === columnId && !t.isArchived).sort(byPosition);
     }
-    /** Tarefas arquivadas "soltas" (as de colunas arquivadas aparecem junto da coluna). */
     function archivedTasks() {
         const archivedIds = new Set(data.archivedColumns.map(c => c.id));
         return data.tasks.filter(t => t.isArchived && !archivedIds.has(t.columnId));
     }
     function archivedColumnTasks(columnId) { return data.tasks.filter(t => t.columnId === columnId); }
 
-    // -------------------- Comentários --------------------
     function normalizeUsername(value) {
         return String(value || '').trim().replace(/\s+/g, ' ');
     }
@@ -422,11 +392,6 @@ const KanbanStore = (function () {
         return updated;
     }
 
-    /**
-     * Valida um arquivo pelo conteúdo (assinatura dos primeiros bytes), não só pelo nome/tipo
-     * informado pelo navegador. Aceita JPEG, PNG, GIF, WebP (até 5 MB) e PDF (até 10 MB).
-     * @returns {Promise<{type: string, extension: string, kind: 'image'|'pdf'}>}
-     */
     async function inspectFile(file) {
         const name = file && file.name ? `"${file.name}"` : 'O arquivo';
         if (!file || file.size < 1) throw new Error(`${name} está vazio.`);
@@ -606,13 +571,11 @@ const KanbanStore = (function () {
         return comment;
     }
 
-    // -------------------- Anexos da tarefa (imagens e PDF) --------------------
     function attachmentFileName(file, extension) {
         const clean = String((file && file.name) || '').replace(/[\u0000-\u001f<>:"/\\|?*]/g, '_').trim().slice(0, 200);
         return clean || `anexo.${extension}`;
     }
 
-    /** Valida o arquivo (tipo real e tamanho) sem enviar. Lança Error com mensagem pronta para a tela. */
     function inspectAttachment(file) { return inspectFile(file); }
 
     async function listTaskAttachments(taskId) {
@@ -636,10 +599,6 @@ const KanbanStore = (function () {
         }));
     }
 
-    /**
-     * Envia os arquivos para a tarefa, um a um. Se algum falhar, os anteriores continuam salvos e o
-     * erro informa quantos foram enviados. Retorna a quantidade enviada.
-     */
     async function uploadTaskAttachments(taskId, files) {
         const task = findTask(taskId);
         if (!task) throw new Error('A tarefa não está mais disponível.');
@@ -659,7 +618,9 @@ const KanbanStore = (function () {
 
         let saved = 0;
         const fail = message => {
-            throw new Error(saved ? `${saved} de ${validated.length} anexos enviados. ${message}` : message);
+            const error = new Error(saved ? `${saved} de ${validated.length} anexos enviados. ${message}` : message);
+            error.uploadedAttachments = saved;
+            throw error;
         };
         for (const item of validated) {
             const id = window.crypto.randomUUID();
@@ -700,12 +661,6 @@ const KanbanStore = (function () {
         if (task) { task.attachments = Math.max(0, task.attachments - 1); commit(); }
     }
 
-    // -------------------- Colunas --------------------
-    /**
-     * Cria a coluna no fim do quadro. `isPrivate` = só quem criou enxerga a coluna e as tarefas
-     * dela (garantido por RLS no banco; o dono é preenchido pelo banco via auth.uid()).
-     * is_private só é enviado quando true (coluna pública funciona mesmo sem a migração; a privada exige a migração).
-     */
     async function createColumn(title, isPrivate) {
         const position = data.columns.length ? Math.max(...data.columns.map(c => c.position)) + 1 : 0;
         const payload = { title, position };
@@ -713,7 +668,6 @@ const KanbanStore = (function () {
         const { data: row, error } = await client().from(T.columns).insert(payload).select().single();
         if (error) {
             console.error('[Kanban] Não foi possível criar a coluna.', error);
-            // 400 / coluna inexistente (PGRST204, 42703) ao enviar is_private = migração ainda não aplicada
             const missingMigration = isPrivate && (error.code === 'PGRST204' || error.code === '42703' || /is_private|owner_id/i.test(error.message || ''));
             throw new Error(missingMigration
                 ? 'Coluna privada indisponível: aplique a migração 20261126_kanban_private_columns.sql no Supabase.'
@@ -740,7 +694,6 @@ const KanbanStore = (function () {
         await guarded(() => run(client().rpc('kanban_reorder_columns', { ids }), 'Não foi possível reordenar as colunas.'));
     }
 
-    /** Mensagem amigável quando a função do banco ainda não existe (migração não aplicada). */
     function archiveRpcError(error, fallback) {
         console.error('[Kanban] ' + fallback, error);
         const missing = error && (error.code === 'PGRST202' || error.code === '42883' || /kanban_(archive|restore)_column/i.test(error.message || ''));
@@ -749,27 +702,18 @@ const KanbanStore = (function () {
         return new Error(fallback);
     }
 
-    /**
-     * Arquiva a coluna e, junto, todas as tarefas ativas dela (uma única operação no banco).
-     * A coluna arquivada e suas tarefas ficam visíveis só para quem criou a coluna.
-     */
     async function archiveColumn(id) {
         const { error } = await client().rpc('kanban_archive_column', { col_id: id });
         if (error) throw archiveRpcError(error, 'Não foi possível arquivar a coluna.');
         await load();
     }
 
-    /** Restaura a coluna (para o fim do quadro) e as tarefas que foram arquivadas junto com ela. */
     async function restoreColumn(id) {
         const { error } = await client().rpc('kanban_restore_column', { col_id: id });
         if (error) throw archiveRpcError(error, 'Não foi possível restaurar a coluna.');
         await load();
     }
 
-    /**
-     * Remove a coluna. Se `moveToId` for informado, as tarefas dela (inclusive arquivadas) vão
-     * para o fim dessa coluna; sem ele, o banco apaga as tarefas junto (ON DELETE CASCADE).
-     */
     async function deleteColumn(id, moveToId) {
         if (data.tasks.some(task => task.columnId === id && isTaskArchived(task))) {
             throw new Error('Restaure as tarefas arquivadas desta coluna antes de excluí-la.');
@@ -803,11 +747,6 @@ const KanbanStore = (function () {
         });
     }
 
-    // -------------------- Tarefas --------------------
-    /**
-     * Cria a tarefa no topo da coluna. O banco gera task_key por sequence para garantir
-     * unicidade entre usuários/abas e não reutilizar chaves excluídas.
-     */
     async function createTask(fields) {
         const top = activeTasks(fields.columnId)[0];
         const position = top ? top.position - 1 : 0;
@@ -825,7 +764,6 @@ const KanbanStore = (function () {
             position
         };
         if (assignees.length > 1) insertRow.assignee_names = assignees;
-        // due_date só é enviado quando há prazo (sem prazo funciona mesmo sem a migração do prazo)
         if (fields.dueDate) insertRow.due_date = fields.dueDate;
         if (fields.reminderRecipients) {
             insertRow.reminder_enabled = fields.reminderEnabled;
@@ -841,7 +779,6 @@ const KanbanStore = (function () {
         return task;
     }
 
-    /** `patch` usa os nomes do objeto (summary, priority, columnId, tagIds...). */
     async function updateTask(id, patch) {
         const task = findTask(id);
         if (!task) return;
@@ -853,7 +790,7 @@ const KanbanStore = (function () {
         const row = {};
         Object.keys(patch).forEach(k => {
             if (k === 'tagIds' || k === 'columnId' || !(k in TASK_FIELD_TO_COLUMN)) return;
-            if (k === 'dueDate' && (patch[k] || '') === (task.dueDate || '')) return;   // só grava o prazo se mudou
+            if (k === 'dueDate' && (patch[k] || '') === (task.dueDate || '')) return;
             task[k] = patch[k];
             row[TASK_FIELD_TO_COLUMN[k]] = (k === 'description' || k === 'dueDate') ? (patch[k] || null) : patch[k];
         });
@@ -892,10 +829,6 @@ const KanbanStore = (function () {
         });
     }
 
-    /**
-     * Move a tarefa para `columnId`, logo antes de `nextId` (ou logo depois de `prevId`).
-     * Reordena (0..n-1) a coluna de destino e a de origem de uma vez, via RPC.
-     */
     async function moveTask(taskId, columnId, nextId, prevId) {
         const task = findTask(taskId);
         if (!task) return;
@@ -971,7 +904,6 @@ const KanbanStore = (function () {
         });
     }
 
-    /** Restaura para o fim da coluna original. */
     async function restoreTask(id) {
         const task = findTask(id);
         if (!task?.isArchived) return;
@@ -987,7 +919,6 @@ const KanbanStore = (function () {
         });
     }
 
-    // -------------------- Tags --------------------
     async function createTag(name, color) {
         const position = data.tags.reduce((max, tag) => Math.max(max, tag.position), -1) + 1;
         const row = await run(client().from(T.tags).insert({ name, color: safeColor(color), position }).select().single(), 'Não foi possível criar a tag.');

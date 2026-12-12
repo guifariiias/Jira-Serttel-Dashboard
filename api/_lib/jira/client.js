@@ -1,13 +1,10 @@
 'use strict';
-// client.js — cliente HTTP centralizado e SOMENTE LEITURA para o Jira Cloud.
-// Responsabilidades: autenticação, timeout, retentativas (429/502/503/504/rede) e erros normalizados.
-// Nesta etapa qualquer método diferente de GET é recusado (write_disabled).
 
 const { JiraIntegrationError } = require('./errors');
 const { isJiraConfigured } = require('./config');
 
 const RETRYABLE_STATUS = new Set([502, 503, 504]);
-const MAX_RETRY_AFTER_MS = 5000; // em função serverless não vale esperar mais que isso
+const MAX_RETRY_AFTER_MS = 5000;
 const defaultSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const backoff = attempt => 300 * Math.pow(2, attempt);
 
@@ -20,7 +17,6 @@ function createJiraClient(cfg, deps = {}) {
     if (authMode === 'basic') {
       return 'Basic ' + Buffer.from(`${email}:${apiToken}`).toString('base64');
     }
-    // OAuth 2.0 (3LO) é uma extensão futura: exige cloudId e gerenciamento de refresh token.
     throw new JiraIntegrationError('not_configured');
   }
 
@@ -90,7 +86,7 @@ function createJiraClient(cfg, deps = {}) {
       if (RETRYABLE_STATUS.has(res.status) && attempt < maxRetries) { await sleep(backoff(attempt)); continue; }
       throw mapStatus(res.status);
     }
-    throw new JiraIntegrationError('upstream_unavailable'); // inalcançável; segurança
+    throw new JiraIntegrationError('upstream_unavailable');
   }
 
   return { request };

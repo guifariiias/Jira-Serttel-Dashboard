@@ -1,4 +1,3 @@
-// UIPrefs.js — preferências de interface (filtros, painéis colapsados, paginação, ordenação) persistidas em localStorage
 
     function saveUIPrefs() {
         const prefs = getPrefs();
@@ -116,10 +115,6 @@
             }
         };
 
-        // A seção leva 0.38s (max-height) para recolher/expandir. Antes, o resize()
-        // era chamado num setTimeout fixo de 180ms — no meio da animação — o que
-        // fazia o Chart.js capturar uma altura de contêiner intermediária e
-        // distorcer o gráfico. Agora esperamos o fim real da transição.
         if (content) {
             let done = false;
             const onTransitionEnd = (e) => {
@@ -129,7 +124,6 @@
                 resizeCharts();
             };
             content.addEventListener('transitionend', onTransitionEnd);
-            // Fallback de segurança caso o evento não dispare (ex.: prefers-reduced-motion)
             setTimeout(() => {
                 if (done) return;
                 content.removeEventListener('transitionend', onTransitionEnd);

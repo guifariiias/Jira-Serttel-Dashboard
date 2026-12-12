@@ -1,17 +1,10 @@
-// KanbanPage.js — controles da página "Quadro Kanban": busca, filtro, agrupar por, modais
-// (criar/editar tarefa, tags, arquivadas, excluir coluna), menus ⋯ de cartão e coluna, tema,
-// login/logout (Supabase Auth, mesmo fluxo do dashboard) e menu mobile.
-//
-// Carregado por kanban.html depois de Supabase.js / Auth.js / Access.js (login),
-// Tooltip.js, data/KanbanMocks.js, Kanban/KanbanStore.js, Kanban/KanbanCard.js e Kanban/KanbanBoard.js.
 
 const KanbanPage = (function () {
     'use strict';
 
     const $ = id => document.getElementById(id);
-    const PREFS_STORAGE_KEY = 'jira_dashboard_prefs'; // mesma chave do dashboard (tema compartilhado)
+    const PREFS_STORAGE_KEY = 'jira_dashboard_prefs';
 
-    // -------------------- Tema (compartilhado com o dashboard) --------------------
     function readPrefs() {
         try { return JSON.parse(localStorage.getItem(PREFS_STORAGE_KEY) || '{}') || {}; } catch (e) { return {}; }
     }
@@ -34,11 +27,10 @@ const KanbanPage = (function () {
         const next = document.body.classList.contains('theme-dark') ? 'light' : 'dark';
         const prefs = readPrefs();
         prefs.theme = next;
-        try { localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs)); } catch (e) { /* ignora */ }
+        try { localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs)); } catch (e) {   }
         applyTheme(next);
     }
 
-    // -------------------- Toast --------------------
     let toastTimer = null;
     function toast(message) {
         const el = $('kbToast');
@@ -49,7 +41,6 @@ const KanbanPage = (function () {
         toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
     }
 
-    // -------------------- Popovers (Filtro / Agrupar por) --------------------
     const popovers = [];
 
     function closePopovers(except) {
@@ -97,7 +88,6 @@ const KanbanPage = (function () {
     }
 
     function bindToolbar() {
-        // Busca (por chave ou resumo)
         let searchTimer = null;
         const search = $('kbSearch');
         const clear = $('kbSearchClear');
@@ -113,7 +103,6 @@ const KanbanPage = (function () {
             search.focus();
         });
 
-        // Filtro
         fillSelect($('kbFilterAssignee'), KANBAN_ASSIGNEES, 'Todos');
         fillSelect($('kbFilterPriority'), KANBAN_PRIORITIES, 'Todas');
         fillSelect($('kbFilterSector'), KANBAN_SECTORS, 'Todos');
@@ -127,7 +116,6 @@ const KanbanPage = (function () {
             syncFilterButton();
         });
 
-        // Agrupar por
         bindPopover($('kbGroupBtn'), $('kbGroupMenu'));
         document.querySelectorAll('#kbGroupMenu [data-group]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -141,7 +129,6 @@ const KanbanPage = (function () {
         document.addEventListener('click', () => { closePopovers(); closeMenu(); });
     }
 
-    // -------------------- Utilidades --------------------
     const esc = v => KanbanCard.escapeHtml(v);
     const store = KanbanStore;
 
@@ -150,12 +137,16 @@ const KanbanPage = (function () {
         el.classList.remove('open');
         KanbanBoard.modalClosed();
         if (el.id === 'kbTagsModal' && isOpen($('kbTaskModal')) && !viewingArchivedTask) {
-            // Voltou para o card: reflete tags criadas/renomeadas/excluídas, mantendo as marcações atuais
             const checked = [...$('kbTaskTags').querySelectorAll('input:checked')].map(i => i.value);
             renderTagOptions(checked);
             $('kbTaskManageTags').focus({ preventScroll: true });
         }
         if (el.id === 'kbTaskModal') {
+            taskFormVersion++;
+            taskDraftBaseline = null;
+            discardTaskAction = null;
+            window.removeEventListener('beforeunload', warnBeforeTaskNavigation);
+            if ($('kbTaskDiscardDialog').open) $('kbTaskDiscardDialog').close();
             setModalLoading(0);
             activeCommentTaskId = null;
             commentRequestId += 1;
@@ -180,8 +171,6 @@ const KanbanPage = (function () {
         if (selected != null) select.value = selected;
     }
 
-    // -------------------- Menu flutuante (⋯ do cartão e da coluna) --------------------
-    // Fica fora da coluna (position: fixed no <body>): o corpo da coluna tem overflow e cortaria o menu.
     let menuEl = null;
     let menuAnchor = null;
 
@@ -240,7 +229,6 @@ const KanbanPage = (function () {
         ]);
     }
 
-    // -------------------- Comentários e imagens --------------------
     let activeCommentTaskId = null;
     let commentRequestId = 0;
 
@@ -250,14 +238,10 @@ const KanbanPage = (function () {
         return legacyName && !legacyName.includes('@') ? legacyName : 'Usuário';
     }
 
-    // Transforma URLs do texto do comentário em links (azul + sublinhado, via .kb-comment-link).
-    // O texto é escapado ANTES; só endereços http(s):// e www. viram link e abrem em nova aba.
     function linkifyText(text) {
         const escaped = esc(text);
         return escaped.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi, match => {
             let url = match, tail = '';
-            // Aspas/colchetes escapados e pontuação final não fazem parte do link
-            // (parêntese de fechamento só sai se não tiver o "(" correspondente dentro do link).
             for (;;) {
                 const entity = url.match(/(&quot;|&#39;|&lt;|&gt;)$/);
                 if (entity) { tail = entity[1] + tail; url = url.slice(0, -entity[1].length); continue; }
@@ -309,7 +293,6 @@ const KanbanPage = (function () {
         }).join('');
     }
 
-    // Barra de carregamento do modal inteiro: ativa enquanto comentários e anexos do card carregam
     let loadingPending = 0;
     function setModalLoading(count) {
         loadingPending = count;
@@ -319,7 +302,6 @@ const KanbanPage = (function () {
     }
     function finishModalLoad() { if (loadingPending > 0) setModalLoading(loadingPending - 1); }
 
-    // Esqueleto de carregamento (shimmer só com transform/opacity: barato em PCs fracos)
     function commentsSkeletonHtml() {
         const row = widths => `
             <li class="kb-skel-comment" aria-hidden="true">
@@ -409,12 +391,13 @@ const KanbanPage = (function () {
         $('kbCommentForm').addEventListener('submit', async event => {
             event.preventDefault();
             const taskId = activeCommentTaskId;
+            const version = taskFormVersion;
             const content = $('kbCommentContent').value.trim();
             const files = Array.from($('kbCommentImages').files);
             const error = $('kbCommentError');
             const submit = $('kbCommentSubmit');
             error.textContent = '';
-            if (!taskId || viewingArchivedTask) return;
+            if (!taskId || viewingArchivedTask || submit.disabled || $('kbTaskSubmit').disabled) return;
             if (!content) { error.textContent = 'Escreva o conteúdo do comentário.'; $('kbCommentContent').focus(); return; }
             if (content.length > 2000) { error.textContent = 'O comentário pode ter no máximo 2.000 caracteres.'; return; }
             if (files.length > 5) { error.textContent = 'Anexe no máximo 5 arquivos por comentário.'; return; }
@@ -423,6 +406,7 @@ const KanbanPage = (function () {
             submit.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>Enviando...</span>';
             try {
                 await store.createComment(taskId, content, files);
+                if (version !== taskFormVersion) return;
                 $('kbCommentContent').value = '';
                 $('kbCommentImages').value = '';
                 $('kbCommentImagesLabel').textContent = 'Selecionar arquivos';
@@ -431,7 +415,7 @@ const KanbanPage = (function () {
                 KanbanBoard.render();
                 toast('Comentário adicionado.');
             } catch (saveError) {
-                error.textContent = saveError.message || 'Não foi possível adicionar o comentário.';
+                if (version === taskFormVersion) error.textContent = saveError.message || 'Não foi possível adicionar o comentário.';
                 console.error('[Kanban] Falha ao adicionar comentário.', saveError);
             } finally {
                 submit.disabled = false;
@@ -453,7 +437,6 @@ const KanbanPage = (function () {
         });
     }
 
-    // -------------------- Excluir tarefa --------------------
     let deletingTaskId = null;
 
     function openTaskDelete(taskId) {
@@ -497,7 +480,6 @@ const KanbanPage = (function () {
         ]);
     }
 
-    // -------------------- Colunas: renomear / adicionar / excluir --------------------
     function startRename(titleEl) {
         const columnEl = titleEl.closest('.kb-column');
         const id = columnEl.dataset.group;
@@ -558,7 +540,6 @@ const KanbanPage = (function () {
         box.querySelector('[data-cancel-add]').addEventListener('click', () => KanbanBoard.render());
     }
 
-    // -------------------- Colunas: arquivar --------------------
     let archivingColumnId = null;
 
     function openColumnArchive(id) {
@@ -602,8 +583,6 @@ const KanbanPage = (function () {
             return;
         }
         deletingColumnId = id;
-        // Só oferece mover para colunas com a mesma privacidade (tarefas privadas não ficam públicas
-        // por engano, nem tarefas públicas somem para os outros dentro de uma coluna privada).
         const others = store.getData().columns.filter(c => c.id !== id && !!c.isPrivate === !!col.isPrivate);
 
         $('kbColDeleteText').innerHTML = tasks.length === 0
@@ -632,11 +611,8 @@ const KanbanPage = (function () {
         });
     }
 
-    // -------------------- Anexos da tarefa (imagens e PDF) --------------------
-    // Na criação, os arquivos escolhidos (botão, arrastar ou colar) ficam pendentes e são enviados
-    // logo depois que a tarefa é criada. Na edição, os anexos já salvos aparecem na mesma lista.
-    let pendingFiles = [];          // [{ id, file, kind, previewUrl }]
-    let savedAttachments = [];      // anexos já gravados (modo edição)
+    let pendingFiles = [];
+    let savedAttachments = [];
     let attachmentsLoaded = false;
     let attachmentsRequestId = 0;
     let pendingSeq = 0;
@@ -686,6 +662,7 @@ const KanbanPage = (function () {
     function resetPendingFiles() {
         pendingFiles.forEach(p => { if (p.previewUrl) URL.revokeObjectURL(p.previewUrl); });
         pendingFiles = [];
+        pendingAttachmentReads = 0;
         savedAttachments = [];
         $('kbAttachCount').textContent = '';
         attachmentsLoaded = false;
@@ -706,33 +683,45 @@ const KanbanPage = (function () {
         } catch (error) {
             if (requestId !== attachmentsRequestId) return;
             finishModalLoad();
-            if (!attachmentsLoaded) $('kbAttachList').innerHTML = '';   // tira o esqueleto
+            if (!attachmentsLoaded) $('kbAttachList').innerHTML = '';
             $('kbAttachError').textContent = error.message || 'Não foi possível carregar os anexos.';
         }
     }
 
     async function addPendingFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length || $('kbTaskSubmit').disabled) return;
+        const version = taskFormVersion;
+        pendingAttachmentReads++;
         if (!editingTaskId) $('kbCreateAttachments').open = true;
         const error = $('kbAttachError');
         error.textContent = '';
         const messages = [];
-        for (const file of Array.from(fileList || [])) {
-            if (savedAttachments.length + pendingFiles.length >= store.MAX_TASK_ATTACHMENTS) {
-                messages.push(`Limite de ${store.MAX_TASK_ATTACHMENTS} anexos por tarefa.`);
-                break;
+        try {
+            for (const file of files) {
+                if (savedAttachments.length + pendingFiles.length >= store.MAX_TASK_ATTACHMENTS) {
+                    messages.push(`Limite de ${store.MAX_TASK_ATTACHMENTS} anexos por tarefa.`);
+                    break;
+                }
+                try {
+                    const info = await store.inspectAttachment(file);
+                    if (version !== taskFormVersion) return;
+                    const duplicate = pendingFiles.some(p => p.file.name === file.name && p.file.size === file.size && p.file.lastModified === file.lastModified);
+                    if (duplicate) continue;
+                    pendingFiles.push({
+                        id: 'pending-' + (++pendingSeq), file, kind: info.kind,
+                        previewUrl: info.kind === 'image' ? URL.createObjectURL(file) : ''
+                    });
+                } catch (inspectError) {
+                    if (version !== taskFormVersion) return;
+                    messages.push(inspectError.message);
+                }
             }
-            try {
-                const info = await store.inspectAttachment(file);
-                const duplicate = pendingFiles.some(p => p.file.name === file.name && p.file.size === file.size && p.file.lastModified === file.lastModified);
-                if (duplicate) continue;
-                pendingFiles.push({
-                    id: 'pending-' + (++pendingSeq), file, kind: info.kind,
-                    previewUrl: info.kind === 'image' ? URL.createObjectURL(file) : ''
-                });
-            } catch (inspectError) { messages.push(inspectError.message); }
+            error.textContent = [...new Set(messages)].join(' ');
+            renderAttachments();
+        } finally {
+            if (version === taskFormVersion) pendingAttachmentReads--;
         }
-        error.textContent = [...new Set(messages)].join(' ');
-        renderAttachments();
     }
 
     function bindAttachments() {
@@ -746,7 +735,6 @@ const KanbanPage = (function () {
         drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
         input.addEventListener('change', () => { addPendingFiles(input.files); input.value = ''; });
 
-        // Arrastar arquivos para qualquer parte do modal. Soltar sobre o campo de comentário anexa ao comentário.
         const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
         modal.addEventListener('dragover', e => { if (hasFiles(e)) { e.preventDefault(); drop.classList.add('is-over'); } });
         modal.addEventListener('dragleave', e => { if (!modal.contains(e.relatedTarget)) drop.classList.remove('is-over'); });
@@ -765,7 +753,6 @@ const KanbanPage = (function () {
             }
         });
 
-        // Colar imagem (Ctrl+V / captura de tela) com o modal aberto
         modal.addEventListener('paste', e => {
             if (viewingArchivedTask) return;
             const target = e.target instanceof Element ? e.target : null;
@@ -809,7 +796,6 @@ const KanbanPage = (function () {
         });
     }
 
-    // -------------------- Modal "Criar / Editar tarefa" --------------------
     let editingTaskId = null;
     let viewingArchivedTask = false;
     let archiveReturnId = null;
@@ -834,7 +820,6 @@ const KanbanPage = (function () {
             </li>`).join('');
     }
 
-    /** Coluna privada = bloco de notas: esconde Setor, Prioridade e Responsável (nada disso é obrigatório). */
     function isNoteColumn(columnId) {
         const col = store.findColumn(columnId);
         return !!(col && col.isPrivate);
@@ -885,6 +870,57 @@ const KanbanPage = (function () {
     }
 
     let taskFormVersion = 0;
+    let taskDraftBaseline = null;
+    let discardTaskAction = null;
+    let pendingAttachmentReads = 0;
+
+    function taskFormValues() {
+        return {
+            summary: $('kbTaskSummary').value.trim(),
+            description: $('kbTaskDescription').value.trim(),
+            columnId: $('kbTaskColumn').value,
+            sector: $('kbTaskSector').value,
+            priority: $('kbTaskPriority').value,
+            assignees: [...selectedAssignees],
+            dueDate: $('kbTaskDue').value,
+            tagIds: [...$('kbTaskTags').querySelectorAll('input:checked')].map(input => input.value)
+        };
+    }
+
+    function taskDraftSnapshot() {
+        const values = taskFormValues();
+        values.tagIds.sort();
+        return JSON.stringify({ ...values, reminder: KanbanDeadlineReminder.draft() });
+    }
+
+    function hasCommentDraft() {
+        return !$('kbTaskComments').hidden && !$('kbCommentForm').hidden
+            && !!($('kbCommentContent').value.trim() || $('kbCommentImages').files.length);
+    }
+
+    function hasTaskDraft() {
+        return taskDraftBaseline !== null && !viewingArchivedTask &&
+            (taskDraftSnapshot() !== taskDraftBaseline || pendingAttachmentReads > 0 || pendingFiles.length > 0 || hasCommentDraft());
+    }
+
+    function confirmTaskExit(action) {
+        const dialog = $('kbTaskDiscardDialog');
+        if (dialog.open || $('kbTaskSubmit').disabled || $('kbCommentSubmit').disabled) return;
+        if (!hasTaskDraft()) { action(); return; }
+        discardTaskAction = action;
+        dialog.returnValue = '';
+        dialog.showModal();
+    }
+
+    function requestTaskClose() {
+        confirmTaskExit(() => closeModal($('kbTaskModal')));
+    }
+
+    function warnBeforeTaskNavigation(event) {
+        if (!hasTaskDraft()) return;
+        event.preventDefault();
+        event.returnValue = true;
+    }
 
     function renderArchivedTaskDetails(task) {
         $('kbArchivedTaskSummary').textContent = task.summary;
@@ -901,6 +937,17 @@ const KanbanPage = (function () {
     }
 
     function openTaskModal(opts) {
+        if (isOpen($('kbTaskModal'))) {
+            confirmTaskExit(() => {
+                closeModal($('kbTaskModal'));
+                showTaskModal(opts);
+            });
+            return;
+        }
+        showTaskModal(opts);
+    }
+
+    function showTaskModal(opts) {
         const options = opts || {};
         const data = store.getData();
         const task = options.taskId ? store.findTask(options.taskId) : null;
@@ -945,8 +992,8 @@ const KanbanPage = (function () {
         $('kbCommentImagesLabel').textContent = 'Selecionar arquivos';
         $('kbCommentImages').closest('.kb-comment-upload').classList.remove('has-files');
         const modalContent = $('kbTaskModal').querySelector('.kb-task-modal');
-        modalContent.tabIndex = -1;                                     // recebe o foco sem mostrar nada
-        try { window.getSelection().removeAllRanges(); } catch (e) { /* sem seleção */ }
+        modalContent.tabIndex = -1;
+        try { window.getSelection().removeAllRanges(); } catch (e) {   }
         modalContent.classList.toggle('is-create', !task);
         modalContent.classList.toggle('is-archived-view', viewingArchivedTask);
         $('kbTaskHeading').textContent = task?.key || 'Criar nova tarefa';
@@ -957,7 +1004,7 @@ const KanbanPage = (function () {
         $('kbTaskSubmitIcon').className = task ? 'fas fa-check' : 'fas fa-plus';
         $('kbCommentList').innerHTML = task ? commentsSkeletonHtml() : '';
         $('kbCommentList').setAttribute('aria-busy', task ? 'true' : 'false');
-        setModalLoading(task ? 2 : 0);   // comentários + anexos
+        setModalLoading(task ? 2 : 0);
         $('kbAttachList').innerHTML = task ? attachmentsSkeletonHtml() : '';
 
         const sectors = KANBAN_SECTORS.slice();
@@ -972,13 +1019,12 @@ const KanbanPage = (function () {
         if (task) {
             $('kbTaskSummary').value = task.summary;
             $('kbTaskDescription').value = task.description;
-            $('kbTaskSector').value = task.sector;   // (vazio em notas: nenhuma opção é selecionada)
+            $('kbTaskSector').value = task.sector;
             $('kbTaskPriority').value = task.priority;
             $('kbTaskColumn').value = task.columnId;
             $('kbTaskDue').value = task.dueDate || '';
             selectedTags = task.tagIds;
         } else if (options.preset != null) {
-            // Pré-seleciona o campo do agrupamento da coluna onde o "+" foi clicado.
             const group = KanbanBoard.getState().groupBy;
             if (group === 'status')   $('kbTaskColumn').value = options.preset;
             if (group === 'priority') $('kbTaskPriority').value = options.preset;
@@ -990,7 +1036,9 @@ const KanbanPage = (function () {
         syncTaskCounts();
         if (viewingArchivedTask) $('kbTaskTags').replaceChildren();
         else renderTagOptions(selectedTags);
+        taskDraftBaseline = viewingArchivedTask ? null : taskDraftSnapshot();
         openModal($('kbTaskModal'));
+        if (!viewingArchivedTask) window.addEventListener('beforeunload', warnBeforeTaskNavigation);
         modalContent.querySelectorAll('.kb-task-layout, .kb-task-main, .kb-task-properties').forEach(section => {
             section.scrollTop = 0;
         });
@@ -1009,7 +1057,6 @@ const KanbanPage = (function () {
                 composer.focus({ preventScroll: true });
                 return;
             }
-            // Só foca o título ao CRIAR. Ao abrir um card existente nada fica focado/selecionado.
             if (!task) { $('kbTaskSummary').focus(); return; }
             (archiveReturnId ? backButton : modalContent).focus({ preventScroll: true });
         }, 60);
@@ -1017,6 +1064,11 @@ const KanbanPage = (function () {
 
     function bindTaskModal() {
         KanbanDeadlineReminder.bind();
+        $('kbTaskDiscardDialog').addEventListener('close', event => {
+            const action = discardTaskAction;
+            discardTaskAction = null;
+            if (event.target.returnValue === 'discard') action?.();
+        });
         $('kbTaskSummary').addEventListener('input', syncTaskCounts);
         $('kbTaskDescription').addEventListener('input', syncTaskCounts);
         $('kbTaskAssignee').addEventListener('change', event => {
@@ -1036,20 +1088,18 @@ const KanbanPage = (function () {
             $('kbTaskAssignee').focus();
         });
         $('kbCreateBtn').addEventListener('click', () => openTaskModal());
-        $('kbTaskCancel').addEventListener('click', () => closeModal($('kbTaskModal')));
-        $('kbTaskClose').addEventListener('click', () => closeModal($('kbTaskModal')));
-        $('kbTaskModal').addEventListener('click', e => { if (e.target === $('kbTaskModal')) closeModal($('kbTaskModal')); });
+        $('kbTaskCancel').addEventListener('click', requestTaskClose);
+        $('kbTaskClose').addEventListener('click', requestTaskClose);
+        $('kbTaskModal').addEventListener('click', e => { if (e.target === $('kbTaskModal')) requestTaskClose(); });
         $('kbTaskColumn').addEventListener('change', applyNoteMode);
-        // Clicar em qualquer parte do campo de prazo abre o calendário (sem ícone nativo quando o navegador permite)
         const dueInput = $('kbTaskDue');
         if ('showPicker' in HTMLInputElement.prototype) {
             dueInput.classList.add('kb-date-open-all');
-            dueInput.addEventListener('click', () => { try { dueInput.showPicker(); } catch (e) { /* já aberto / sem gesto */ } });
+            dueInput.addEventListener('click', () => { try { dueInput.showPicker(); } catch (e) {   } });
         }
         $('kbTaskDue').addEventListener('input', syncDueClear);
         $('kbTaskDue').addEventListener('change', syncDueClear);
         $('kbTaskDueClear').addEventListener('click', () => { $('kbTaskDue').value = ''; syncDueClear(); $('kbTaskDue').focus(); });
-        // Abre o gerenciador por cima do card (sem fechá-lo): ao fechar, o card continua como estava.
         $('kbTaskManageTags').addEventListener('click', () => {
             if (!viewingArchivedTask) openTagsModal();
         });
@@ -1057,33 +1107,33 @@ const KanbanPage = (function () {
         $('kbTaskForm').addEventListener('submit', async e => {
             e.preventDefault();
             const submit = $('kbTaskSubmit');
-            if (submit.disabled || viewingArchivedTask) return;
+            if (submit.disabled || $('kbCommentSubmit').disabled || viewingArchivedTask) return;
             $('kbTaskError').textContent = '';
-            const summary = $('kbTaskSummary').value.trim();
-            const columnId = $('kbTaskColumn').value;
+            if (pendingAttachmentReads) {
+                $('kbTaskError').textContent = 'Aguarde a verificação dos anexos para salvar.';
+                return;
+            }
+            const { assignees, ...values } = taskFormValues();
+            const { summary, columnId } = values;
             if (!summary) { $('kbTaskError').textContent = 'Informe o título da tarefa.'; $('kbTaskSummary').focus(); return; }
             if (!columnId) { $('kbTaskError').textContent = 'Crie uma coluna antes de adicionar tarefas.'; return; }
 
-            // Em coluna privada (bloco de notas) esses campos ficam ocultos: nota nova vai com valores
-            // neutros (setor vazio, prioridade Média, sem responsável); ao editar, o que já existia é mantido.
             const note = isNoteColumn(columnId);
             const existing = editingTaskId ? store.findTask(editingTaskId) : null;
             const reminder = KanbanDeadlineReminder.read();
             if (!reminder) return;
             const fields = {
-                summary,
-                description: $('kbTaskDescription').value.trim(),
-                sector: note ? (existing ? existing.sector : '') : $('kbTaskSector').value,
-                priority: note ? (existing ? existing.priority : 'Média') : $('kbTaskPriority').value,
-                ...(!note && (!editingTaskId || assigneesChanged) ? { assignees: selectedAssignees } : {}),
-                dueDate: $('kbTaskDue').value || '',
-                ...reminder,
-                columnId,
-                tagIds: [...$('kbTaskTags').querySelectorAll('input:checked')].map(i => i.value)
+                ...values,
+                sector: note ? (existing ? existing.sector : '') : values.sector,
+                priority: note ? (existing ? existing.priority : 'Média') : values.priority,
+                ...(!note && (!editingTaskId || assigneesChanged) ? { assignees } : {}),
+                ...reminder
             };
             const filesToUpload = pendingFiles.map(p => p.file);
             const formVersion = taskFormVersion;
+            const layout = $('kbTaskModal').querySelector('.kb-task-layout');
             submit.disabled = true;
+            layout.inert = true;
             try {
                 const savedTask = editingTaskId
                     ? await KanbanBoard.editTask(editingTaskId, fields)
@@ -1094,15 +1144,31 @@ const KanbanPage = (function () {
                     }
                     return;
                 }
-                if (formVersion === taskFormVersion) closeModal($('kbTaskModal'));
-                if (filesToUpload.length) await KanbanBoard.uploadAttachments(savedTask.id, filesToUpload);
+                const keepDraftComment = formVersion === taskFormVersion && hasCommentDraft();
+                if (formVersion === taskFormVersion) {
+                    if (keepDraftComment) {
+                        taskDraftBaseline = taskDraftSnapshot();
+                        assigneesChanged = false;
+                    } else {
+                        closeModal($('kbTaskModal'));
+                    }
+                }
+                if (filesToUpload.length) {
+                    const uploaded = await KanbanBoard.uploadAttachments(savedTask.id, filesToUpload);
+                    if (keepDraftComment && formVersion === taskFormVersion) {
+                        pendingFiles.splice(0, uploaded).forEach(file => {
+                            if (file.previewUrl) URL.revokeObjectURL(file.previewUrl);
+                        });
+                        await refreshTaskAttachments(savedTask.id);
+                    }
+                }
             } finally {
                 submit.disabled = false;
+                layout.inert = false;
             }
         });
     }
 
-    // -------------------- Modal "Gerenciar tags" --------------------
     let tagListSortable = null;
     function renderTagsList() {
         const tags = store.getData().tags;
@@ -1153,7 +1219,6 @@ const KanbanPage = (function () {
             $('kbTagName').focus();
         });
 
-        // Edição na própria lista: salva ao sair do campo / fechar o seletor de cor.
         $('kbTagsList').addEventListener('change', e => {
             const row = e.target.closest('.kb-tag-row');
             if (!row) return;
@@ -1184,7 +1249,6 @@ const KanbanPage = (function () {
         });
     }
 
-    // -------------------- Modal "Tarefas arquivadas" --------------------
     function updateArchiveCount() {
         const count = store.archivedTasks().length + store.getData().archivedColumns.length;
         const badge = $('kbArchiveCount');
@@ -1274,11 +1338,9 @@ const KanbanPage = (function () {
             await KanbanBoard.restoreTask(btn.dataset.restore);
             renderArchiveList();
         });
-        // Link "Tarefas arquivadas" da sidebar (kanban.html#arquivadas)
         window.addEventListener('hashchange', () => { if (location.hash === '#arquivadas' && boardReady) openArchiveModal(); });
     }
 
-    // -------------------- Opções dos filtros (dinâmicas) --------------------
     function refreshFilterOptions() {
         const tasks = store.getData().tasks;
         const sectors = new Set(KANBAN_SECTORS);
@@ -1292,7 +1354,6 @@ const KanbanPage = (function () {
         });
     }
 
-    // -------------------- Delegação de cliques no quadro --------------------
     function bindBoardEvents() {
         const board = $('kbBoard');
         board.addEventListener('click', e => {
@@ -1318,7 +1379,6 @@ const KanbanPage = (function () {
         window.addEventListener('scroll', closeMenu, true);
     }
 
-    // -------------------- Ganchos chamados pelo KanbanBoard --------------------
     let boardReady = false;
 
     function onDataRendered() {
@@ -1340,7 +1400,8 @@ const KanbanPage = (function () {
         }
         if (!viewingArchivedTask && store.isTaskArchived(task)) {
             if (isOpen($('kbTagsModal'))) closeModal($('kbTagsModal'));
-            openTaskModal({ taskId: task.id });
+            closeModal($('kbTaskModal'));
+            showTaskModal({ taskId: task.id });
             return;
         }
         if (viewingArchivedTask) renderArchivedTaskDetails(task);
@@ -1366,11 +1427,9 @@ const KanbanPage = (function () {
         } else {
             toast('Tarefa indisponível no quadro.');
         }
-        // A âncora só é removida quando o quadro já pode abrir a tarefa, inclusive após o login.
         history.replaceState(history.state, '', location.pathname + location.search);
     }
 
-    // -------------------- Username do perfil Supabase --------------------
     let profileAvatarSaving = false;
 
     function setProfileAvatarControls(disabled) {
@@ -1520,7 +1579,6 @@ const KanbanPage = (function () {
         }
     }
 
-    // -------------------- Menu mobile (mesmo comportamento do dashboard) --------------------
     const MOBILE_QUERY = '(max-width: 1100px)';
     function relocateHeaderActions() {
         const actions = $('topbarActions');
@@ -1536,7 +1594,6 @@ const KanbanPage = (function () {
         }
     }
 
-    // -------------------- Login / logout (Supabase Auth — Auth.js / Access.js) --------------------
     function openLogoutConfirmModal() { $('logoutConfirmModal').classList.add('open'); }
     function closeLogoutConfirmModal() { $('logoutConfirmModal').classList.remove('open'); }
 
@@ -1556,7 +1613,6 @@ const KanbanPage = (function () {
         });
     }
 
-    // -------------------- Inicialização --------------------
     let boardStarted = false;
     function startBoardOnce() {
         if (boardStarted) return;
@@ -1593,13 +1649,13 @@ const KanbanPage = (function () {
         if (typeof initGlobalTooltip === 'function') initGlobalTooltip();
 
         document.addEventListener('keydown', e => {
-            if (e.key !== 'Escape') return;
+            if (e.key !== 'Escape' || $('kbTaskDiscardDialog').open) return;
             closePopovers();
             closeMenu();
-            // Esc fecha só o modal que está por cima (ex.: Tags sobre o card volta ao card)
             const topFirst = ['kbImageLightbox', 'kbTagsModal', 'kbColDeleteModal', 'kbColArchiveModal', 'kbTaskDeleteModal', 'kbArchiveModal', 'profileModal', 'kbTaskModal'];
             const top = topFirst.find(id => isOpen($(id)));
-            if (top) closeModal($(top));
+            if (top === 'kbTaskModal') requestTaskClose();
+            else if (top) closeModal($(top));
             else closeLogoutConfirmModal();
         });
 

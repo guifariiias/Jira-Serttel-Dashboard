@@ -1,6 +1,4 @@
 'use strict';
-// GET  /api/auth/email-login  -> { enabled } (o acesso só com e-mail está disponível para ESTA rede?)
-// POST /api/auth/email-login  -> { token_hash, type }  (troca por sessão com supabase.auth.verifyOtp)
 const { createService, LoginError, MAX_BODY_BYTES } = require('../_lib/emailLogin/core');
 
 function send(res, status, body, headers = {}) {
@@ -30,7 +28,7 @@ async function handler(req, res, deps = {}) {
     return send(res, 200, await service.login(req, body));
   } catch (err) {
     const known = err instanceof LoginError;
-    console.error('[email-login]', known ? err.code : 'internal'); // sem e-mail, IP, token ou chave nos logs
+    console.error('[email-login]', known ? err.code : 'internal');
     return send(res, known ? err.status : 500, { error: { code: known ? err.code : 'internal', message: known ? err.publicMessage : 'Erro interno.' } });
   }
 }

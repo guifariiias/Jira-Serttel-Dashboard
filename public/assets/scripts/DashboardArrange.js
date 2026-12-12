@@ -1,4 +1,3 @@
-// Reordenação de seções e cards do dashboard com mouse, toque e teclado.
 (() => {
     const STORAGE_KEY = 'jira_dashboard_layout_v1';
     const root = document.querySelector('.dashboard-container');

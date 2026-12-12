@@ -1,8 +1,4 @@
 'use strict';
-// issues.js — consultas de chamados (API REST v3). Somente leitura.
-// Usa a busca por JQL "enhanced" (GET /rest/api/3/search/jql), paginada por nextPageToken.
-// Os endpoints e formatos abaixo seguem a documentação oficial, mas ainda NÃO foram validados
-// contra a instância real (ver docs/JIRA_INTEGRATION.md).
 
 const { JiraIntegrationError } = require('./errors');
 const T = require('./transformers');
@@ -17,7 +13,6 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function badRequest(message) { return new JiraIntegrationError('bad_request', { publicMessage: message }); }
 
-// Monta o JQL somente com valores validados (nada do usuário é concatenado cru).
 function buildJql(cfg, { from, to } = {}) {
   const project = cfg.jira.projectKey;
   if (!PROJECT_KEY_RE.test(project)) throw new JiraIntegrationError('internal');
@@ -30,7 +25,7 @@ function buildJql(cfg, { from, to } = {}) {
 function assertIssueKey(cfg, key) {
   const m = typeof key === 'string' ? key.match(ISSUE_KEY_RE) : null;
   if (!m) throw badRequest('Chave de chamado inválida.');
-  if (m[1] !== cfg.jira.projectKey) throw new JiraIntegrationError('not_found'); // só o projeto configurado
+  if (m[1] !== cfg.jira.projectKey) throw new JiraIntegrationError('not_found');
   return key;
 }
 
@@ -48,7 +43,6 @@ function createIssuesService(client, cfg, serviceDesk) {
     };
   }
 
-  // Percorre todas as páginas (base para a futura sincronização). Limitada por maxPages.
   async function fetchAllIssues({ from, to } = {}) {
     const issues = [];
     let pageToken = null;
@@ -79,7 +73,7 @@ function createIssuesService(client, cfg, serviceDesk) {
     }
     if (want.has('transitions')) {
       const t = await client.request(`/rest/api/3/issue/${encodeURIComponent(key)}/transitions`);
-      out.transicoes = ((t && t.transitions) || []).map(T.toInternalTransition); // apenas leitura
+      out.transicoes = ((t && t.transitions) || []).map(T.toInternalTransition);
     }
     if (want.has('sla') && serviceDesk) {
       try { out.sla = await serviceDesk.getRequestSla(key); }

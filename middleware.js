@@ -1,10 +1,3 @@
-// Modo de manutenção (Vercel Routing Middleware).
-//
-// COMO USAR (Vercel -> Project Settings -> Environment Variables):
-//   MAINTENANCE_MODE=1             liga a manutenção (qualquer outro valor/ausente = site normal)
-//   MAINTENANCE_BYPASS_TOKEN=...   opcional: segredo para a equipe continuar acessando.
-//                                  Abra  https://seu-site/?bypass=SEGREDO  uma vez (grava um cookie de 12h).
-// Depois de alterar a variável, faça um novo deploy (Redeploy) para valer.
 import { next } from '@vercel/functions';
 
 const COOKIE = 'maintenance_bypass';
@@ -249,7 +242,6 @@ const PAGE = `<!doctype html>
 
     <circle cx="140" cy="120" r="118" fill="url(#glow)"/>
 
-    <!-- Engrenagem -->
     <g transform="translate(140 120)">
       <g class="gear">
         <g fill="#1e293b">
@@ -269,7 +261,6 @@ const PAGE = `<!doctype html>
       </g>
     </g>
 
-    <!-- Chave inglesa -->
     <g transform="translate(140 120) rotate(-35) translate(-78 -78)">
       <g transform="scale(6.5)">
         <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
@@ -314,7 +305,6 @@ export default function middleware(request) {
   const token = process.env.MAINTENANCE_BYPASS_TOKEN;
 
   if (token) {
-    // Link de bypass: ?bypass=TOKEN grava cookie e remove o parâmetro da URL.
     if (url.searchParams.get('bypass') === token) {
       url.searchParams.delete('bypass');
       return new Response(null, {
@@ -329,7 +319,6 @@ export default function middleware(request) {
     if (getCookie(request, COOKIE) === token) return next();
   }
 
-  // Chamadas de API recebem JSON 503; páginas recebem o HTML de manutenção.
   if (url.pathname.startsWith('/api/')) {
     return new Response(JSON.stringify({ error: 'maintenance', message: 'Sistema em manutenção. Tente novamente em instantes.' }), {
       status: 503,
@@ -342,7 +331,6 @@ export default function middleware(request) {
   });
 }
 
-// Deixa a logo passar para aparecer na página de manutenção.
 export const config = {
   matcher: ['/((?!assets/images/).*)'],
 };

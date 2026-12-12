@@ -1,21 +1,12 @@
-// Insights.js — Smart Insights (Resumo Inteligente)
-// Gera frases curtas a partir dos chamados já filtrados pelo dashboard (getFilteredData).
-// Nada aqui inventa dados: toda frase vem de contagens reais e, quando o texto compara
-// períodos, só aparece se o mês anterior estiver salvo e tiver volume suficiente.
-// Depende de funções/variáveis globais de outros módulos:
-//   State.js (config, isMergedView, activeSectors), Storage.js (getSavedMonths, buildMonthKey),
-//   Filters.js (getSelectFilteredIssues), ChartManager.js (getMesAnterior, MESES_ORDEM, fmtPct,
-//   pluralChamados).
 
-    const SMART_INSIGHTS_MAX = 4;          // máximo de insights visíveis ao mesmo tempo
-    const SMART_INSIGHTS_MIN_TOTAL = 3;    // abaixo disso não há amostra para qualquer conclusão
-    const SMART_INSIGHTS_MIN_COMPARE = 5;  // mínimo de chamados (atual e anterior) para comparar períodos
-    const SMART_INSIGHTS_STABLE_PCT = 5;   // variação menor que isso é tratada como "estável"
+    const SMART_INSIGHTS_MAX = 4;
+    const SMART_INSIGHTS_MIN_TOTAL = 3;
+    const SMART_INSIGHTS_MIN_COMPARE = 5;
+    const SMART_INSIGHTS_STABLE_PCT = 5;
     const SMART_INSIGHTS_EMPTY_TEXT = 'Não há dados suficientes para gerar insights neste período.';
 
     let smartInsightsLastHtml = null;
 
-    // ---------- utilitários ----------
     function siEscape(value) {
         return String(value === null || value === undefined ? '' : value)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -40,7 +31,6 @@
         });
         return map;
     }
-    // Retorna { top: [nomes empatados no 1º lugar], count } ou null
     function siLeaders(map) {
         if (!map.size) return null;
         const max = Math.max(...map.values());
@@ -54,8 +44,6 @@
     }
     function siPctNumber(value) { return Math.round(Math.abs(value)); }
 
-    // Em um mês que ainda está em andamento, compara com o mesmo intervalo de dias do mês
-    // anterior (período equivalente) em vez do mês inteiro — evita "queda" artificial.
     function siPartialDayCutoff() {
         const idx = MESES_ORDEM.indexOf(config.mes);
         const year = parseInt(config.ano, 10);
@@ -66,8 +54,6 @@
         return today.getDate() < lastDay ? today.getDate() : null;
     }
 
-    // Mês anterior filtrado com os mesmos filtros ativos. Retorna null quando não há base de
-    // comparação (visão de vários meses, mês anterior não salvo, etc.).
     function siGetPreviousPeriod() {
         if (isMergedView || !config.mes) return null;
         const anterior = getMesAnterior(config.mes, config.ano);
@@ -76,7 +62,6 @@
         if (!entry || !Array.isArray(entry.issues) || !entry.issues.length) return null;
 
         let issues = getSelectFilteredIssues(entry.issues)
-            // mesmo critério da visão atual: setores desativados na rosca ficam de fora
             .filter(i => activeSectors.get(siSetor(i)) !== false);
         const cutoff = siPartialDayCutoff();
         if (cutoff) {
@@ -94,8 +79,6 @@
         };
     }
 
-    // ---------- geração dos candidatos ----------
-    // Cada candidato: { id, kind: 'comparison'|'fact', tone: 'bad'|'good'|'neutral', icon, score, html, metric: { value, context } }
     function buildSmartInsights(filtered) {
         const total = filtered.length;
         if (total < SMART_INSIGHTS_MIN_TOTAL) return [];
@@ -109,7 +92,6 @@
         const prev = siGetPreviousPeriod();
         const canCompare = !!prev && prev.issues.length >= SMART_INSIGHTS_MIN_COMPARE && total >= SMART_INSIGHTS_MIN_COMPARE;
 
-        // 1) Variação de volume vs. período anterior
         if (canCompare) {
             const pct = ((total - prev.issues.length) / prev.issues.length) * 100;
             const arrow = pct > 0 ? 'fa-arrow-up' : 'fa-arrow-down';
@@ -129,7 +111,6 @@
             }
         }
 
-        // 2) Setor com maior variação absoluta vs. período anterior
         if (canCompare && !setFixed) {
             const cur = siCountBy(filtered, siSetor);
             const old = siCountBy(prev.issues, siSetor);
@@ -153,7 +134,6 @@
             }
         }
 
-        // 3) Prioridades críticas
         if (!priFixed && config.criticalPriorities && config.criticalPriorities.size) {
             const crit = filtered.filter(i => config.criticalPriorities.has(i.prioridade));
             if (crit.length) {
@@ -177,7 +157,6 @@
             }
         }
 
-        // 4) Pendências (sem resolução registrada)
         if (!resFixed) {
             const pending = filtered.filter(i => !i.resolucao);
             if (pending.length) {
@@ -198,7 +177,6 @@
             }
         }
 
-        // 5) Setor com maior volume (ignora "Não informado", tratado como qualidade de dados)
         const setorCounts = siCountBy(filtered, siSetor);
         if (!setFixed && setorCounts.size >= 2) {
             const named = new Map([...setorCounts].filter(e => e[0] !== 'Não informado'));
@@ -213,7 +191,6 @@
             }
         }
 
-        // 6) Qualidade de dados: chamados sem setor
         if (!setFixed) {
             const semSetor = setorCounts.get('Não informado') || 0;
             const share = (semSetor / total) * 100;
@@ -226,7 +203,6 @@
             }
         }
 
-        // 7) Relator com maior volume
         if (!relFixed) {
             const relCounts = siCountBy(filtered, i => (i.relator && String(i.relator).trim()) || null);
             if (relCounts.size >= 2) {
@@ -240,7 +216,6 @@
             }
         }
 
-        // 8) Dia de pico de abertura (só quando destoa de verdade da média)
         const dayCounts = siCountBy(filtered, i => i.criado || null);
         if (dayCounts.size >= 5) {
             const lead = siLeaders(dayCounts);
@@ -256,7 +231,6 @@
             }
         }
 
-        // Seleção: ordena por relevância e limita; no máximo 2 comparativos para manter variedade
         candidates.sort((a, b) => b.score - a.score);
         const picked = [];
         let comparisons = 0;
@@ -271,7 +245,6 @@
         return picked;
     }
 
-    // ---------- renderização ----------
     function siKindLabel(insight) {
         if (insight.kind === 'comparison') return 'Comparativo';
         return insight.tone === 'bad' ? 'Atenção' : 'Observação';
@@ -299,7 +272,6 @@
         try {
             insights = buildSmartInsights(filtered || []);
         } catch (err) {
-            // Um erro aqui nunca deve derrubar o restante do dashboard
             console.error('[Smart Insights]', err);
             insights = [];
         }
@@ -311,7 +283,6 @@
             ? insights.map(renderInsightItem).join('')
             : `<li class="insight-empty"><i class="fas fa-info-circle" aria-hidden="true"></i> ${SMART_INSIGHTS_EMPTY_TEXT}</li>`;
 
-        // Evita reanimar/redesenhar quando o resultado é idêntico (ex.: digitação na busca)
         if (html === smartInsightsLastHtml) return;
         const isFirstRender = smartInsightsLastHtml === null;
         smartInsightsLastHtml = html;
@@ -319,7 +290,7 @@
 
         if (!isFirstRender) {
             list.classList.remove('is-updating');
-            void list.offsetWidth; // reinicia a animação curta de opacidade
+            void list.offsetWidth;
             list.classList.add('is-updating');
         }
     }

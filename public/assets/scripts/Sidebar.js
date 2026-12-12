@@ -1,17 +1,3 @@
-// Sidebar.js — navegação lateral compartilhada (Dashboard e Quadro Kanban).
-//
-// Responsabilidades:
-//   1. Renderizar os itens de navegação a partir de uma única configuração (SIDEBAR_NAV),
-//      para que index.html e kanban.html nunca fiquem dessincronizados.
-//   2. Marcar o item da rota ativa (data-page do <body>) com aria-current + indicador lateral.
-//   3. Estado expandido/recolhido (isCollapsed): alterna a classe `sidebar-collapsed` no <html>
-//      e persiste a escolha em localStorage. A classe também é aplicada por um script inline no
-//      <head> (antes do primeiro paint) para não haver "flicker" nem layout shift ao carregar.
-//   4. Tooltip dos itens quando a sidebar está recolhida (só ícones).
-//   5. No mobile (≤ 1100px) a sidebar continua sendo o drawer existente; o recolhimento é
-//      desktop-only (ver sidebar.css).
-//
-// Este arquivo não depende de nenhum outro script do projeto.
 
 (function () {
     'use strict';
@@ -19,20 +5,7 @@
     const SIDEBAR_COLLAPSED_KEY = 'serttel_sidebar_collapsed';
     const SIDEBAR_DESKTOP_QUERY = '(min-width: 1101px)';
 
-    /**
-     * @typedef {Object} SidebarItem
-     * @property {string} key      Identificador da rota (comparado com <body data-page>).
-     * @property {string} label    Rótulo exibido no estado expandido / tooltip no recolhido.
-     * @property {string} icon     Classe Font Awesome (ex.: "fa-house").
-     * @property {string} href     Destino do link.
-     * @property {string} [badge]  Texto de destaque (ex.: "Novo").
-     *
-     * @typedef {Object} SidebarSection
-     * @property {string|null} title  Título da seção (null = sem título).
-     * @property {SidebarItem[]} items
-     */
 
-    /** @type {SidebarSection[]} */
     const SIDEBAR_NAV = [
         {
             title: null,
@@ -79,9 +52,6 @@
         return window.matchMedia(SIDEBAR_DESKTOP_QUERY).matches;
     }
 
-    // -------------------- Renderização --------------------
-    // Com URLs sem extensão (/ e /kanban) um link "index.html#x" apontaria para outra URL e
-    // recarregaria a página. Quando o destino é a própria página, usamos só a âncora (#x).
     function resolveHref(href, activePage) {
         const currentFile = activePage === 'kanban' ? 'tarefas.html' : 'index.html';
         const i = href.indexOf('#');
@@ -112,7 +82,6 @@
         }).join('');
     }
 
-    // -------------------- Estado expandido / recolhido --------------------
     function isSidebarCollapsed() {
         return document.documentElement.classList.contains('sidebar-collapsed');
     }
@@ -128,7 +97,7 @@
 
     function setSidebarCollapsed(collapsed) {
         document.documentElement.classList.toggle('sidebar-collapsed', collapsed);
-        try { localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? '1' : '0'); } catch (e) { /* storage indisponível */ }
+        try { localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? '1' : '0'); } catch (e) {   }
         syncToggleA11y();
         hideSidebarTip();
     }
@@ -137,10 +106,6 @@
         setSidebarCollapsed(!isSidebarCollapsed());
     }
 
-    // -------------------- Tooltip (somente recolhido) --------------------
-    // Elemento próprio posicionado com `position: fixed`: o <nav> tem overflow-y:auto, que
-    // cortaria um tooltip absoluto, e o tooltip global (Tooltip.js) abre acima do alvo — aqui
-    // precisamos dele ao lado direito do ícone.
     let sidebarTip = null;
 
     function ensureSidebarTip() {
@@ -188,7 +153,6 @@
         nav.addEventListener('scroll', hideSidebarTip, { passive: true });
     }
 
-    // -------------------- Mobile: fecha o drawer ao navegar --------------------
     function bindDrawerAutoClose() {
         const sidebar = document.getElementById('appSidebar');
         if (!sidebar) return;
@@ -198,7 +162,6 @@
         });
     }
 
-    // -------------------- Inicialização --------------------
     function initSidebar() {
         const activePage = document.body.getAttribute('data-page') || 'dashboard';
         renderSidebarNav(activePage);
@@ -210,8 +173,6 @@
         bindSidebarTips();
         bindDrawerAutoClose();
 
-        // Só habilita as transições depois do primeiro paint: assim o estado salvo é aplicado
-        // instantaneamente ao carregar a página (sem animar de "expandido" para "recolhido").
         requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('sidebar-ready')));
     }
 

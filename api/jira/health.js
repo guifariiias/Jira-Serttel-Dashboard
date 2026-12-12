@@ -1,6 +1,4 @@
 'use strict';
-// GET /api/jira/health[?probe=1] — diagnóstico seguro (sem segredos).
-// Com probe=1 faz UMA leitura (/rest/api/3/myself) para validar as credenciais, sem alterar nada.
 const { withRoute } = require('../_lib/jira/http');
 const { publicSummary, isJiraConfigured } = require('../_lib/jira/config');
 const { JiraIntegrationError } = require('../_lib/jira/errors');

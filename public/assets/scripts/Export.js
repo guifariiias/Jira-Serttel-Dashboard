@@ -1,4 +1,3 @@
-// Export.js — exporta a visão atual (filtrada e ordenada) da tabela de chamados para Excel (.xlsx) e PDF
 
     const EXPORT_COLUMNS = [
         { key: 'chave',       header: 'Chave' },

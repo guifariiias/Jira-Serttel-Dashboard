@@ -1,6 +1,4 @@
 'use strict';
-// GET /api/jira/servicedesk?resource=desks|queues|queue-issues[&serviceDeskId=&queueId=&start=&limit=]
-// O ID do Service Desk e o ID da fila são configurados separadamente (JIRA_SERVICE_DESK_ID / JIRA_QUEUE_ID).
 const { withRoute } = require('../_lib/jira/http');
 const { JiraIntegrationError } = require('../_lib/jira/errors');
 

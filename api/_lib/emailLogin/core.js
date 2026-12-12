@@ -1,22 +1,11 @@
 'use strict';
-// core.js — acesso apenas com e-mail, restrito à rede da empresa.
-//
-// Fluxo (tudo no servidor; a chave de serviço do Supabase NUNCA vai ao navegador):
-//   1. recurso ligado (EMAIL_ONLY_LOGIN=true) e configurado, senão falha fechada;
-//   2. IP do cliente dentro de LOGIN_ALLOWED_IPS;
-//   3. origem same-origin + JSON (bloqueia uso a partir de outros sites);
-//   4. limites de tentativas (tabela de auditoria, persistente entre execuções);
-//   5. e-mail precisa existir em Authentication → Users e não estar banido/excluído;
-//   6. gera um token de uso único (admin generate_link) e devolve só {token_hash, type};
-//      o navegador troca o token por sessão com supabase.auth.verifyOtp().
-// Toda tentativa é registrada em public.email_login_audit.
 
 const { clientIp, parseAllowList, ipAllowed } = require('./ip');
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 const MAX_BODY_BYTES = 2048;
 const LIMITS = Object.freeze({
-  ipFailures:    { max: 30, windowMin: 10 }, // IP é compartilhado por toda a empresa: limite folgado
+  ipFailures:    { max: 30, windowMin: 10 },
   emailFailures: { max: 5,  windowMin: 15 },
   emailTotal:    { max: 20, windowMin: 15 }
 });
@@ -30,7 +19,7 @@ function readConfig(env = process.env) {
   return {
     enabled: String(env.EMAIL_ONLY_LOGIN || '').trim().toLowerCase() === 'true',
     supabaseUrl,
-    serviceKey: String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim(), // SEGREDO
+    serviceKey: String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
     allowList: parseAllowList(env.LOGIN_ALLOWED_IPS),
     allowedDomains: String(env.EMAIL_LOGIN_ALLOWED_DOMAINS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
   };
@@ -71,7 +60,6 @@ function createService(env = process.env, deps = {}) {
 
   const since = min => encodeURIComponent(new Date(now() - min * 60000).toISOString());
 
-  // Disponibilidade para o frontend (sem revelar IPs nem configuração).
   function status(req) {
     return { enabled: cfg.enabled && isConfigured(cfg) && ipAllowed(clientIp(req, env), cfg.allowList) };
   }
@@ -111,7 +99,6 @@ function createService(env = process.env, deps = {}) {
       throw new LoginError(429, 'rate_limited', 'Muitas tentativas. Aguarde alguns minutos e tente novamente.');
     }
 
-    // Existe em Authentication → Users (e não está banido/excluído)?
     const lookup = await rest('/rest/v1/rpc/email_login_lookup', { method: 'POST', body: JSON.stringify({ p_email: email }) });
     if (!lookup.ok) { await audit(email, ip, 'error'); throw new LoginError(503, 'unavailable', 'Acesso rápido indisponível no momento.'); }
     const userId = await lookup.json().catch(() => null);
@@ -120,7 +107,6 @@ function createService(env = process.env, deps = {}) {
       throw new LoginError(403, 'not_allowed', 'Não foi possível entrar com este e-mail.');
     }
 
-    // Token de uso único; nenhum e-mail é enviado.
     const gen = await rest('/auth/v1/admin/generate_link', { method: 'POST', body: JSON.stringify({ type: 'magiclink', email }) });
     const data = gen.ok ? await gen.json().catch(() => null) : null;
     const props = data && (data.properties || data);

@@ -1,19 +1,12 @@
 'use strict';
-// Calcula/verifica o SRI (Subresource Integrity) dos scripts e estilos de CDN das páginas HTML.
-//
-//   npm run sri        -> baixa cada recurso de CDN com versão fixa e grava integrity + crossorigin
-//   npm run sri:check  -> baixa de novo e falha se algum hash não confere (use após atualizar uma lib)
-//
-// Precisa de internet (acessa cdn.jsdelivr.net / cdnjs.cloudflare.com), por isso NÃO roda no CI.
-// Ignora URLs sem versão fixa e a folha de estilo do Google Fonts (o conteúdo varia por navegador).
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const ROOT = path.resolve(__dirname, '..', 'public'); // páginas servidas ao navegador
+const ROOT = path.resolve(__dirname, '..', 'public');
 const PAGES = ['index.html', 'tarefas.html', 'login.html'];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//;
-const PINNED = /@\d+\.\d+\.\d+|\/\d+\.\d+\.\d+(-[\w.]+)?\//; // @1.2.3 (jsDelivr) ou /1.2.3/ (cdnjs)
+const PINNED = /@\d+\.\d+\.\d+|\/\d+\.\d+\.\d+(-[\w.]+)?\//;
 
 const TAG = /<(script|link)\b[^>]*>/gi;
 

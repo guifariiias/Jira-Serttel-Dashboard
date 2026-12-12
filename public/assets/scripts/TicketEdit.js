@@ -1,9 +1,3 @@
-// TicketEdit.js — edição de chamados já adicionados (botão de lápis na tabela).
-// A edição grava no(s) mês(es) salvo(s) que contêm o chamado (Storage.js/Supabase.js) e atualiza a
-// visão atual (filtros, gráficos, SLA, insights e tabela) sem recarregar a página.
-// Regras puras (validar, normalizar, aplicar no mês) ficam no topo e são testadas em tests/edit.
-// Depende de: State.js, Storage.js, Filters.js, ChartManager.js (updateDashboard), Table.js,
-// Access.js (lockScroll/unlockScroll).
 
 (function () {
     'use strict';
@@ -11,13 +5,11 @@
     const NOT_INFORMED = 'Não informado';
     const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
     const LIMITS = { resumo: 500, setor: 40, relator: 120, resolucao: 60 };
-    const CRITICAL_RE = /cr[ií]tica|gravíssima/i; // aceita "Crítica" com ou sem acento
+    const CRITICAL_RE = /cr[ií]tica|gravíssima/i;
     const FIELDS = ['resumo', 'setor', 'relator', 'prioridade', 'resolucao', 'criado', 'atualizado'];
 
-    // -------------------- Regras puras (testáveis) --------------------
     function clean(value) { return String(value == null ? '' : value).replace(/\s+/g, ' ').trim(); }
 
-    // Reaproveita a grafia já existente ("ctb" -> "CTB") para não criar setores/relatores duplicados.
     function canonicalCase(value, existing) {
         const v = clean(value);
         if (!v) return v;
@@ -31,7 +23,6 @@
         return !isNaN(d) && d.toISOString().slice(0, 10) === s;
     }
 
-    // raw: valores digitados; known: { setor:[], relator:[], resolucao:[], prioridade:[] } para padronizar a grafia.
     function validateTicket(raw, known) {
         known = known || {};
         const errors = {};
@@ -60,8 +51,6 @@
 
     function sameValues(issue, values) { return FIELDS.every(f => clean(issue[f]) === values[f]); }
 
-    // Devolve uma NOVA cópia do mês com o chamado alterado, ou null se o chamado não está nele.
-    // Mantém coerentes as listas que acompanham o mês (setores ativos, resoluções, prioridades críticas).
     function applyToEntry(entry, chave, values, now) {
         if (!entry || !Array.isArray(entry.issues)) return null;
         const idx = entry.issues.findIndex(i => i.chave === chave);
@@ -70,8 +59,6 @@
         issues[idx] = Object.assign({}, issues[idx], values);
         const out = Object.assign({}, entry, { issues, savedAt: now || new Date().toLocaleString('pt-BR') });
         const label = values.setor || NOT_INFORMED;
-        // Lista vazia significa "todos ativos"; só acrescenta o novo setor quando há seleção salva,
-        // senão ele voltaria desativado ao reabrir o mês (ver applySavedSectorSelection).
         if (Array.isArray(entry.activeSectors) && entry.activeSectors.length && !entry.activeSectors.includes(label)) {
             out.activeSectors = entry.activeSectors.concat(label);
         }
@@ -82,7 +69,6 @@
         return out;
     }
 
-    // saved: { chaveDoMes: entry }. Devolve só os meses que contêm o chamado, já alterados.
     function patchSavedMonths(saved, chave, values, now) {
         const updates = {};
         Object.keys(saved || {}).forEach(k => {
@@ -95,7 +81,6 @@
     const api = { validateTicket, applyToEntry, patchSavedMonths, canonicalCase, sameValues, clean, isRealDate, NOT_INFORMED };
     if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
-    // -------------------- Interface --------------------
     const $ = id => document.getElementById(id);
     let editingChave = null;
     let saving = false;
@@ -104,7 +89,6 @@
         return [...new Set(list.map(clean).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     }
 
-    // Valores já usados em todos os meses (não só no carregado), para sugerir setores como "CTB".
     function collectKnown() {
         const pools = [allIssues];
         const saved = getSavedMonths();
@@ -114,15 +98,10 @@
             setor: uniqueSorted(all.map(i => i.setor)),
             relator: uniqueSorted(all.map(i => i.relator)),
             resolucao: uniqueSorted(all.map(i => i.resolucao)),
-            // prioridades na ordem de gravidade (Gravíssima → Baixa); valores fora do padrão vão no fim
             prioridade: priorityOrder.concat(uniqueSorted(all.map(i => i.prioridade)).filter(p => !priorityOrder.includes(p)))
         };
     }
 
-    // -------------------- Combobox (substitui <datalist>/<select> nativos) --------------------
-    // Visual e comportamento iguais em todos os navegadores: abre com TODAS as opções (o datalist só
-    // mostrava as que combinam com o texto já digitado), filtra sem acento ao digitar, teclado completo.
-    // strict = só aceita opções da lista (prioridade); senão aceita texto livre (setor, relator, resolução).
     const combos = {};
     const fold = t => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -134,8 +113,8 @@
         const list = root.querySelector('.combo-list');
         const strict = root.classList.contains('combo-strict');
         let options = [];
-        let shown = [];      // opções atualmente listadas
-        let active = -1;     // índice destacado pelo teclado/mouse
+        let shown = [];
+        let active = -1;
 
         const isOpen = () => !list.hidden;
 
@@ -173,7 +152,6 @@
             list.hidden = false;
             root.classList.add('open');
             input.setAttribute('aria-expanded', 'true');
-            // abre para cima quando não há espaço embaixo (último campo do modal / telas baixas)
             root.classList.remove('drop-up');
             const rect = root.getBoundingClientRect();
             const below = window.innerHeight - rect.bottom, above = rect.top;
@@ -198,7 +176,6 @@
             input.focus({ preventScroll: true });
         }
 
-        // Mouse: mousedown (e não click) com preventDefault mantém o foco no campo e evita fechar antes de escolher.
         list.addEventListener('mousedown', e => {
             e.preventDefault();
             const li = e.target.closest('.combo-option');
@@ -225,13 +202,12 @@
                 const n = shown.length;
                 setActive(k === 'ArrowDown' ? (active + 1) % n : (active - 1 + n) % n, true);
             } else if (k === 'Enter') {
-                if (isOpen() && active >= 0) { e.preventDefault(); choose(active); }   // senão, Enter envia o formulário
+                if (isOpen() && active >= 0) { e.preventDefault(); choose(active); }
             } else if (k === 'Escape') {
-                if (isOpen()) { e.preventDefault(); e.stopPropagation(); close(); }     // fecha só a lista, não o modal
+                if (isOpen()) { e.preventDefault(); e.stopPropagation(); close(); }
             } else if (k === 'Tab') {
                 close();
             } else if (strict && k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                // campo somente-escolha: digitar uma letra salta para a opção que começa com ela
                 const i = options.findIndex(o => fold(o).startsWith(fold(k)));
                 if (i >= 0) { if (!isOpen()) open(''); setActive(i, true); }
             }
@@ -312,19 +288,16 @@
         editingChave = null;
     }
 
-    // Atualiza a visão atual com o chamado novo: setores ativos/cores, filtros, gráficos, SLA, tabela.
     function refreshViewAfterEdit(chave, values) {
         allIssues = allIssues.map(i => i.chave === chave ? Object.assign({}, i, values) : i);
         config.resolvedTypes = new Set(allIssues.map(i => i.resolucao).filter(Boolean));
 
-        // Setor novo entra ativo; setor que ficou sem chamados sai (senão fica "fantasma" no gráfico).
         const labels = new Set(allIssues.map(i => i.setor && i.setor.trim() ? i.setor : NOT_INFORMED));
         const next = new Map();
         labels.forEach(l => next.set(l, activeSectors.has(l) ? activeSectors.get(l) : true));
         activeSectors = next;
         buildSetorColorMap();
 
-        // populateFilters() recria os selects e perderia a seleção atual: guarda e restaura.
         const ids = ['filterRelator', 'filterSetor', 'filterPrioridade', 'filterResolucao'];
         const before = ids.map(id => $(id).value);
         const page = currentPage;
@@ -363,8 +336,6 @@
         const current = allIssues.find(i => i.chave === chave);
         if (current && sameValues(current, result.values)) { closeEditTicketModal(); showToast('Nenhuma alteração para salvar.'); return; }
 
-        // Calcula em cima do cache mais recente (o Realtime mantém o localStorage atualizado), não da
-        // visão em memória, para não sobrescrever edições feitas por outros usuários no mesmo mês.
         const updates = patchSavedMonths(getSavedMonths(), chave, result.values);
         const keys = Object.keys(updates);
         if (!keys.length) { showFormMessage('Não foi possível localizar este chamado nos meses salvos. Recarregue a página e tente de novo.'); return; }

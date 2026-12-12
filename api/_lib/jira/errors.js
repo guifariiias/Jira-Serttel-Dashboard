@@ -1,6 +1,4 @@
 'use strict';
-// errors.js — erros normalizados da integração com o Jira.
-// A mensagem pública NUNCA inclui corpo de resposta, cabeçalhos, URLs ou credenciais.
 
 const ERROR_DEFS = {
   unauthorized:            [401, 'Autenticação necessária.'],
@@ -33,7 +31,6 @@ class JiraIntegrationError extends Error {
   }
 }
 
-// Converte qualquer erro em {status, body, retryAfter} seguro para o cliente.
 function toPublicError(err) {
   if (err instanceof JiraIntegrationError) {
     return {

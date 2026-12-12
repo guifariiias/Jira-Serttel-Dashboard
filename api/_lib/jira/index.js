@@ -1,5 +1,4 @@
 'use strict';
-// index.js — monta os serviços do Jira a partir da configuração. Ponto único de composição.
 
 const { createJiraClient } = require('./client');
 const { createIssuesService } = require('./issues');

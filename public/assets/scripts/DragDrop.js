@@ -1,41 +1,22 @@
-// DragDrop.js — reorganização do dashboard por arrastar e soltar (mouse, toque e teclado)
-//
-// Dois níveis de reordenação, ambos salvos automaticamente em localStorage (prefs.layoutOrder):
-//   • seções → os blocos principais dentro de .dashboard-container (Insights, Monitoramento,
-//              Filtros, gráficos, linha do tempo, mapa de calor e tabela)
-//   • cards  → os gráficos de "Top Relatores e Resolução" e os três medidores de SLA
-//              (um card só se move dentro do seu próprio grupo)
-//
-// Como funciona (pensado para não pesar nem quebrar os gráficos):
-//   • Pointer Events — um único caminho de código para mouse, caneta e toque. A alça tem
-//     touch-action:none, então só ela "captura" o dedo; o resto da página continua rolando normalmente.
-//   • O item arrastado é "levantado" (position:fixed) e segue o ponteiro só via transform
-//     (compositor, sem relayout). Um placeholder do mesmo tamanho ocupa o espaço no fluxo e é
-//     ele — não o item real — que muda de lugar no DOM durante o arraste.
-//   • Os vizinhos deslizam com animação FLIP (Web Animations API, só transform).
-//   • O item real (com seus <canvas>) é movido no DOM uma única vez, ao soltar; os gráficos
-//     recebem resize() logo depois.
-//   • Auto-scroll nas bordas da tela, Esc cancela, setas/Home/End movem pelo teclado.
 
 (function () {
     'use strict';
 
-    // -------------------- Configuração --------------------
     const SECTION_IDS = ['smartInsights', 'statsGrid', 'filtersPanel', 'chartsSection1', 'chartsSection2',
         'timelineSection', 'setorEvolutionSection', 'heatmapSection', 'chamadosTable'];
 
     const TITLE_SELECTOR = '.smart-insights-title, .sla-title, .filters-panel-title, .charts-section-title, .timeline-box-header h3, .table-header-row h3';
 
-    const FLIP_MS = 200;             // deslize dos vizinhos
-    const DROP_MS = 200;             // item "pousando" no lugar
-    const EASE = 'cubic-bezier(0.2, 0, 0, 1)';   // mesmo --ease-ui do CSS
-    const DRAG_THRESHOLD = 4;        // px de movimento antes de considerar que é um arraste
-    const SWAP_CAP = 120;            // px "para dentro" do vizinho (ou metade dele, o que for menor) para trocar
-    const REVERSE_MIN = 40;          // px de caminho de volta exigidos para desfazer uma troca (evita vai-e-vem)
-    const SWAP_COOLDOWN = 60;        // ms mínimos entre duas trocas
-    const MAX_LIFT_HEIGHT = 340;     // itens mais altos (ex.: tabela) são "recortados" enquanto flutuam
-    const EDGE_ZONE = 96;            // px da borda da tela que ativam o auto-scroll
-    const MAX_SCROLL_SPEED = 1.4;    // px/ms na borda extrema (~1400 px/s)
+    const FLIP_MS = 200;
+    const DROP_MS = 200;
+    const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
+    const DRAG_THRESHOLD = 4;
+    const SWAP_CAP = 120;
+    const REVERSE_MIN = 40;
+    const SWAP_COOLDOWN = 60;
+    const MAX_LIFT_HEIGHT = 340;
+    const EDGE_ZONE = 96;
+    const MAX_SCROLL_SPEED = 1.4;
 
     const GROUPS = [
         {
@@ -65,14 +46,12 @@
         '<circle cx="2" cy="2" r="1.3"/><circle cx="7" cy="2" r="1.3"/><circle cx="12" cy="2" r="1.3"/>' +
         '<circle cx="2" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="12" cy="7" r="1.3"/></svg>';
 
-    // -------------------- Estado --------------------
-    const defaults = {};          // ordem padrão (a do HTML) de cada grupo, capturada antes de aplicar a salva
-    const anims = new WeakMap();  // animação FLIP em andamento por elemento
-    let session = null;           // interação em curso (do clique na alça até soltar)
-    let busy = false;             // animação de "pousar" em andamento
+    const defaults = {};
+    const anims = new WeakMap();
+    let session = null;
+    let busy = false;
     let liveRegion = null;
 
-    // -------------------- Utilidades --------------------
     const root = document.documentElement;
     const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -106,8 +85,6 @@
         if (tip) tip.classList.remove('active');
     }
 
-    // Gráficos Chart.js medem o contêiner via ResizeObserver; depois de mover um <canvas> no DOM
-    // pedimos um resize explícito para garantir que nenhum fique com o tamanho antigo.
     function resizeChartsIn(el) {
         if (typeof Chart === 'undefined' || typeof Chart.getChart !== 'function') return;
         requestAnimationFrame(() => {
@@ -118,7 +95,6 @@
         });
     }
 
-    // -------------------- Persistência --------------------
     function readSavedOrder(key) {
         try {
             const prefs = getPrefs();
@@ -134,11 +110,9 @@
             layout[group.key] = readOrder(group);
             prefs.layoutOrder = layout;
             savePrefs(prefs);
-        } catch (e) { /* localStorage indisponível (modo privado/cota): a ordem só não persiste */ }
+        } catch (e) {   }
     }
 
-    // Aplica uma ordem (lista de ids) ao grupo. Ids desconhecidos são ignorados e itens novos,
-    // que não estavam na ordem salva, vão para o fim. Retorna true se algo mudou de lugar.
     function applyOrder(group, order) {
         const container = group.container();
         if (!container || !Array.isArray(order)) return false;
@@ -155,7 +129,6 @@
         return true;
     }
 
-    // -------------------- Alças --------------------
     function ensureHandles(group) {
         const items = getItems(group);
         const enabled = items.length > 1;
@@ -183,9 +156,6 @@
         });
     }
 
-    // Antecessores com overflow ≠ visible, transform, filter etc. recortam um filho position:fixed
-    // (ou o tornam relativo a eles). Ex.: .charts-section-content tem overflow:hidden + translateY(0).
-    // Durante o arraste esses efeitos são neutralizados e restaurados exatamente ao final.
     function unclipAncestors(from) {
         const touched = [];
         for (let n = from; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
@@ -203,7 +173,7 @@
                 set('backdrop-filter', 'none'); set('will-change', 'auto'); set('contain', 'none');
             }
             if (clips) {
-                if (cs.display === 'block') set('display', 'flow-root');   // mantém o contexto de formatação (sem colapso de margens)
+                if (cs.display === 'block') set('display', 'flow-root');
                 set('overflow', 'visible');
             }
         }
@@ -212,19 +182,16 @@
         };
     }
 
-    // -------------------- FLIP --------------------
     function cancelAnim(el) {
         const a = anims.get(el);
         if (a) { a.cancel(); anims.delete(el); }
     }
 
-    // Executa `mutate` (que muda a ordem no DOM) animando todos os `kids` do lugar antigo ao novo.
-    // Devolve os retângulos de LAYOUT finais (sem transform), úteis para decidir trocas de forma estável.
     function flip(kids, mutate) {
-        const first = kids.map(k => k.getBoundingClientRect());   // posição visual atual (inclui animações em curso)
+        const first = kids.map(k => k.getBoundingClientRect());
         kids.forEach(cancelAnim);
         mutate();
-        const last = kids.map(k => k.getBoundingClientRect());     // posição final de layout
+        const last = kids.map(k => k.getBoundingClientRect());
         if (!reducedMotion()) {
             kids.forEach((k, i) => {
                 const dx = first[i].left - last[i].left;
@@ -243,9 +210,6 @@
         return last;
     }
 
-    // As decisões de troca usam posições de layout (sem a animação FLIP em andamento), guardadas em
-    // coordenadas de página — assim o auto-scroll não as invalida. Sem isso, logo após uma troca o
-    // vizinho "parece" ainda estar no lugar antigo e a decisão oscilava (vai-e-vem).
     function snapshotLayout(s, kids, rects) {
         const sx = window.scrollX, sy = window.scrollY;
         s.layout = new Map();
@@ -262,7 +226,6 @@
         return { left: c.left - sx, right: c.right - sx, top: c.top - sy, bottom: c.bottom - sy, width: c.width, height: c.height };
     }
 
-    // -------------------- Arraste (ponteiro) --------------------
     function onHandlePointerDown(e) {
         if (session || busy || !e.isPrimary) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -270,14 +233,14 @@
         const item = handle.parentElement;
         const group = item && groupByKey(item.getAttribute('data-dnd-group'));
         if (!group) return;
-        e.preventDefault();   // sem seleção de texto nem foco "roubado" durante o arraste
+        e.preventDefault();
         session = {
             handle, item, group,
             pointerId: e.pointerId, pointerType: e.pointerType,
             startX: e.clientX, startY: e.clientY, px: e.clientX, py: e.clientY,
             active: false
         };
-        try { handle.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {   }
         window.addEventListener('pointermove', onPointerMove, { passive: false });
         window.addEventListener('pointerup', onPointerUp);
         window.addEventListener('pointercancel', onPointerCancel);
@@ -324,7 +287,7 @@
     function onKeyDownWhileDragging(e) {
         if (e.key === 'Escape' && session && session.active) {
             e.preventDefault();
-            finish(false);   // cancela: o item volta ao lugar de origem
+            finish(false);
         }
     }
 
@@ -351,7 +314,6 @@
         const selection = window.getSelection && window.getSelection();
         if (selection && selection.removeAllRanges) selection.removeAllRanges();
 
-        // Placeholder: casca vazia com as mesmas classes (herda margens/grid) e a altura do item.
         const ph = el.cloneNode(false);
         ['id', 'role', 'aria-labelledby', 'aria-busy', 'data-dnd-group', 'tabindex', 'style'].forEach(a => ph.removeAttribute(a));
         ph.classList.remove('dnd-item', 'dnd-item-section', 'dnd-item-card');
@@ -361,7 +323,6 @@
         container.insertBefore(ph, el);
         s.ph = ph;
 
-        // Levanta o item: fixed + transform (o translate segue o ponteiro; a escala vem do CSS).
         el.classList.add('dnd-lifted');
         if (s.clipped) el.classList.add('dnd-lifted-clipped');
         const st = el.style;
@@ -373,17 +334,16 @@
         st.margin = '0';
         st.transformOrigin = s.grabX + 'px ' + s.grabY + 'px';
         st.transform = 'translate3d(' + rect.left + 'px,' + rect.top + 'px,0)';
-        // Se algum antecessor ainda fosse o bloco de contenção do fixed, medimos e compensamos o desvio.
         const placed = el.getBoundingClientRect();
         s.fixX = placed.left - rect.left;
         s.fixY = placed.top - rect.top;
-        el.classList.add('dnd-lifted-on');   // inicia a transição de escala/sombra
+        el.classList.add('dnd-lifted-on');
 
         root.classList.add('dnd-dragging');
         s.prevScrollBehavior = root.style.scrollBehavior;
-        root.style.scrollBehavior = 'auto';   // o CSS usa scroll-behavior:smooth, que deixaria o auto-scroll "borrachudo"
+        root.style.scrollBehavior = 'auto';
         window.addEventListener('touchmove', blockTouchScroll, { passive: false });
-        if (s.pointerType !== 'mouse' && navigator.vibrate) { try { navigator.vibrate(8); } catch (err) { /* ok */ } }
+        if (s.pointerType !== 'mouse' && navigator.vibrate) { try { navigator.vibrate(8); } catch (err) {   } }
 
         s.tx = null; s.ty = null;
         s.dirty = true;
@@ -414,7 +374,7 @@
 
         if (s.dirty) {
             const result = trySwap(s, now);
-            s.dirty = result !== 'none';   // 'swapped'/'blocked' → reavalia no próximo quadro
+            s.dirty = result !== 'none';
         }
         s.raf = requestAnimationFrame(tick);
     }
@@ -434,8 +394,6 @@
         return Array.from(s.container.children).filter(c => c !== s.item && (c === s.ph || s.group.isItem(c)));
     }
 
-    // Trava anti vai-e-vem: desfazer a última troca exige o ponteiro andar de volta REVERSE_MIN px
-    // no eixo da nova troca (sem isso, vizinhos altos fariam o placeholder oscilar).
     function reverseBlocked(s, dir, horizontal, px, py) {
         const last = s.lastSwap;
         if (!last || last.dir !== -dir) return false;
@@ -450,15 +408,12 @@
         return 'swapped';
     }
 
-    // Decide se o placeholder deve passar para o outro lado de algum vizinho sob o ponteiro.
-    // Retorna 'swapped', 'blocked' (condição atendida, mas em espera) ou 'none'.
     function trySwap(s, now) {
         const kids = swapSiblings(s);
         const phIndex = kids.indexOf(s.ph);
         if (phIndex === -1 || kids.length < 2) return 'none';
         const rects = kids.map(k => layoutRect(s, k));
         const phRect = rects[phIndex];
-        // Ponteiro preso à janela: arrastar para fora dela (ou para a borda) continua valendo.
         const px = clamp(s.px, 0, window.innerWidth - 1);
         const py = clamp(s.py, 0, window.innerHeight - 1);
 
@@ -469,11 +424,10 @@
 
             const forward = i > phIndex;
             const overlapY = Math.min(r.bottom, phRect.bottom) - Math.max(r.top, phRect.top);
-            const sameRow = overlapY > Math.min(r.height, phRect.height) * 0.5;   // mesma linha → eixo X; senão → eixo Y
+            const sameRow = overlapY > Math.min(r.height, phRect.height) * 0.5;
             const size = sameRow ? r.width : r.height;
             const into = sameRow ? (forward ? px - r.left : r.right - px)
                                  : (forward ? py - r.top : r.bottom - py);
-            // O ponteiro precisa entrar o bastante no vizinho (metade dele, no máximo SWAP_CAP px).
             if (into < Math.min(size * 0.5, SWAP_CAP)) return 'none';
 
             const dir = forward ? 1 : -1;
@@ -484,8 +438,6 @@
             }, dir, px, py, now);
         }
 
-        // Fora de todos os vizinhos: se o ponteiro passou das extremidades da lista, o placeholder
-        // vai para o fim/início (ex.: soltar abaixo do último bloco ou à direita do último card).
         const firstR = rects[0], lastR = rects[kids.length - 1];
         const singleRow = rects.every(r => Math.abs(r.top - firstR.top) < 4);
         let toEnd = false, toStart = false;
@@ -518,8 +470,8 @@
         if (!s) return;
         session = null;
         detachWindowListeners();
-        try { s.handle.releasePointerCapture(s.pointerId); } catch (err) { /* ok */ }
-        if (!s.active) return;   // foi só um clique/toque na alça
+        try { s.handle.releasePointerCapture(s.pointerId); } catch (err) {   }
+        if (!s.active) return;
         cancelAnimationFrame(s.raf);
         drop(s, commit);
     }
@@ -529,12 +481,11 @@
         const el = s.item, ph = s.ph, container = s.container, group = s.group;
 
         if (!commit) {
-            // Esc: o item real nunca saiu da sua posição no DOM, então basta recolocar o placeholder antes dele.
             flip(swapSiblings(s), () => container.insertBefore(ph, el));
         }
         cancelAnim(ph);
-        const target = ph.getBoundingClientRect();   // posição final de layout do slot
-        el.classList.remove('dnd-lifted-on');         // escala e sombra voltam ao normal (transição CSS)
+        const target = ph.getBoundingClientRect();
+        el.classList.remove('dnd-lifted-on');
 
         let done = false;
         let anim = null;
@@ -542,7 +493,7 @@
             if (done) return;
             done = true;
             if (anim) anim.cancel();
-            if (ph.nextElementSibling !== el) container.insertBefore(el, ph);   // um único movimento do item real no DOM
+            if (ph.nextElementSibling !== el) container.insertBefore(el, ph);
             ph.remove();
             el.classList.remove('dnd-lifted', 'dnd-lifted-on', 'dnd-lifted-clipped');
             if (s.inlineStyle === null) el.removeAttribute('style'); else el.setAttribute('style', s.inlineStyle);
@@ -568,10 +519,9 @@
         if (s.clipped) { from.height = s.liftH + 'px'; to.height = s.rect.height + 'px'; }
         anim = el.animate([from, to], { duration: DROP_MS, easing: EASE, fill: 'forwards' });
         anim.onfinish = finalize;
-        setTimeout(finalize, DROP_MS + 150);   // rede de segurança (aba em segundo plano, animações pausadas…)
+        setTimeout(finalize, DROP_MS + 150);
     }
 
-    // -------------------- Teclado --------------------
     function onHandleKeyDown(e) {
         if (session || busy) return;
         const handle = e.currentTarget;
@@ -597,12 +547,11 @@
         flip(items, () => container.insertBefore(item, to > idx ? items[to].nextSibling : items[to]));
         saveOrder(group);
         resizeChartsIn(item);
-        handle.focus({ preventScroll: true });   // mover o nó no DOM tira o foco do botão
+        handle.focus({ preventScroll: true });
         if (item.scrollIntoView) item.scrollIntoView({ block: 'nearest' });
         announce(group.labelOf(item) + ' movido para a posição ' + (to + 1) + ' de ' + items.length + '.');
     }
 
-    // -------------------- API pública --------------------
     function resetLayout() {
         if (session || busy) return;
         let changedAny = false;
@@ -619,12 +568,10 @@
             const prefs = getPrefs();
             delete prefs.layoutOrder;
             savePrefs(prefs);
-        } catch (e) { /* ok */ }
+        } catch (e) {   }
         announce(changedAny ? 'Layout restaurado para a ordem padrão.' : 'O layout já está na ordem padrão.');
     }
 
-    // Idempotente: captura a ordem padrão, aplica a ordem salva e (re)cria as alças. Também é
-    // chamada pelo SlaMonitor.js depois de montar os medidores (o #statsGrid é recriado via innerHTML).
     function refresh() {
         GROUPS.forEach(group => {
             if (!group.container()) return;

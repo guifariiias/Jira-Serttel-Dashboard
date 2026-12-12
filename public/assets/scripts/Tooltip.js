@@ -1,4 +1,3 @@
-// Tooltip.js — tooltip global (ícones "i" de ajuda) usado em cards e gráficos
 
     function initGlobalTooltip() {
         const tip = document.getElementById('jsTooltip');

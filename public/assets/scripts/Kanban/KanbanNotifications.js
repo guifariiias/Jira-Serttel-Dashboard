@@ -1,4 +1,3 @@
-// Central de avisos compartilhada pelo dashboard e pelo Kanban.
 const KanbanNotifications = (function () {
     'use strict';
 
@@ -250,7 +249,6 @@ const KanbanNotifications = (function () {
             .on('postgres_changes', { ...filter, event: 'INSERT' }, scheduleRefresh)
             .on('postgres_changes', { ...filter, event: 'UPDATE' }, scheduleRefresh)
             .subscribe(scheduleRefresh);
-        // O Realtime não filtra exclusões por usuário; a consulta periódica também cobre reconexões.
         fallbackTimer = setInterval(scheduleRefresh, 60_000);
         refresh();
     }

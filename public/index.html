@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Dashboard</title>
     <script>try{if(localStorage.getItem('serttel_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
-    <script>/* verificação de sessão em andamento: o dashboard só é exibido depois de confirmar a sessão; sem sessão, redireciona para login.html */setTimeout(function(){document.documentElement.classList.remove('auth-checking')},10000)</script>
+    <script> setTimeout(function(){document.documentElement.classList.remove('auth-checking')},10000)</script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -16,12 +16,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-    <!-- Vercel Web Analytics -->
     <script>
       window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-    <!-- Vercel Speed Insights -->
     <script>
       window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
     </script>
@@ -45,7 +43,6 @@
             <i class="fas fa-chevron-left" aria-hidden="true"></i>
         </button>
         <div class="sidebar-brand">
-<!--            <img class="sidebar-brand-logo" src="assets/images/serttel-logo.png" alt=""> -->
             <div class="sidebar-brand-text">
                 <strong>SERTTEL</strong>
             </div>
@@ -59,7 +56,6 @@
         </nav>
 
         <div class="sidebar-footer">
-<!--          <button class="sidebar-action" onclick="clearDashboardCache()"><i class="fa fa-refresh"></i> Forçar atualização</button> -->  
             <div class="data-source-bar" id="dataSourceBar">
                 <div class="data-source-main">
                     <i class="fas fa-database data-source-icon" aria-hidden="true"></i>
@@ -125,8 +121,6 @@
             <div class="filters-panel" id="filtersPanel">
                 <div class="filters-panel-header">
                     <div class="filters-panel-title"><i class="fas fa-sliders-h"></i> Filtros</div>
-<!--          <button class="filters-panel-toggle" id="filtersPanelToggle" type="button" onclick="toggleFiltersPanel()" aria-expanded="true" aria-label="Recolher filtros"> 
-                        <i class="fas fa-chevron-up"></i> -->  
                     </button>
                 </div>
                 <div class="filters-panel-content" id="filtersPanelContent">
@@ -172,7 +166,6 @@
                 <div class="charts-section-content">
                     <div class="charts-row">
                         <div class="chart-box">
- <!--                  <h3><i class="fas fa-chart-pie"></i> Distribuição por Setores</h3> -->  
                             <canvas id="setorChart" width="400" height="300" style="max-height: 300px;"></canvas>
                         </div>
                     </div>
@@ -251,7 +244,6 @@
                 <div class="table-header-row">
                     <h3><i class="fas fa-list-ul"></i> Chamados filtrados</h3>
                     <div class="table-export-actions">
- <!--               <button class="btn-export" id="exportExcelBtn" type="button" onclick="exportToExcel()"><i class="fas fa-file-excel"></i> Excel</button> -->
                         <button class="btn-export" id="exportPdfBtn" type="button" onclick="exportToPdf()"><i class="fas fa-file-pdf"></i> PDF</button>
                     </div>
                 </div>
@@ -297,7 +289,6 @@
                     <div class="pagination-controls" id="paginationControls"></div>
                 </div>
             </div>
-<!--           <div class="footer"><i class="fas fa-database"></i> Dados extraídos do Jira - Serttel</div> --> 
         </main>
     </div>
 </div>

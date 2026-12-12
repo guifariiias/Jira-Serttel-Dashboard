@@ -1,8 +1,3 @@
-// TicketDataSource.js — ponto único do frontend para saber de onde vêm os chamados.
-// NÃO está incluído em index.html/kanban.html: o dashboard segue usando saved_months/MonthsData.js
-// exatamente como hoje. Quando a integração for ativada, basta incluir este arquivo e consumir
-// TicketDataSource.resolve() / loadIssues(). Qualquer falha devolve 'local' (fail-safe) e nunca lança.
-// Não há credenciais do Jira aqui: o navegador só envia o token de sessão do Supabase para /api/jira/*.
 
 const TicketDataSource = (() => {
     const API_TIMEOUT_MS = 8000;
@@ -29,7 +24,6 @@ const TicketDataSource = (() => {
         }
     }
 
-    // 'local' (padrão) ou 'jira' — decidido pelo backend (TICKET_DATA_SOURCE).
     async function resolve() {
         try {
             const info = await api('/api/jira/source');
@@ -40,8 +34,6 @@ const TicketDataSource = (() => {
         }
     }
 
-    // Chamados do Jira já no formato interno { chave, resumo, setor, relator, prioridade, resolucao, criado, atualizado }.
-    // Em caso de erro devolve null: o chamador deve manter os dados atuais.
     async function loadIssues({ from, to } = {}) {
         try {
             const issues = [];

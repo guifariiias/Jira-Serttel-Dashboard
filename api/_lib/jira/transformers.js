@@ -1,17 +1,10 @@
 'use strict';
-// transformers.js — converte respostas do Jira para o formato INTERNO já usado pelo dashboard:
-//   { chave, resumo, setor, relator, prioridade, resolucao, criado, atualizado }
-// Campos extras ficam agrupados em `jira` (referência externa) e não alteram o contrato atual.
-// Todos os campos são tratados como opcionais: a resposta real pode omitir qualquer um deles.
 
-// Prioridades internas observadas: Gravíssima, Crítica, Alta, Média, Baixa, Trivial.
-// Nomes já em português (iguais aos internos) passam direto; os nomes padrão do Jira em inglês
-// são convertidos. Nome desconhecido é mantido como veio (nada é inventado).
 const DEFAULT_PRIORITY_MAP = Object.freeze({
   highest: 'Crítica', high: 'Alta', medium: 'Média', low: 'Baixa', lowest: 'Trivial'
 });
 const INTERNAL_PRIORITIES = ['Gravíssima', 'Crítica', 'Alta', 'Média', 'Baixa', 'Trivial'];
-const UNRESOLVED_LABEL = 'Pendente'; // valor já usado internamente para chamados sem resolução
+const UNRESOLVED_LABEL = 'Pendente';
 
 function mapPriority(name, override) {
   if (!name || typeof name !== 'string') return '';
@@ -25,13 +18,11 @@ function mapPriority(name, override) {
   return DEFAULT_PRIORITY_MAP[lower] || name.trim();
 }
 
-// "2026-01-05T10:20:30.000-0300" -> "2026-01-05" (mantém a data local do Jira, sem deslocar por UTC)
 function toDateOnly(iso) {
   const m = typeof iso === 'string' ? iso.match(/^(\d{4}-\d{2}-\d{2})/) : null;
   return m ? m[1] : '';
 }
 
-// Atlassian Document Format (ADF) -> texto simples. Aceita string (formato antigo) e null.
 function adfToText(node) {
   if (node == null) return '';
   if (typeof node === 'string') return node;
@@ -111,7 +102,6 @@ function toInternalComment(c) {
   };
 }
 
-// Somente metadados: o conteúdo do anexo exige autenticação e não é repassado ao navegador.
 function toInternalAttachment(a) {
   return {
     id: (a && a.id) || '',

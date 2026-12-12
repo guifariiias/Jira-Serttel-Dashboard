@@ -87,7 +87,6 @@ async function sendGmail(sendMail, deliveryId, body) {
     const last_error = status ? `gmail_http_${status}` : 'gmail_no_response';
     if ([401, 403, 429].includes(status)) return { status: 'retry', last_error, pause: true };
     if (status >= 400 && status < 500 && status !== 408) return { status: 'failed', last_error };
-    // O Gmail não tem chave de idempotência. Uma resposta ambígua fica retida.
     return { status: 'uncertain', last_error };
   }
 }

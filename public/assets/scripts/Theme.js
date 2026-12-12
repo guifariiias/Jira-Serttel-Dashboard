@@ -1,4 +1,3 @@
-// Theme.js — alternância entre tema claro/escuro
 
     function applyTheme(theme) {
         const isDark = theme === 'dark';

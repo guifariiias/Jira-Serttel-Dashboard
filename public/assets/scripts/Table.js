@@ -1,4 +1,3 @@
-// Table.js — ordenação, paginação e renderização da tabela de chamados
 
     function compareRows(a, b, column) {
         if (column === 'criado' || column === 'atualizado') {

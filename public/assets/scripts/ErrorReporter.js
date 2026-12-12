@@ -1,6 +1,3 @@
-// ErrorReporter.js — envia erros de JavaScript do navegador para /api/log-error (aparecem nos logs
-// da Vercel). Sem serviço externo, sem dados pessoais: só mensagem, arquivo, linha e pilha curtas,
-// além da página sem query/hash. Limita-se a poucos envios por carregamento de página.
 (function (root) {
   'use strict';
 
@@ -11,7 +8,6 @@
     return String(value === null || value === undefined ? '' : value).slice(0, max);
   }
 
-  // Monta o payload (função pura, testada em Node).
   function buildPayload(info, page) {
     return {
       message: cut(info.message, 300),
@@ -47,7 +43,6 @@
         keepalive: true,
       }).catch(() => {});
     } catch (e) {
-      /* relatório de erro nunca pode gerar outro erro */
     }
   }
 

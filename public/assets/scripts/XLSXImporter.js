@@ -1,9 +1,3 @@
-// XLSXImporter.js — importação manual de meses via arquivo .xlsx ou .json
-// Lê e valida a planilha (biblioteca XLSX/SheetJS, já carregada no index.html) ou o
-// arquivo JSON (lista de chamados no mesmo formato usado em MonthsData.js), converte
-// os registros para o formato interno e grava o mês resultante usando o sistema de
-// biblioteca já existente (Storage.js: getSavedMonths/saveMonth/buildMonthKey).
-// Não cria uma nova chave de localStorage nem um segundo sistema de meses.
 
     const IMPORT_MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
     const IMPORT_REQUIRED_FIELDS = ['chave','resumo','setor','relator','prioridade','resolucao','criado','atualizado'];
@@ -12,12 +6,11 @@
     let importPendingMonth = null;
     let importPendingAno = null;
     let importRequestToken = 0;
-    let importFileType = 'xlsx'; // 'xlsx' ou 'json' — controla qual campo/leitor é usado em processImport()
-    let importJsonMode = 'file'; // 'file' ou 'text' — só relevante quando importFileType === 'json'
+    let importFileType = 'xlsx';
+    let importJsonMode = 'file';
     let importJsonTextTimer = null;
     const IMPORT_PANEL_TRANSITION_MS = 180;
 
-    // -------------------- Transição animada ao trocar de painel (ex.: XLSX <-> JSON, arquivo <-> texto) --------------------
     function hideImportPanel(el) {
         if (!el || el.classList.contains('import-panel-hidden')) return;
         el.classList.add('import-panel-hiding');
@@ -29,17 +22,12 @@
     function showImportPanel(el) {
         if (!el) return;
         el.classList.remove('import-panel-hiding');
-        if (!el.classList.contains('import-panel-hidden')) return; // já visível
+        if (!el.classList.contains('import-panel-hidden')) return;
         el.classList.remove('import-panel-hidden');
         el.classList.add('import-panel-enter');
-        void el.offsetWidth; // força reflow para a transição realmente animar a partir do estado "enter"
+        void el.offsetWidth;
         requestAnimationFrame(() => el.classList.remove('import-panel-enter'));
     }
-    // Troca painéis em sequência (esconde tudo, só então revela o novo conteúdo) em vez de
-    // um crossfade onde os dois lados ficam visíveis ao mesmo tempo — isso evitava um "pulo"
-    // de layout (o modal cresce/encolhe de repente) enquanto os dois painéis ocupavam espaço
-    // simultaneamente. onMidpoint roda exatamente no instante em que o conteúdo antigo já
-    // saiu do fluxo e o novo ainda não entrou (usado para trocar de largura sem solavanco).
     function crossfadePanels(hideEls, showEls, onMidpoint) {
         const toHide = (hideEls || []).filter(el => el && !el.classList.contains('import-panel-hidden'));
         const reveal = () => {
@@ -54,7 +42,6 @@
         }, IMPORT_PANEL_TRANSITION_MS);
     }
 
-    // -------------------- Alternância entre planilha e JSON --------------------
     function setImportType(type) {
         if (type !== 'xlsx' && type !== 'json') return;
         importFileType = type;
@@ -82,7 +69,6 @@
         renderImportStatus([]);
     }
 
-    // -------------------- Alternância entre enviar arquivo JSON e colar o código --------------------
     function setImportJsonMode(mode) {
         if (mode !== 'file' && mode !== 'text') return;
         importJsonMode = mode;
@@ -98,9 +84,6 @@
         const hideEl = mode === 'file' ? textWrap : fileWrap;
         const showEl = mode === 'file' ? fileWrap : textWrap;
 
-        // A largura do campo (compacto no modo arquivo, para ficar alinhado com o campo do
-        // XLSX; largura total no modo texto, para caber a área de código) só muda no meio da
-        // troca, quando nenhum dos dois conteúdos está visível — assim não há solavanco.
         crossfadePanels([hideEl], [showEl], () => {
             if (fieldJson) fieldJson.classList.toggle('import-field-file-wide', mode === 'text');
         });
@@ -109,15 +92,11 @@
         renderImportStatus([]);
     }
 
-    // -------------------- Alteração do texto colado (com debounce) --------------------
     function onImportJsonTextChange() {
         clearTimeout(importJsonTextTimer);
         importJsonTextTimer = setTimeout(processImport, 400);
     }
 
-    // -------------------- Cabeçalhos --------------------
-    // Normaliza nomes de colunas para comparação: remove acentos, sufixos entre parênteses
-    // (ex.: "Atualizado(a)") e qualquer espaço/pontuação, para aceitar variações de exportação do Jira.
     function normalizeHeader(h) {
         return String(h || '')
             .trim()
@@ -127,7 +106,6 @@
             .replace(/[^a-z0-9]/g, '');
     }
 
-    // -------------------- Datas --------------------
     function excelSerialToDate(serial) {
         const utcDays = Math.floor(serial - 25569);
         const utcValue = utcDays * 86400;
@@ -147,9 +125,6 @@
         const str = String(value).trim();
         let m = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
         if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-        // Aceita tanto DD/MM/AAAA quanto MM/DD/AAAA. Quando um dos dois primeiros
-        // componentes não pode ser mês (> 12), ele é assumido como dia e o outro como mês.
-        // Quando ambos são <= 12 (ambíguo), assume-se o padrão brasileiro DD/MM/AAAA.
         m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
         if (m) {
             const a = parseInt(m[1], 10);
@@ -168,10 +143,6 @@
         return '';
     }
 
-    // -------------------- Leitura do arquivo --------------------
-    // Exportações do Jira costumam trazer mais de uma aba (ex.: "About" com metadados da consulta
-    // e "Your Jira Issues" com os chamados). Escolhe a aba cujo cabeçalho mais se aproxima do
-    // formato esperado, em vez de assumir sempre a primeira aba.
     function pickIssuesSheet(workbook) {
         let best = [];
         let bestScore = -1;
@@ -202,11 +173,6 @@
         });
     }
 
-    // -------------------- Leitura do JSON (arquivo ou texto colado) --------------------
-    // Espera uma lista (array) de chamados com os mesmos campos usados em MonthsData.js
-    // (chave, resumo, setor, relator, prioridade, resolucao, criado, atualizado). Também
-    // aceita a lista dentro de um objeto (ex.: {"issues":[...]} ou {"dados":[...]}), para
-    // facilitar reaproveitar um export feito a partir de outra tela do sistema.
     function parseJSONRows(text) {
         let parsed;
         try {
@@ -236,7 +202,6 @@
         });
     }
 
-    // -------------------- Mapeamento de colunas --------------------
     function mapRowsToIssues(rows) {
         if (!rows.length) return { issues: [], missingFields: IMPORT_REQUIRED_FIELDS.slice() };
         const headerMap = {};
@@ -265,10 +230,6 @@
         return { issues, missingFields: [] };
     }
 
-    // -------------------- Agrupamento/validação por mês --------------------
-    // As exportações do Jira usadas neste projeto são filtradas pela data de atualização/resolução
-    // do chamado, não pela data de criação — um chamado pode ter sido criado em um mês anterior e
-    // resolvido/atualizado no mês exportado. Por isso o mês da planilha é validado por "atualizado".
     function groupIssuesByField(issues, field) {
         const groups = new Map();
         issues.forEach(i => {
@@ -291,7 +252,6 @@
         return `${IMPORT_MONTH_NAMES[idx] || mm}/${ano}`;
     }
 
-    // -------------------- Agregados (mesma lógica de Months.js) --------------------
     function computeImportAggregates(issues) {
         const resolvedTypes = [...new Set(issues.map(i => i.resolucao).filter(Boolean))];
         const criticalPriorities = [...new Set(issues.map(i => i.prioridade).filter(p => /critica|gravíssima/i.test(p)))];
@@ -305,7 +265,6 @@
         return { dataInicio: `01/${mm}/${ano}`, dataFim: `${String(lastDay).padStart(2, '0')}/${mm}/${ano}` };
     }
 
-    // -------------------- Disponibilidade de meses no formulário --------------------
     function populateImportYearOptions() {
         const yearSelect = document.getElementById('importAno');
         if (!yearSelect) return;
@@ -333,7 +292,6 @@
         processImport();
     }
 
-    // -------------------- Fluxo de processamento/validação --------------------
     function onImportFileChange() {
         const fileInput = importFileType === 'json' ? document.getElementById('importFileJson') : document.getElementById('importFile');
         const label = importFileType === 'json' ? document.getElementById('importFileJsonLabel') : document.getElementById('importFileLabel');
@@ -361,7 +319,6 @@
         const mes = mesSelect ? mesSelect.value : '';
         const ano = anoSelect ? anoSelect.value : '';
 
-        // Fonte dos dados: arquivo (.xlsx ou .json) ou, no caso do JSON, texto colado diretamente.
         let file = null;
         let jsonText = '';
         let sourceLabel = '';
@@ -381,8 +338,6 @@
             renderImportStatus([]);
             return;
         }
-        // Só exibe os botões de ação (Cancelar/Confirmar) quando há de fato dados em
-        // processamento, evitando um "Importar mês" sempre visível e desabilitado na tela.
         if (actionsEl) actionsEl.classList.add('visible');
 
         if (!isJsonText) {
@@ -495,8 +450,6 @@
         const ano = importPendingAno;
         const key = buildMonthKey(mes, ano);
 
-        // Desativa "Carregar selecionados" durante a importação para evitar que o usuário
-        // clique nele enquanto o mês está sendo salvo na biblioteca.
         const btnLoadSelected = document.getElementById('btnLoadSelected');
         if (btnLoadSelected) btnLoadSelected.disabled = true;
 
@@ -528,8 +481,6 @@
 
         const count = importPendingIssues.length;
         resetImportForm();
-        // Limpa a seleção de meses e mantém "Carregar" desativado após a importação,
-        // evitando que o usuário confunda o mês recém-importado com uma seleção antiga.
         if (typeof selectedMonthKeys !== 'undefined') selectedMonthKeys.clear();
         renderSavedMonths();
         refreshImportAvailability();
@@ -564,14 +515,13 @@
         renderImportStatus([]);
     }
 
-    // -------------------- Remoção de meses importados --------------------
     let pendingDeleteMonthKey = null;
 
     function openDeleteMonthConfirmModal(key) {
         const saved = getSavedMonths();
         const entry = saved[key];
         if (!entry) return;
-        if (entry.source !== 'Importado manualmente') return; // meses originais nunca são removidos por aqui
+        if (entry.source !== 'Importado manualmente') return;
 
         pendingDeleteMonthKey = key;
         const nameEl = document.getElementById('deleteMonthConfirmName');
@@ -614,7 +564,6 @@
 
     document.getElementById('deleteMonthConfirmBtn')?.addEventListener('click', confirmDeleteMonth);
 
-    // -------------------- Renderização (usa textContent para conteúdo vindo do arquivo/usuário) --------------------
     function renderImportStatus(lines) {
         const statusEl = document.getElementById('importStatus');
         if (!statusEl) return;

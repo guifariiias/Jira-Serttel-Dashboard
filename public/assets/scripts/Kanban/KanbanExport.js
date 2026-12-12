@@ -1,8 +1,3 @@
-// KanbanExport.js — exporta o quadro de tarefas para CSV (abre direto no Excel em pt-BR).
-//
-// - Separador ";" e BOM UTF-8 (o Excel brasileiro espera os dois).
-// - Proteção contra "CSV injection": células que começam com = + - @ ganham um apóstrofo.
-// - Exporta todas as tarefas ativas que o usuário pode ver (a RLS do banco já filtra colunas privadas).
 (function (root) {
   'use strict';
 
@@ -19,7 +14,6 @@
     return /[";]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
   }
 
-  // tasks: objetos do KanbanStore; lookup: { columnTitle(id), tagName(id) }.
   function buildCsv(tasks, lookup) {
     const rows = tasks.map((t) =>
       [

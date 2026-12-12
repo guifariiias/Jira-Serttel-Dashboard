@@ -1,4 +1,3 @@
-// Filters.js — aplicação dos filtros ativos aos dados e preenchimento dos selects de filtro
 
     function getFilteredData() {
         let relVal = document.getElementById('filterRelator').value;
@@ -21,9 +20,6 @@
         return filtered;
     }
 
-    // Aplica apenas os filtros de seleção/busca (sem o toggle de setores do gráfico de pizza).
-    // Usado para comparar o período atual com outro conjunto de chamados (ex: mês anterior),
-    // que pode ter setores diferentes dos que estão ativos/inativos na visão atual.
     function getSelectFilteredIssues(issues) {
         let relVal = document.getElementById('filterRelator').value;
         let setVal = document.getElementById('filterSetor').value;

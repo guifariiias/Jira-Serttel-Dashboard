@@ -1,9 +1,8 @@
-// Months.js — carregamento, combinação e persistência de meses (biblioteca de meses salvos, modal de seleção)
 
     function saveCurrentMonthState() {
         if (!allIssues.length || !config.mes) return;
-        if (isMergedView) return; // não criar/gravar entrada na biblioteca ao visualizar múltiplos meses combinados
-        if (!MONTH_ORDER.includes(config.mes)) return; // nunca grava mês com nome inválido (ex.: 'Agosto/2026')
+        if (isMergedView) return;
+        if (!MONTH_ORDER.includes(config.mes)) return;
         const key = buildMonthKey(config.mes, config.ano);
         const activeSectorsArray = Array.from(activeSectors.entries()).filter(([,v])=>v).map(([k])=>k);
         saveMonth(key, {
@@ -154,14 +153,11 @@
     function renderSavedMonths() {
         const grid = document.getElementById('savedMonthsGrid');
         const saved = getSavedMonths();
-        const keys = getSortedMonthKeys(saved); // sempre em ordem cronológica (Jan..Dez, ano a ano), não a ordem vinda do Supabase
+        const keys = getSortedMonthKeys(saved);
         if (!keys.length) {
             grid.innerHTML = '<div class="empty-saved"><i class="fas fa-inbox"></i>Nenhum mês disponível.<br>Entre em contato com o administrador.</div>';
             return;
         }
-        // Exclusão de meses desativada por enquanto: o botão "Excluir" não é mais renderizado no card,
-        // mas deleteImportedMonth() e o modal de confirmação continuam no código. Para reativar, devolva
-        // ao footer do card: <button type="button" class="btn-del-month" onclick="event.stopPropagation(); deleteImportedMonth('KEY')">
         grid.innerHTML = keys.map(k => {
             const e = saved[k];
             const isSelected = selectedMonthKeys.has(k);
@@ -222,7 +218,6 @@
 
             isMergedView = entries.length > 1;
             allIssues = mergedIssues;
-            // com 1 mês, usa o nome real (ex.: 'Agosto'); o rótulo combinado só vale para múltiplos meses
             config.mes = entries.length === 1 ? entries[0].mes : periodoLabel;
             config.ano = entries[entries.length - 1].ano;
             config.dataInicio = inicio;

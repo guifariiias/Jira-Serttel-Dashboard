@@ -1,8 +1,4 @@
-// ========================================================================
-    // DADOS DOS CHAMADOS MENSAIS
-    // ========================================================================
 
-    // -------------------- JANEIRO/2026 --------------------
        const JANEIRO_DATA = [
         {chave:"TOTSVC-7312",resumo:"FOLHA COMPT 04/2025 - FILIAL 34 E 06 EXCLUIR AUTONOMO",setor:"CTB",relator:"Hellen",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-01",atualizado:"2026-01-14"},
         {chave:"TOTSVC-7291",resumo:"Gostaria de mais memória para meu PC",setor:"CPD",relator:"Sala CPD",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-01-01",atualizado:"2026-01-20"},
@@ -64,7 +60,6 @@
         {chave:"TOTSVC-7370",resumo:"Divergência Relatório x Marcação de ponto - Reportado por Josimar",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-01-30",atualizado:"2026-01-30"}
     ];
 
-    // -------------------- FEVEREIRO/2026 --------------------
     const FEVEREIRO_DATA = [
         {chave:"TOTSVC-7372",resumo:"Reset de senha Protheus",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-02-02",atualizado:"2026-02-02"},
         {chave:"TOTSVC-7373",resumo:"Liberação - Compras empresa 03",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-02-02",atualizado:"2026-02-02"},
@@ -104,7 +99,6 @@
         {chave:"TOTSVC-7389",resumo:"Computadores CALL-CENTER",setor:"Call Center",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Concluída",criado:"2026-02-12",atualizado:"2026-02-27"}
     ];
 
-    // -------------------- MARÇO/2026 --------------------
     const MARCH_DATA = [
         {chave:"TOTSVC-7520",resumo:"Desligamento de autônomo",relator:"Viviana Lyra",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-31",atualizado:"2026-03-31"},
         {chave:"TOTSVC-7518",resumo:"Exclusão de registro - PA 005931 R$ 17.040,01 na data de ontem, 26/03",relator:"Luiz Emanuel",setor:"FIN",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-03-31",atualizado:"2026-03-31"},
@@ -212,7 +206,6 @@
         {chave:"TOTSVC-7393",resumo:"CRIAR CÓDIGO DE ATIVIDADE PARA SERVIÇOS",relator:"fiscal@serttel.com.br",setor:"FIS",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-02-13",atualizado:"2026-03-02"}
     ];
 
-    // -------------------- ABRIL E MAIO/2026 --------------------
     const APRIL_MAY_DATA = [
         {chave:"TOTSVC-7666",resumo:"Limpar saldo poder terceiro",setor:"FIS",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
         {chave:"TOTSVC-7665",resumo:"Licenças AUTOCAD",setor:"DER",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-05-29",atualizado:"2026-05-29"},
@@ -357,13 +350,10 @@
         {chave:"TOTSVC-7462",resumo:"DESKTOPS LAVRAS",setor:"Filial",relator:"Luiz Emanuel",prioridade:"Trivial",resolucao:"Corrigido",criado:"2026-05-20",atualizado:"2026-05-20"},
         {chave:"TOTSVC-6817",resumo:"Suporte para tablet",setor:"Filial",relator:"admsaojose@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-21",atualizado:"2026-05-21"},
         {chave:"TOTSVC-6735",resumo:"TOTVS-22385441 - Erro atualização DBACESS e APPSERVER (22385441)",setor:"TIC",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-22",atualizado:"2026-05-22"},
-        // Chamado adicionado (verificação da planilha jira-search-73754e20)
         {chave:"TOTSVC-7627",resumo:"Por favor, verificar máquina de Deivid. sem pegar o windows.",setor:"CPD",relator:"vera.nubia@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-15",atualizado:"2026-05-15"},
-        // Chamado adicionado (verificação da planilha jira-search-73754e20)
         {chave:"TOTSVC-7529",resumo:"Relação de usuários ATIVO Protheus",setor:"TIC",relator:"Lucas Vital",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-04-02",atualizado:"2026-07-30"}
     ];
 
-    // -------------------- JUNHO/2026 --------------------
     const JUNE_DATA = [
         {chave:"TOTSVC-7785",resumo:"Exclusão de registro na CT2",relator:"Adriano Gomes",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-30",atualizado:"2026-06-30"},
         {chave:"TOTSVC-7784",resumo:"LIBERAÇÃO ACESSO PORTAL RH",relator:"Luiz Emanuel",setor:"Filial",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-30",atualizado:"2026-06-30"},
@@ -473,23 +463,15 @@
         {chave:"TOTSVC-7668",resumo:"Problema para acessar maquina",relator:"fiscal@serttel.com.br",setor:"CTB",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-01",atualizado:"2026-06-01"},
         {chave:"TOTSVC-7667",resumo:"Atualização DAL - SESMT",relator:"Luiz Henrique",setor:"DP",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-06-01",atualizado:"2026-06-01"},
         {chave:"TOTSVC-7616",resumo:"Criação de CC",relator:"Luiz Emanuel",setor:"Controller",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-05-06",atualizado:"2026-06-26"},
-        // Chamado adicionado (verificação da planilha jira-search-73754e20)
         {chave:"TOTSVC-7751",resumo:"Erro ao enviar retorno demonstração PUMATRONIX",setor:"FIS",relator:"fiscal@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-18",atualizado:"2026-07-08"},
-        // Chamado adicionado (verificação da planilha jira-search-73754e20)
         {chave:"TOTSVC-7754",resumo:"Garantia Notebook Priscila",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-19",atualizado:"2026-07-28"},
-        // Chamado adicionado (verificação da planilha jira-search-73754e20)
         {chave:"TOTSVC-7761",resumo:"COPIA DE CADASTROS PARAMETRIZAÇÕES PARA NOVO CONSÓRCIO PRA FRENTE JOINVILLE (17)",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-22",atualizado:"2026-07-23"},
-        // Chamado adicionado (verificação da planilha jira-search-73754e20)
         {chave:"TOTSVC-7762",resumo:"TELA DE ERRO NA IMPORTAÇÃO DE MÓDULOS",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Média",resolucao:"Corrigido",criado:"2026-06-22",atualizado:"2026-07-08"},
-        // Chamado adicionado (verificação da planilha jira-search-73754e20)
         {chave:"TOTSVC-7774",resumo:"Erro ao Transmitir uma Nfe",setor:"FIS",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-26",atualizado:"2026-07-15"},
-        // Chamado adicionado (verificação da planilha jira-search-73754e20)
         {chave:"TOTSVC-7776",resumo:"TELA DE ERRO NA IMPORTAÇÃO DE ARQUIVO TXT - SERTTEL",setor:"CTB",relator:"Luiz Felipe Jeronimo dos Santos",prioridade:"Crítica",resolucao:"Corrigido",criado:"2026-06-28",atualizado:"2026-06-30"},
-        // Chamado adicionado (verificação da planilha jira-search-73754e20)
         {chave:"TOTSVC-7783",resumo:"alterar a senha do BIS",setor:"CTB",relator:"sheylla.albuquerque@serttel.com.br",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-06-30",atualizado:"2026-07-07"}
     ];
 
-    // -------------------- JULHO/2026 --------------------
     const JULHO_DATA = [
         {chave:"TOTSVC-7786",resumo:"Exclusão de movimentação",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-01",atualizado:"2026-07-01"},
         {chave:"TOTSVC-7787",resumo:"Exclusão de movimentação",setor:"FIN",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Itens concluídos",criado:"2026-07-01",atualizado:"2026-07-01"},
@@ -629,9 +611,6 @@
         {chave:"TOTSVC-7924",resumo:"Eliezer - Notebook não reconhece impressora",setor:"Frota",relator:"Luiz Emanuel",prioridade:"Alta",resolucao:"Corrigido",criado:"2026-07-31",atualizado:"2026-07-31"},
     ];
 
-    // ========================================================================
-    // FILTROS POR MÊS 
-    // ========================================================================
     const janeiroData   = JANEIRO_DATA.filter(i => i.criado && i.criado.startsWith('2026-01'));
     const fevereiroData = FEVEREIRO_DATA.filter(i => i.criado && i.criado.startsWith('2026-02'));
     const marcoData     = MARCH_DATA.filter(i => i.criado && i.criado.startsWith('2026-03'));

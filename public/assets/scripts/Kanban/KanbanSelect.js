@@ -1,7 +1,3 @@
-// KanbanSelect.js — seletor personalizado e animado que "veste" os <select class="kb-input"> do Kanban.
-// O <select> nativo continua no DOM (escondido): .value, o evento "change", form.reset() e as listas
-// preenchidas por innerHTML continuam funcionando — o componente apenas espelha o estado dele.
-// Teclado: Enter/Espaço/↓/↑ abrem; ↑/↓/Home/End navegam; Enter escolhe; Esc fecha; digitar salta à opção.
 
 const KanbanSelect = (function () {
     'use strict';
@@ -45,15 +41,12 @@ const KanbanSelect = (function () {
         list.tabIndex = -1;
 
         select.parentNode.insertBefore(wrap, select);
-        // O botão vem ANTES do <select>: o primeiro controle dentro de um <label> é o que ele aciona ao ser
-        // clicado. Assim clicar no texto ("Setor", "Prioridade"…) abre ESTE seletor, e não a caixa nativa.
         wrap.appendChild(trigger);
         wrap.appendChild(select);
         select.classList.add('ks-native');
         select.tabIndex = -1;
         select.setAttribute('aria-hidden', 'true');
 
-        // nome acessível: usa o texto do <label> que envolve o select (ou o aria-label dele)
         const lab = select.closest('label');
         const labText = lab && lab.querySelector('span') ? lab.querySelector('span').textContent.trim() : (select.getAttribute('aria-label') || '');
         if (labText) { trigger.setAttribute('aria-label', labText); list.setAttribute('aria-label', labText); }
@@ -67,7 +60,6 @@ const KanbanSelect = (function () {
             return option?.value ? KanbanCard.avatarHtml(option.textContent, KanbanStore.avatarForName(option.value)) : '';
         }
 
-        // Só o rótulo do botão é atualizado a cada mudança; a lista de opções é montada ao abrir (barato em PCs fracos).
         function refresh() {
             const opts = options();
             const sel = select.selectedIndex;
@@ -119,10 +111,9 @@ const KanbanSelect = (function () {
             if (trigger.disabled || openInstance === api) return;
             if (openInstance) openInstance.close();
             openInstance = api;
-            refresh();   // (já monta a lista, pois esta instância está aberta)
+            refresh();
             document.body.appendChild(list);
             place();
-            // força o estado inicial da animação antes de marcar como aberto
             void list.offsetWidth;
             list.classList.add('is-open');
             wrap.classList.add('is-open');
@@ -143,14 +134,12 @@ const KanbanSelect = (function () {
             window.removeEventListener('resize', close);
             window.removeEventListener('scroll', onScroll, true);
             document.removeEventListener('pointerdown', onOutside, true);
-            // tira do DOM depois da animação de saída
             setTimeout(() => { if (openInstance !== api && !list.classList.contains('is-open')) list.remove(); }, 180);
             if (focusBack === true) trigger.focus({ preventScroll: true });
         }
 
         function onScroll(e) { if (!list.contains(e.target)) close(); }
         function onOutside(e) {
-            // clique no texto do próprio campo é tratado pelo <label> (que aciona o botão e alterna a lista)
             if (list.contains(e.target) || wrap.contains(e.target) || (lab && lab.contains(e.target))) return;
             close();
         }
@@ -187,9 +176,9 @@ const KanbanSelect = (function () {
                 if (idx >= 0) setActive(idx);
             }
         });
-        list.addEventListener('pointerdown', e => e.preventDefault()); // não rouba o foco do botão
+        list.addEventListener('pointerdown', e => e.preventDefault());
         list.addEventListener('click', e => {
-            e.stopPropagation(); // o painel de filtros (e afins) não conta isto como clique fora
+            e.stopPropagation();
             const li = e.target.closest('.ks-option');
             if (li) choose(Number(li.dataset.i));
         });
@@ -198,7 +187,6 @@ const KanbanSelect = (function () {
             if (li && Number(li.dataset.i) !== active) setActive(Number(li.dataset.i), false);
         });
 
-        // clicar no <label> do campo foca o botão; mudanças de código refletem na interface
         select.addEventListener('focus', () => trigger.focus());
         select.addEventListener('change', refresh);
         Object.defineProperty(select, 'value', {
@@ -219,7 +207,6 @@ const KanbanSelect = (function () {
         (root || document).querySelectorAll('select.kb-input:not([data-no-enhance])').forEach(enhance);
     }
 
-    // Esc fecha só o seletor (sem fechar o modal por baixo)
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && openInstance) { e.stopPropagation(); openInstance.close(true); }
     }, true);
