@@ -358,7 +358,6 @@ const KanbanBoard = (function () {
                 await store.moveTask(id, columnId, first ? first.id : null, null);
             }
             await store.updateTask(id, fields);
-            return store.findTask(id);
         }, 'Tarefa atualizada.');
     }
     function archiveTask(id) {

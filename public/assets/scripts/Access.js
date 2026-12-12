@@ -26,7 +26,6 @@
     function lockDashboardForAuth() {
         if (loginRedirecting) return;
         loginRedirecting = true;
-        if (typeof KanbanNotifications !== 'undefined') KanbanNotifications.stop();
         try {
             const now = Date.now();
             const list = JSON.parse(sessionStorage.getItem(LOGIN_BOUNCE_KEY) || '[]').filter(t => now - t < 15000);
@@ -50,7 +49,6 @@
             logoutBtn.setAttribute('data-tip', 'Sair');
         }
 
-        if (typeof KanbanNotifications !== 'undefined') KanbanNotifications.start(user.id);
         if (typeof startDashboardOnce === 'function') startDashboardOnce();
     }
 

@@ -424,19 +424,6 @@ body.kb-is-dragging .kb-column-handle { cursor: grabbing; }
 .kb-optional { font-style: normal; font-weight: 500; color: var(--ink-300); }
 .kb-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .kb-field-head .kb-link-btn { padding: 0; }
-.kb-deadline-reminder { min-width: 0; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 8px; }
-.kb-deadline-reminder legend { padding: 0 4px; }
-.kb-reminder-settings { display: grid; gap: 6px; }
-.kb-deadline-reminder[hidden], .kb-deadline-reminder [hidden] { display: none; }
-.kb-reminder-toggle { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-.kb-reminder-label { margin-top: 4px; }
-.kb-reminder-hours { width: 8em; }
-.kb-reminder-add { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.kb-reminder-add input { flex: 1 1 14em; min-width: 0; }
-.kb-reminder-recipients { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
-.kb-reminder-recipients li { display: flex; align-items: center; gap: 6px; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 2px 4px 2px 8px; }
-.kb-reminder-recipients span { overflow-wrap: anywhere; }
-.kb-reminder-recipients .kb-icon-btn { flex: 0 0 auto; }
 .kb-hint-inline { font-size: 0.8rem; font-weight: 500; color: var(--ink-500); }
 
 .kb-tag-options { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -481,7 +468,7 @@ body.kb-is-dragging .kb-column-handle { cursor: grabbing; }
 .kb-icon-btn:focus-visible, .kb-color:focus-visible { outline: 3px solid rgba(23,163,95,0.28); outline-offset: 2px; }
 
 /* -------------------- Modal de arquivadas -------------------- */
-.kb-archive-modal { max-width: 760px; }
+.kb-archive-modal { max-width: 640px; }
 .kb-archive-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-height: 52vh; overflow-y: auto; }
 .kb-archive-item {
     display: flex; align-items: center; justify-content: space-between; gap: 14px;
@@ -494,25 +481,6 @@ body.kb-is-dragging .kb-column-handle { cursor: grabbing; }
 .kb-archive-item .kb-btn { flex: 0 0 auto; height: 36px; }
 .kb-archive-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
 .kb-archive-actions .kb-icon-btn { width: 36px; height: 36px; flex-basis: 36px; }
-.kb-archive-group { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); }
-.kb-archive-group > .kb-btn { margin-top: 8px; }
-.kb-archive-group summary { cursor: pointer; padding: 3px 0; }
-.kb-archive-group summary .kb-archive-meta { margin: 4px 0 0 16px; }
-.kb-archive-group-list { display: grid; gap: 6px; list-style: none; margin: 8px 0 0; padding: 0; }
-.kb-archive-actions { flex-wrap: wrap; }
-.kb-archived-details-list { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 8px 0; }
-.kb-archived-details-list dt { color: var(--ink-500); font-size: 0.76rem; font-weight: 600; }
-.kb-archived-details-list dd { margin: 2px 0 0; color: var(--ink-900); font-size: 0.88rem; overflow-wrap: anywhere; }
-.kb-archive-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-.kb-archive-modal, .is-archived-view { user-select: none; }
-.is-archived-view [hidden],
-.is-archived-view .kb-task-title-label,
-.is-archived-view .kb-task-title,
-.is-archived-view .kb-task-description { display: none; }
-.kb-archived-task-content { margin-bottom: 12px; overflow-wrap: anywhere; }
-.kb-archived-task-content h3 { margin: 0 0 12px; font-size: 1.16rem; color: var(--ink-900); }
-.kb-archived-task-content h4 { margin: 0 0 4px; color: var(--ink-700); font-size: 0.82rem; }
-.kb-archived-task-content p { margin: 0; white-space: pre-wrap; color: var(--ink-700); font-size: 0.87rem; line-height: 1.5; }
 .kb-archive-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 34px 12px; color: var(--ink-300); font-weight: 600; font-size: 0.86rem; }
 .kb-archive-empty i { font-size: 1.6rem; }
 
@@ -569,7 +537,7 @@ body.kb-is-dragging .kb-column-handle { cursor: grabbing; }
 .kb-task-description > span i { color: var(--ink-500); }
 .kb-task-description .kb-textarea { min-height: 100px; }
 .kb-task-details { padding-top: 4px; }
-.kb-task-details[hidden] { display: none; }
+#kbTaskDetails { display: block; }
 .kb-task-footer { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .kb-task-comments {
     min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
