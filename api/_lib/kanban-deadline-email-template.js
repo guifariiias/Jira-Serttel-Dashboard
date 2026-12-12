@@ -35,7 +35,7 @@ function emailFor(delivery, boardUrl, from, now) {
     text: [
       `Tarefa: ${task}`,
       `Prazo: ${deadline}`,
-      `Tempo restante no momento do aviso: ${remaining}`,
+      `Tempo restante até o prazo: ${remaining}`,
       '',
       `${linkLabel}: ${link.href}`
     ].join('\n'),
@@ -46,7 +46,7 @@ function emailFor(delivery, boardUrl, from, now) {
   <h1 style="font-size:22px">Prazo próximo</h1>
   <p><strong>Tarefa</strong><br>${escapeHtml(task)}</p>
   <p><strong>Prazo</strong><br>${escapeHtml(deadline)}</p>
-  <p><strong>Tempo restante no momento do aviso</strong><br>${escapeHtml(remaining)}</p>
+  <p><strong>Tempo restante até o prazo</strong><br>${escapeHtml(remaining)}</p>
   <p><a href="${escapeHtml(link.href)}" style="display:inline-block;padding:10px 16px;background:#17447a;color:#fff;border-radius:6px;text-decoration:underline">${linkLabel}</a></p>
 </body>
 </html>`

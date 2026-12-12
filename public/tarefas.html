@@ -74,7 +74,7 @@
                 </nav>
             </div>
             <div class="topbar-actions" id="topbarActions">
-                <button class="btn-header btn-header-ghost" type="button" id="profileBtn" aria-label="Editar username" data-tip="Editar username">
+                <button class="btn-header btn-header-ghost" type="button" id="profileBtn" aria-label="Editar perfil" data-tip="Editar perfil">
                     <span id="profileButtonAvatar" class="kb-header-avatar"><i class="fas fa-user" aria-hidden="true"></i></span>
                     <span class="btn-header-label" id="profileButtonLabel">Perfil</span>
                 </button>
@@ -156,25 +156,37 @@
                 <select id="kbTaskColumn" class="kb-input" form="kbTaskForm" aria-hidden="true" tabindex="-1" hidden data-no-enhance></select>
                 <div id="kbTaskReturnSlot" class="kb-task-return" hidden></div>
                 <div class="kb-task-heading-group">
-                    <h2 id="kbTaskHeading"><i class="fas fa-plus" aria-hidden="true"></i> Criar nova tarefa</h2>
-                    <p id="kbTaskIntro">A chave do chamado é gerada automaticamente.</p>
+                    <h2 id="kbTaskHeading">Criar nova tarefa</h2>
+                    <p id="kbTaskIntro" hidden></p>
                 </div>
+                <span class="kb-task-column-badge" id="kbTaskColumnBadge" hidden></span>
             </div>
             <button class="kb-icon-btn kb-task-close" id="kbTaskClose" type="button" aria-label="Fechar tarefa"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </header>
         <div class="kb-task-layout">
-            <form id="kbTaskForm" class="kb-task-main" novalidate>
-                <label class="kb-task-title-label" for="kbTaskSummary">Resumo da tarefa</label>
-                <input type="text" id="kbTaskSummary" class="kb-input kb-task-title" maxlength="120" placeholder="Resumo da tarefa" autocomplete="off" required>
-                <label class="kb-field kb-task-description"><span><i class="fas fa-align-left" aria-hidden="true"></i> Descrição</span>
-                    <textarea id="kbTaskDescription" class="kb-input kb-textarea" rows="4" maxlength="2000" placeholder="Adicione uma descrição mais detalhada..."></textarea></label>
+            <div class="kb-task-main">
+                <form id="kbTaskForm" novalidate>
+                    <div class="kb-task-text-fields" id="kbTaskTextFields">
+                        <div class="kb-field kb-task-summary">
+                            <label for="kbTaskSummary">Título</label>
+                            <input type="text" id="kbTaskSummary" class="kb-input kb-task-title" maxlength="120" placeholder="Ex.: Revisar relatório mensal" autocomplete="off" required>
+                            <span class="kb-task-count" id="kbTaskSummaryCount" aria-hidden="true">0/120</span>
+                        </div>
+                        <div class="kb-field kb-task-description">
+                            <label for="kbTaskDescription">Descrição</label>
+                            <textarea id="kbTaskDescription" class="kb-input kb-textarea" rows="3" maxlength="2000" placeholder="Descreva o que precisa ser feito"></textarea>
+                            <span class="kb-task-count" id="kbTaskDescriptionCount" aria-hidden="true">0/2000</span>
+                        </div>
+                    </div>
+                </form>
                 <section id="kbArchivedTaskContent" class="kb-archived-task-content" hidden aria-labelledby="kbArchivedTaskSummary">
                     <h3 id="kbArchivedTaskSummary"></h3>
                     <h4>Descrição</h4>
                     <p id="kbArchivedTaskDescription"></p>
                 </section>
+                <div id="kbTaskAttachmentsSlot">
                 <section class="kb-field kb-attachments" id="kbAttachments" aria-label="Anexos da tarefa">
-                    <span class="kb-field-head"><span><i class="fas fa-paperclip" aria-hidden="true"></i> Anexos <em class="kb-optional">(imagens e PDFs)</em></span>
+                    <span class="kb-field-head"><span><i class="fas fa-paperclip" aria-hidden="true"></i> Anexos <span class="kb-section-count" id="kbAttachCount"></span></span>
                         <button class="kb-link-btn" type="button" id="kbAttachPick">Adicionar arquivos</button></span>
                     <div class="kb-dropzone" id="kbAttachDrop" tabindex="0" role="button" aria-label="Adicionar anexos: arraste arquivos, cole uma imagem ou pressione Enter para escolher">
                         <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i>
@@ -186,68 +198,104 @@
                     <p class="kb-attach-note" id="kbAttachNote" hidden></p>
                     <div class="kb-form-error" id="kbAttachError" role="alert"></div>
                 </section>
-                <section class="kb-task-details" id="kbTaskDetails" aria-label="Detalhes da tarefa">
-                    <div id="kbTaskMetaFields">
-                    <div class="kb-field-row">
-                        <label class="kb-field"><span>Setor</span><select id="kbTaskSector" class="kb-input"></select></label>
-                        <label class="kb-field"><span>Prioridade</span><select id="kbTaskPriority" class="kb-input"></select></label>
+                </div>
+                <section class="kb-task-comments" id="kbTaskComments" aria-label="Comentários da tarefa" hidden>
+                    <div class="kb-comments-heading">
+                        <h3><i class="far fa-comment-dots" aria-hidden="true"></i> Comentários <span class="kb-section-count" id="kbCommentCount"></span></h3>
                     </div>
-                    <label class="kb-field"><span>Responsável</span><select id="kbTaskAssignee" class="kb-input"></select></label>
-                    </div>
-                    <div class="kb-field kb-due-field">
-                        <span class="kb-field-head"><span>Prazo <em class="kb-optional">(opcional)</em></span>
-                            <button class="kb-link-btn" type="button" id="kbTaskDueClear" hidden>Remover prazo</button></span>
-                        <input type="date" id="kbTaskDue" class="kb-input kb-date-input" aria-label="Prazo da tarefa">
-                    </div>
-                    <fieldset class="kb-field kb-deadline-reminder" id="kbDeadlineReminder" hidden>
-                        <legend>Alerta de prazo por e-mail</legend>
-                        <p class="kb-tag-order-hint" id="kbReminderNeedsDue">Defina um prazo para configurar o alerta.</p>
-                        <div class="kb-reminder-settings" id="kbReminderSettings" hidden>
-                            <label class="kb-reminder-toggle"><input type="checkbox" id="kbReminderEnabled"> Enviar alerta por e-mail</label>
-                            <label class="kb-reminder-label" for="kbReminderHours">Horas de antecedência</label>
-                            <input type="number" id="kbReminderHours" class="kb-input kb-reminder-hours" value="24" min="1" max="720" step="1" inputmode="numeric" aria-describedby="kbReminderHelp kbReminderError">
-                            <small id="kbReminderHelp" class="kb-tag-order-hint">De 1 a 720 horas. O prazo termina às 23h59, no horário de Fortaleza.</small>
-                            <label class="kb-reminder-label" for="kbReminderRecipient">Destinatários</label>
-                            <div class="kb-reminder-add">
-                                <input type="email" id="kbReminderRecipient" class="kb-input" maxlength="254" autocomplete="off" placeholder="nome@empresa.com.br" aria-describedby="kbReminderError">
-                                <button type="button" id="kbReminderAdd" class="kb-btn">Adicionar</button>
-                            </div>
-                            <ul class="kb-reminder-recipients" id="kbReminderRecipients" aria-label="Destinatários do alerta"></ul>
-                            <div class="kb-form-error" id="kbReminderError" role="alert"></div>
-                            <span class="sr-only" id="kbReminderStatus" role="status"></span>
+                    <ul class="kb-comment-list" id="kbCommentList" aria-live="polite"></ul>
+                    <form class="kb-comment-composer" id="kbCommentForm" novalidate>
+                        <label class="sr-only" for="kbCommentContent">Escrever um comentário</label>
+                        <textarea class="kb-input kb-textarea" id="kbCommentContent" rows="2" maxlength="2000" placeholder="Escrever um comentário..." required></textarea>
+                        <div class="kb-comment-compose-actions">
+                            <label class="kb-comment-upload" for="kbCommentImages" title="Anexar imagens ou PDFs"><i class="fas fa-paperclip" aria-hidden="true"></i><span class="kb-comment-attachment-status" id="kbCommentImagesLabel">Selecionar arquivos</span>
+                                <input id="kbCommentImages" type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.pdf" multiple aria-label="Selecionar imagens ou PDFs"></label>
+                            <span class="kb-comment-help">Até 5 arquivos · imagem 5 MB, PDF 10 MB</span>
+                            <button class="kb-btn kb-btn-primary" type="submit" id="kbCommentSubmit"><i class="fas fa-paper-plane" aria-hidden="true"></i><span>Comentar</span></button>
                         </div>
-                    </fieldset>
+                        <div class="kb-form-error" id="kbCommentError" role="alert"></div>
+                    </form>
+                </section>
+            </div>
+            <aside class="kb-task-properties" aria-label="Propriedades da tarefa">
+                <h3 class="kb-task-properties-title">Propriedades</h3>
+                <section class="kb-task-details" id="kbTaskDetails" aria-label="Detalhes da tarefa">
                     <div class="kb-field">
-                        <span class="kb-field-head">Tags de status
+                        <span class="kb-field-head"><span><i class="fas fa-tag" aria-hidden="true"></i> Tags</span>
                             <button class="kb-link-btn" type="button" id="kbTaskManageTags">Gerenciar tags</button></span>
-                        <small class="kb-tag-order-hint">A ordem definida em “Gerenciar tags” é aplicada a todos os cards.</small>
                         <div class="kb-tag-options" id="kbTaskTags"></div>
                     </div>
+                    <div id="kbTaskMetaFields">
+                        <div class="kb-field">
+                            <label class="kb-task-assignee-picker"><span><i class="far fa-user" aria-hidden="true"></i> Responsáveis</span>
+                                <select id="kbTaskAssignee" class="kb-input" form="kbTaskForm" data-avatars></select>
+                            </label>
+                            <ul id="kbTaskAssignees" class="kb-task-assignees" aria-label="Responsáveis selecionados" aria-live="polite" hidden></ul>
+                        </div>
+                        <div class="kb-field-row">
+                            <label class="kb-field"><span>Setor</span><select id="kbTaskSector" class="kb-input" form="kbTaskForm"></select></label>
+                            <label class="kb-field"><span>Prioridade</span><select id="kbTaskPriority" class="kb-input" form="kbTaskForm"></select></label>
+                        </div>
+                    </div>
+                    <div class="kb-field kb-due-field">
+                        <span class="kb-field-head"><label for="kbTaskDue"><i class="far fa-calendar" aria-hidden="true"></i> Prazo <em class="kb-optional">(opcional)</em></label>
+                            <button class="kb-link-btn" type="button" id="kbTaskDueClear" hidden>Remover prazo</button></span>
+                        <input type="date" id="kbTaskDue" class="kb-input kb-date-input" form="kbTaskForm">
+                    </div>
+                    <details class="kb-deadline-reminder" id="kbDeadlineDisclosure" hidden>
+                        <summary class="kb-reminder-summary">
+                            <span class="kb-reminder-icon"><i class="far fa-envelope" aria-hidden="true"></i></span>
+                            <span class="kb-reminder-heading">Alerta de prazo por <span>e-mail</span></span>
+                            <span class="kb-reminder-state" id="kbReminderState">Sem prazo</span>
+                        </summary>
+                        <div class="kb-reminder-body">
+                            <div class="kb-reminder-no-due" id="kbReminderNeedsDue">
+                                <p>Escolha a data de entrega para configurar o aviso.</p>
+                                <button class="kb-link-btn" id="kbReminderChooseDue" type="button">Definir prazo</button>
+                            </div>
+                            <fieldset class="kb-reminder-settings" id="kbReminderSettings" hidden>
+                                <legend class="sr-only">Configurar alerta de prazo por e-mail</legend>
+                                <label class="kb-reminder-toggle">
+                                    <span>Enviar automaticamente <small>A configuração é salva com a tarefa.</small></span>
+                                    <input type="checkbox" id="kbReminderEnabled" form="kbTaskForm">
+                                </label>
+                                <div class="kb-reminder-group">
+                                    <span class="kb-reminder-label" id="kbReminderPresetLabel">Antecedência</span>
+                                    <div class="kb-reminder-presets" id="kbReminderPresets" role="group" aria-labelledby="kbReminderPresetLabel">
+                                        <button type="button" data-hours="24" aria-pressed="false">1 dia</button>
+                                        <button type="button" data-hours="48" aria-pressed="false">2 dias</button>
+                                        <button type="button" data-hours="72" aria-pressed="false">3 dias</button>
+                                    </div>
+                                    <p class="kb-reminder-existing" id="kbReminderExisting" hidden>A antecedência já salva será mantida até você escolher uma opção.</p>
+                                </div>
+                                <div class="kb-reminder-group">
+                                    <div class="kb-reminder-label-row">
+                                        <label for="kbReminderRecipient" class="kb-reminder-label">Destinatários</label>
+                                        <span class="kb-reminder-count" id="kbReminderRecipientCount">0/10</span>
+                                    </div>
+                                    <div class="kb-reminder-add">
+                                        <input type="email" id="kbReminderRecipient" class="kb-input" maxlength="254" autocomplete="off" placeholder="seu@email.com" form="kbTaskForm" aria-describedby="kbReminderError">
+                                        <button type="button" id="kbReminderAdd" class="kb-btn">Adicionar</button>
+                                    </div>
+                                    <p class="kb-form-error kb-reminder-error" id="kbReminderError" role="alert"></p>
+                                    <p class="kb-reminder-empty" id="kbReminderEmpty">Nenhum destinatário adicionado.</p>
+                                    <ul class="kb-reminder-recipients" id="kbReminderRecipients" aria-label="Destinatários do alerta" hidden></ul>
+                                    <span class="sr-only" id="kbReminderStatus" role="status"></span>
+                                </div>
+                            </fieldset>
+                        </div>
+                    </details>
                 </section>
                 <section id="kbArchivedTaskDetails" class="kb-archived-task-details" aria-label="Detalhes da tarefa arquivada" hidden></section>
-                <div class="kb-form-error" id="kbTaskError" role="alert"></div>
-                <div class="modal-footer kb-task-footer" id="kbTaskFooter">
-                    <button class="btn-cancel" type="button" id="kbTaskCancel">Fechar</button>
-                    <button class="kb-btn kb-btn-primary" type="submit" id="kbTaskSubmit"><i id="kbTaskSubmitIcon" class="fas fa-plus" aria-hidden="true"></i> <span id="kbTaskSubmitLabel">Criar tarefa</span></button>
-                </div>
-            </form>
-            <aside class="kb-task-comments" id="kbTaskComments" aria-label="Comentários da tarefa">
-                <div class="kb-comments-heading">
-                    <h3><i class="far fa-comment-dots" aria-hidden="true"></i> Comentários e atividade</h3>
-                </div>
-                <ul class="kb-comment-list" id="kbCommentList" aria-live="polite"></ul>
-                <form class="kb-comment-composer" id="kbCommentForm" novalidate>
-                    <label class="sr-only" for="kbCommentContent">Escrever um comentário</label>
-                    <textarea class="kb-input kb-textarea" id="kbCommentContent" rows="2" maxlength="2000" placeholder="Escrever um comentário..." required></textarea>
-                    <div class="kb-comment-compose-actions">
-                        <label class="kb-comment-upload" for="kbCommentImages" title="Anexar imagens ou PDFs"><i class="fas fa-paperclip" aria-hidden="true"></i><span class="kb-comment-attachment-status" id="kbCommentImagesLabel">Selecionar arquivos</span>
-                            <input id="kbCommentImages" type="file" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,.pdf" multiple aria-label="Selecionar imagens ou PDFs"></label>
-                        <span class="kb-comment-help">Até 5 arquivos · imagem 5 MB, PDF 10 MB</span>
-                        <button class="kb-btn kb-btn-primary" type="submit" id="kbCommentSubmit"><i class="fas fa-paper-plane" aria-hidden="true"></i><span>Comentar</span></button>
-                    </div>
-                    <div class="kb-form-error" id="kbCommentError" role="alert"></div>
-                </form>
+                <details class="kb-task-optional" id="kbCreateAttachments" hidden>
+                    <summary><i class="fas fa-paperclip" aria-hidden="true"></i> Adicionar anexos</summary>
+                </details>
             </aside>
+        </div>
+        <div class="kb-form-error" id="kbTaskError" role="alert"></div>
+        <div class="modal-footer kb-task-footer" id="kbTaskFooter">
+            <button class="btn-cancel" type="button" id="kbTaskCancel">Cancelar</button>
+            <button class="kb-btn kb-btn-primary" type="submit" form="kbTaskForm" id="kbTaskSubmit"><i id="kbTaskSubmitIcon" class="fas fa-plus" aria-hidden="true"></i> <span id="kbTaskSubmitLabel">Criar tarefa</span></button>
         </div>
     </div>
 </div>
@@ -325,19 +373,22 @@
     </div>
 </div>
 
-<!-- Username da conta -->
 <div class="modal-overlay" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileHeading">
     <div class="modal kb-create-modal">
         <h2 id="profileHeading"><i class="fas fa-user"></i> Seu perfil</h2>
         <form id="profileForm" novalidate>
             <div class="kb-profile-photo">
-                <div id="profilePhotoPreview" class="kb-profile-photo-preview"><i class="fas fa-user" aria-hidden="true"></i></div>
+                <div id="profilePhotoPreview" class="kb-profile-photo-preview" role="img" aria-label="Avatar padrão"><i class="fas fa-user" aria-hidden="true"></i></div>
                 <div class="kb-profile-photo-actions">
                     <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only">
                     <button class="kb-btn" type="button" id="profilePhotoPick"><i class="fas fa-camera" aria-hidden="true"></i> Alterar foto</button>
-                    <button class="kb-link-btn" type="button" id="profilePhotoRemove" hidden>Remover foto</button>
+                    <button class="kb-link-btn" type="button" id="profilePhotoRemove" hidden>Remover avatar</button>
                 </div>
             </div>
+            <fieldset class="kb-avatar-gallery" id="profileAvatarGallery" disabled>
+                <legend>Avatares prontos</legend>
+                <div id="profileAvatarOptions" class="kb-avatar-options"></div>
+            </fieldset>
             <label class="kb-field" for="profileUsername"><span>Username</span>
                 <input type="text" id="profileUsername" class="kb-input" minlength="3" maxlength="60" autocomplete="username" autocapitalize="words" spellcheck="false" placeholder="ex.: João Silva" required>
             </label>
@@ -371,6 +422,7 @@
 <script src="assets/scripts/Sidebar.js"></script>
 <script src="assets/scripts/Kanban/KanbanNotifications.js"></script>
 <script src="assets/scripts/data/KanbanMocks.js"></script>
+<script src="assets/scripts/Kanban/KanbanAvatars.js"></script>
 <script src="assets/scripts/Kanban/KanbanStore.js"></script>
 <script src="assets/scripts/Kanban/KanbanSelect.js"></script>
 <script src="assets/scripts/Kanban/KanbanCard.js"></script>

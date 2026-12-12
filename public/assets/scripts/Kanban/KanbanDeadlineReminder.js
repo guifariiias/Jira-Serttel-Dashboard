@@ -8,20 +8,54 @@ const KanbanDeadlineReminder = (function () {
     const EMAIL = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
     let original;
     let recipients = [];
+    let reminderHours = DEFAULT_HOURS;
     let canConfigure = false;
 
     function error(message, input) {
         $('kbReminderError').textContent = message;
-        ['kbReminderRecipient', 'kbReminderHours', 'kbReminderEnabled'].forEach(id => $(id).removeAttribute('aria-invalid'));
+        $('kbReminderRecipient').removeAttribute('aria-invalid');
         if (input) {
+            $('kbDeadlineDisclosure').open = true;
             input.setAttribute('aria-invalid', 'true');
             input.focus();
         }
         return null;
     }
 
+    function syncState() {
+        const state = $('kbReminderState');
+        if (!canConfigure) {
+            state.textContent = 'Sem prazo';
+            state.dataset.state = 'off';
+        } else if (!$('kbReminderEnabled').checked) {
+            state.textContent = 'Desativado';
+            state.dataset.state = 'off';
+        } else if (!recipients.length) {
+            state.textContent = 'Sem destinatário';
+            state.dataset.state = 'incomplete';
+        } else {
+            state.textContent = 'Ativo';
+            state.dataset.state = 'active';
+        }
+    }
+
+    function syncPresets() {
+        const presets = $('kbReminderPresets');
+        presets.querySelectorAll('button').forEach(button => {
+            const selected = Number(button.dataset.hours) === reminderHours;
+            button.setAttribute('aria-pressed', String(selected));
+        });
+        $('kbReminderExisting').hidden = !!presets.querySelector('[aria-pressed="true"]');
+    }
+
     function render() {
-        $('kbReminderRecipients').replaceChildren(...recipients.map(email => {
+        const list = $('kbReminderRecipients');
+        list.hidden = !recipients.length;
+        $('kbReminderEmpty').hidden = !!recipients.length;
+        const count = $('kbReminderRecipientCount');
+        count.textContent = `${recipients.length}/${MAX_RECIPIENTS}`;
+        count.setAttribute('aria-label', `${recipients.length} de ${MAX_RECIPIENTS} destinatários`);
+        list.replaceChildren(...recipients.map(email => {
             const chip = document.createElement('li');
             const address = document.createElement('span');
             address.textContent = email;
@@ -40,6 +74,7 @@ const KanbanDeadlineReminder = (function () {
             chip.append(address, remove);
             return chip;
         }));
+        syncState();
     }
 
     function addRecipient() {
@@ -60,14 +95,26 @@ const KanbanDeadlineReminder = (function () {
     }
 
     function bind() {
+        $('kbReminderChooseDue').addEventListener('click', () => {
+            const due = $('kbTaskDue');
+            due.focus();
+            try { due.showPicker?.(); } catch { /* O campo permanece focado para entrada manual. */ }
+        });
         $('kbReminderAdd').addEventListener('click', addRecipient);
         $('kbReminderRecipient').addEventListener('keydown', event => {
             if (event.key !== 'Enter') return;
             event.preventDefault();
             addRecipient();
         });
-        ['kbReminderEnabled', 'kbReminderHours', 'kbReminderRecipient'].forEach(id => {
+        ['kbReminderEnabled', 'kbReminderRecipient'].forEach(id => {
             $(id).addEventListener('input', () => error(''));
+        });
+        $('kbReminderEnabled').addEventListener('change', syncState);
+        $('kbReminderPresets').addEventListener('click', event => {
+            const button = event.target.closest('button[data-hours]');
+            if (!button) return;
+            reminderHours = Number(button.dataset.hours);
+            syncPresets();
         });
     }
 
@@ -78,33 +125,31 @@ const KanbanDeadlineReminder = (function () {
             reminderRecipients: task?.reminderRecipients || []
         };
         recipients = [...original.reminderRecipients];
+        $('kbDeadlineDisclosure').open = false;
         $('kbReminderEnabled').checked = original.reminderEnabled;
-        $('kbReminderHours').value = original.reminderHours;
+        reminderHours = original.reminderHours;
         $('kbReminderRecipient').value = '';
         $('kbReminderStatus').textContent = '';
         error('');
         render();
+        syncPresets();
     }
 
     function show({ hasDueDate, privateNote }) {
         canConfigure = hasDueDate && !privateNote;
-        $('kbDeadlineReminder').hidden = privateNote;
+        $('kbDeadlineDisclosure').hidden = privateNote;
         $('kbReminderSettings').hidden = !canConfigure;
+        $('kbReminderSettings').disabled = !canConfigure;
         $('kbReminderNeedsDue').hidden = hasDueDate;
-        $('kbReminderRecipient').disabled = !canConfigure;
+        syncState();
     }
 
     function read() {
         if (!canConfigure) return {};
         if ($('kbReminderRecipient').value.trim() && !addRecipient()) return null;
-        const input = $('kbReminderHours');
-        const hours = input.value === '' && !input.validity.badInput ? DEFAULT_HOURS : input.valueAsNumber;
-        if (!Number.isInteger(hours) || hours < 1 || hours > 720) {
-            return error('Informe uma antecedência inteira entre 1 e 720 horas.', input);
-        }
         const enabled = $('kbReminderEnabled').checked;
         if (enabled && !recipients.length) return error('Adicione pelo menos um destinatário.', $('kbReminderRecipient'));
-        const settings = { reminderEnabled: enabled, reminderHours: hours, reminderRecipients: [...recipients] };
+        const settings = { reminderEnabled: enabled, reminderHours, reminderRecipients: [...recipients] };
         return JSON.stringify(settings) === JSON.stringify(original) ? {} : settings;
     }
 

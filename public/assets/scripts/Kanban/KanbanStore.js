@@ -28,6 +28,7 @@ const KanbanStore = (function () {
     const MAX_PDF_SIZE = 10 * 1024 * 1024;
     const MAX_TASK_ATTACHMENTS = 10;
     const DEFAULT_TAG_COLOR = '#6B7280';
+    const INTERNAL_USERNAME = /^(?:user_[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i;
     const STATUS_TAG_ALIASES = [
         ['em andamento', 'em progresso'],
         ['concluido', 'concluida']
@@ -36,6 +37,8 @@ const KanbanStore = (function () {
     /** @type {{columns: KanbanColumnDef[], tags: KanbanTag[], tasks: KanbanTask[]}} */
     const data = { columns: [], archivedColumns: [], tags: [], tasks: [] };
     const profileCache = new Map();
+    let avatarByName = new Map();
+    let profileNames = [];
 
     let channel = null;
     let attachChannel = null;
@@ -75,6 +78,16 @@ const KanbanStore = (function () {
 
     function normalizeLoadName(value) {
         return String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+    }
+
+    function uniqueAssignees(values) {
+        const names = new Map();
+        for (const value of values) {
+            const name = String(value || '').trim().replace(/\s+/g, ' ');
+            const key = normalizeLoadName(name);
+            if (key && !names.has(key)) names.set(key, name);
+        }
+        return [...names.values()];
     }
 
     function normalizeStatusName(value) {
@@ -134,8 +147,7 @@ const KanbanStore = (function () {
             columnId: r.column_id,
             sector: r.sector,
             priority: r.priority || 'Média',
-            assignee: r.assignee_name || '',
-            assigneeAvatar: r.assignee_avatar || '',
+            assignees: uniqueAssignees(r.assignee_names ?? [r.assignee_name]),
             comments: r.comments_count || 0,
             attachments: r.attachments_count || 0,
             isArchived: !!r.is_archived,
@@ -152,7 +164,7 @@ const KanbanStore = (function () {
     const TASK_FIELD_TO_COLUMN = {
         summary: 'title', description: 'description', columnId: 'column_id', sector: 'sector', dueDate: 'due_date',
         reminderEnabled: 'reminder_enabled', reminderHours: 'reminder_hours', reminderRecipients: 'reminder_recipients',
-        priority: 'priority', assignee: 'assignee_name', assigneeAvatar: 'assignee_avatar',
+        priority: 'priority',
         comments: 'comments_count', attachments: 'attachments_count', isArchived: 'is_archived', position: 'position'
     };
 
@@ -199,10 +211,9 @@ const KanbanStore = (function () {
         data.archivedColumns = allColumns.filter(c => c.isArchived);
         data.tags = tags.map(rowToTag);
         data.tasks = tasks.map(rowToTask);
-        const avatarByName = new Map((profiles || []).map(p => [normalizeLoadName(p.username), p.avatar_url || '']));
-        data.tasks.forEach(task => {
-            if (task.assignee) task.assigneeAvatar = avatarByName.get(normalizeLoadName(task.assignee)) || '';
-        });
+        const loadedProfiles = profiles || [];
+        profileNames = loadedProfiles.map(p => p.username);
+        avatarByName = new Map(loadedProfiles.map(p => [normalizeLoadName(p.username), p.avatar_url || '']));
         data.tasks.forEach(task => { task.attachments = attachmentCounts.get(task.id) || 0; });
         commit();
     }
@@ -249,6 +260,12 @@ const KanbanStore = (function () {
 
     // -------------------- Leitura --------------------
     function getData() { return data; }
+    function avatarForName(name) { return avatarByName.get(normalizeLoadName(name)) || ''; }
+    function assigneeNames() {
+        return uniqueAssignees([...profileNames, ...KANBAN_ASSIGNEES, ...data.tasks.flatMap(task => task.assignees)])
+            .filter(name => !INTERNAL_USERNAME.test(name))
+            .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    }
     function findTask(id) { return data.tasks.find(t => t.id === id); }
     function findColumn(id) { return data.columns.find(c => c.id === id) || data.archivedColumns.find(c => c.id === id); }
     function isTaskArchived(task) { return !!task && (task.isArchived || !!findColumn(task.columnId)?.isArchived); }
@@ -276,7 +293,7 @@ const KanbanStore = (function () {
         const username = normalizeUsername(value);
         if (username.length < 3 || username.length > 60
             || !/^[\p{L}\p{N}][\p{L}\p{N} ._]*[\p{L}\p{N}]$/u.test(username)
-            || /^user_[a-f0-9]{32}$/i.test(username)) {
+            || INTERNAL_USERNAME.test(username)) {
             throw new Error('Use de 3 a 60 caracteres: letras, números, espaços, ponto ou sublinhado. O nome não pode começar ou terminar com espaço ou pontuação.');
         }
         return username;
@@ -361,9 +378,31 @@ const KanbanStore = (function () {
             }
             throw new Error(`Não foi possível vincular a foto ao perfil${error.message ? `: ${error.message}` : '.'}`);
         }
-        profileCache.set(updatedProfile.id, updatedProfile);
-        const profile = await getProfile(userId);
+        return applyProfileAvatar(updatedProfile);
+    }
+
+    function applyProfileAvatar(profile) {
+        const name = normalizeLoadName(profile.username);
+        const avatar = profile.avatar_url || '';
+        profileCache.set(profile.id, profile);
+        avatarByName.set(name, avatar);
         return profile;
+    }
+
+    async function updateProfileAvatar(c, userId, value, errorMessage) {
+        const profile = await run(
+            c.from(PROFILE_TABLE).update({ avatar_url: value }).eq('id', userId).select('id, username, avatar_url').single(),
+            errorMessage
+        );
+        return applyProfileAvatar(profile);
+    }
+
+    async function setAvatarPreset(value) {
+        if (!KanbanAvatars.find(value)) throw new Error('Selecione um avatar da galeria.');
+        const c = client();
+        const { data: authData, error: authError } = await c.auth.getUser();
+        if (authError || !authData.user) throw new Error('Entre novamente para alterar seu avatar.');
+        return updateProfileAvatar(c, authData.user.id, value, 'Não foi possível salvar o avatar.');
     }
 
     async function removeAvatar() {
@@ -372,7 +411,7 @@ const KanbanStore = (function () {
         if (authError || !authData.user) throw new Error('Entre novamente para alterar sua foto.');
         const userId = authData.user.id;
         const profile = await getProfile(userId);
-        await run(c.from(PROFILE_TABLE).update({ avatar_url: null }).eq('id', userId).select('id, username, avatar_url').single(), 'Não foi possível remover a foto.');
+        const updated = await updateProfileAvatar(c, userId, null, 'Não foi possível remover o avatar.');
         if (profile && /^https?:\/\//i.test(profile.avatar_url || '')) {
             try {
                 const marker = `/storage/v1/object/public/${AVATAR_BUCKET}/`;
@@ -380,8 +419,7 @@ const KanbanStore = (function () {
                 if (index >= 0) await c.storage.from(AVATAR_BUCKET).remove([decodeURIComponent(profile.avatar_url.slice(index + marker.length))]);
             } catch (error) { console.warn('[Kanban] Não foi possível remover o arquivo antigo da foto.', error); }
         }
-        profileCache.delete(userId);
-        return getProfile(userId);
+        return updated;
     }
 
     /**
@@ -773,18 +811,20 @@ const KanbanStore = (function () {
     async function createTask(fields) {
         const top = activeTasks(fields.columnId)[0];
         const position = top ? top.position - 1 : 0;
+        const assignees = uniqueAssignees(fields.assignees || []);
         const insertRow = {
             title: fields.summary,
             description: fields.description || null,
             column_id: fields.columnId,
             sector: fields.sector,
             priority: fields.priority,
-            assignee_name: fields.assignee || null,
+            assignee_name: assignees[0] || null,
             comments_count: 0,
             attachments_count: 0,
             is_archived: false,
             position
         };
+        if (assignees.length > 1) insertRow.assignee_names = assignees;
         // due_date só é enviado quando há prazo (sem prazo funciona mesmo sem a migração do prazo)
         if (fields.dueDate) insertRow.due_date = fields.dueDate;
         if (fields.reminderRecipients) {
@@ -815,8 +855,16 @@ const KanbanStore = (function () {
             if (k === 'tagIds' || k === 'columnId' || !(k in TASK_FIELD_TO_COLUMN)) return;
             if (k === 'dueDate' && (patch[k] || '') === (task.dueDate || '')) return;   // só grava o prazo se mudou
             task[k] = patch[k];
-            row[TASK_FIELD_TO_COLUMN[k]] = (k === 'assignee' || k === 'assigneeAvatar' || k === 'description' || k === 'dueDate') ? (patch[k] || null) : patch[k];
+            row[TASK_FIELD_TO_COLUMN[k]] = (k === 'description' || k === 'dueDate') ? (patch[k] || null) : patch[k];
         });
+        if (patch.assignees) {
+            const assignees = uniqueAssignees(patch.assignees);
+            if (assignees.length !== task.assignees.length || assignees.some((name, i) => name !== task.assignees[i])) {
+                if (assignees.length > 1 || task.assignees.length > 1) row.assignee_names = assignees;
+                else row.assignee_name = assignees[0] || null;
+                task.assignees = assignees;
+            }
+        }
         if (row.due_date === null) task.reminderEnabled = false;
         commit();
         await guarded(async () => {
@@ -986,7 +1034,8 @@ const KanbanStore = (function () {
 
     return {
         init, load, getData, findTask, findColumn, findTag, isTaskArchived, activeTasks, archivedTasks,
-        listComments, createComment, deleteComment, getProfile, updateUsername, uploadAvatar, removeAvatar,
+        listComments, createComment, deleteComment, getProfile, updateUsername, uploadAvatar, setAvatarPreset, removeAvatar, avatarForName,
+        assigneeNames, assigneeKey: normalizeLoadName, uniqueAssignees,
         inspectAttachment, listTaskAttachments, uploadTaskAttachments, deleteTaskAttachment,
         createColumn, renameColumn, reorderColumns, deleteColumn, archiveColumn, restoreColumn, archivedColumnTasks,
         createTask, updateTask, setTaskTags, moveTask, archiveTask, deleteTask, restoreTask,

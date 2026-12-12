@@ -13,8 +13,7 @@
  * @property {string} columnId       Coluna atual (kanban_columns.id).
  * @property {string} sector
  * @property {KanbanPriority} priority
- * @property {string} assignee       Nome do responsável ('' = sem responsável).
- * @property {string} assigneeAvatar URL do avatar (opcional).
+ * @property {string[]} assignees    Nomes dos responsáveis.
  * @property {number} comments
  * @property {number} attachments
  * @property {boolean} isArchived

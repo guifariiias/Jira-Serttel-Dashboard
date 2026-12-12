@@ -30,6 +30,13 @@ const KanbanSelect = (function () {
         trigger.setAttribute('aria-controls', id + '-list');
         trigger.innerHTML = '<span class="ks-label"></span><i class="fas fa-chevron-down ks-chevron" aria-hidden="true"></i>';
         const labelEl = trigger.firstChild;
+        const showAvatars = select.hasAttribute('data-avatars');
+        const selectedAvatar = document.createElement('span');
+        if (showAvatars) {
+            selectedAvatar.className = 'ks-avatar';
+            selectedAvatar.setAttribute('aria-hidden', 'true');
+            trigger.insertBefore(selectedAvatar, labelEl);
+        }
 
         const list = document.createElement('ul');
         list.className = 'ks-list';
@@ -56,11 +63,19 @@ const KanbanSelect = (function () {
 
         function options() { return Array.from(select.options); }
 
+        function optionAvatar(option) {
+            return option?.value ? KanbanCard.avatarHtml(option.textContent, KanbanStore.avatarForName(option.value)) : '';
+        }
+
         // Só o rótulo do botão é atualizado a cada mudança; a lista de opções é montada ao abrir (barato em PCs fracos).
         function refresh() {
             const opts = options();
             const sel = select.selectedIndex;
             labelEl.textContent = sel >= 0 && opts[sel] ? opts[sel].textContent : '';
+            if (showAvatars) {
+                selectedAvatar.hidden = !opts[sel]?.value;
+                selectedAvatar.innerHTML = optionAvatar(opts[sel]);
+            }
             labelEl.classList.toggle('is-placeholder', sel < 0 || !opts[sel] || opts[sel].value === '' || opts[sel].value === 'all');
             trigger.disabled = select.disabled || !opts.length;
             if (openInstance === api) renderList();
@@ -71,6 +86,7 @@ const KanbanSelect = (function () {
             const sel = select.selectedIndex;
             list.innerHTML = opts.map((o, i) => `
                 <li class="ks-option${i === sel ? ' is-selected' : ''}" role="option" id="${id}-o${i}" data-i="${i}" aria-selected="${i === sel}"${o.disabled ? ' aria-disabled="true"' : ''} style="--i:${Math.min(i, 12)}">
+                    ${showAvatars && o.value ? `<span class="ks-avatar" aria-hidden="true">${optionAvatar(o)}</span>` : ''}
                     <span class="ks-option-text">${esc(o.textContent)}</span><i class="fas fa-check ks-check" aria-hidden="true"></i>
                 </li>`).join('');
         }

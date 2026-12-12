@@ -28,7 +28,7 @@
         lookup.columnTitle(t.columnId),
         t.priority,
         t.sector,
-        t.assignee,
+        t.assignees?.join(', ') ?? t.assignee,
         formatDate(t.dueDate),
         (t.tagIds || []).map(lookup.tagName).filter(Boolean).join(', '),
       ]

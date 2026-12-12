@@ -4,7 +4,7 @@
 // • Agrupar por:
 //     - Status      → colunas reais do banco (kanban_columns): criar, renomear, reordenar e excluir.
 //     - Prioridade  → colunas virtuais; arrastar um cartão altera a prioridade.
-//     - Responsável → colunas virtuais; arrastar um cartão altera o responsável.
+//     - Responsável → um cartão por responsável; mover troca a participação da coluna de origem.
 // • Drag-and-drop: SortableJS — cartões (entre colunas) e colunas (pela alça, só em "Status").
 // • Tarefas arquivadas (is_archived) nunca aparecem no quadro; ver modal "Arquivadas" (KanbanPage).
 //
@@ -19,7 +19,7 @@ const KanbanBoard = (function () {
     const GROUPS = {
         status:   { label: 'Status',      field: 'columnId' },
         priority: { label: 'Prioridade',  field: 'priority' },
-        assignee: { label: 'Responsável', field: 'assignee' }
+        assignee: { label: 'Responsável', field: 'assignees' }
     };
 
     const state = {
@@ -41,10 +41,8 @@ const KanbanBoard = (function () {
     function getColumns() {
         if (state.groupBy === 'priority') return KANBAN_PRIORITIES.map(p => ({ id: p, title: p }));
         if (state.groupBy === 'assignee') {
-            const names = new Set(KANBAN_ASSIGNEES);
-            data.tasks.forEach(t => { if (t.assignee) names.add(t.assignee); });
-            const cols = [...names].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(n => ({ id: n, title: n }));
-            if (data.tasks.some(t => !t.isArchived && !t.assignee)) cols.push({ id: '', title: 'Sem responsável' });
+            const cols = store.assigneeNames().map(name => ({ id: name, title: name }));
+            cols.push({ id: '', title: 'Sem responsável' });
             return cols;
         }
         return data.columns;
@@ -54,9 +52,19 @@ const KanbanBoard = (function () {
         return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     }
 
+    function hasAssignee(task, name) {
+        const key = store.assigneeKey(name);
+        if (isNote(task)) return !key;
+        return key ? task.assignees.some(person => store.assigneeKey(person) === key) : task.assignees.length === 0;
+    }
+
+    function isInGroup(task, group) {
+        return state.groupBy === 'assignee' ? hasAssignee(task, group) : task[GROUPS[state.groupBy].field] === group;
+    }
+
     function matchesFilters(task) {
         const f = state.filters;
-        if (f.assignee !== 'all' && task.assignee !== f.assignee) return false;
+        if (f.assignee !== 'all' && !hasAssignee(task, f.assignee)) return false;
         if (f.priority !== 'all' && task.priority !== f.priority) return false;
         if (f.sector !== 'all' && task.sector !== f.sector) return false;
         if (f.search && !normalize(task.key + ' ' + task.summary).includes(normalize(f.search))) return false;
@@ -158,18 +166,17 @@ const KanbanBoard = (function () {
         pendingRender = false;
         destroySortables();
 
-        const field = GROUPS[state.groupBy].field;
         const editable = state.groupBy === 'status';
         const columns = getColumns();
         const visible = data.tasks.filter(t => !t.isArchived && matchesFilters(t));
 
-        boardEl.innerHTML = columns.map(col => columnTemplate(col, visible.filter(t => t[field] === col.id).length, editable)).join('')
+        boardEl.innerHTML = columns.map(col => columnTemplate(col, visible.filter(t => isInGroup(t, col.id)).length, editable)).join('')
             + (editable ? addColumnTemplate(columns.length === 0) : '');
         boardEl.dataset.groupBy = state.groupBy;
 
         boardEl.querySelectorAll('.kb-column-body').forEach(body => {
             const group = body.dataset.group;
-            visible.filter(t => t[field] === group)
+            visible.filter(t => isInGroup(t, group))
                 .sort((a, b) => a.position - b.position)
                 .forEach(t => body.appendChild(KanbanCard.create(t, data.tags, isNote(t))));
             refreshColumn(body.closest('.kb-column'));
@@ -184,7 +191,7 @@ const KanbanBoard = (function () {
     function createCardSortable(listEl) {
         return Sortable.create(listEl, {
             group: 'kanban',
-            draggable: '.kb-card',
+            draggable: state.groupBy === 'assignee' ? '.kb-card:not(.is-note)' : '.kb-card',
             filter: '.kb-card-menu-btn',   // o botão ⋯ não inicia arrasto
             preventOnFilter: false,
             animation: 180,
@@ -228,15 +235,32 @@ const KanbanBoard = (function () {
         return col ? col.title : id;
     }
 
+    function changeAssignee(task, from, to) {
+        const origin = store.assigneeKey(from);
+        const assignees = from
+            ? task.assignees.map(name => store.assigneeKey(name) === origin ? to : name)
+            : [to];
+        return store.updateTask(task.id, { assignees });
+    }
+
     function handleCardDrop(evt) {
         const el = evt.item;
         const task = store.findTask(el.dataset.id);
         if (!task) { render(); return; }
 
         const field = GROUPS[state.groupBy].field;
+        const previousGroup = evt.from.dataset.group;
         const newGroup = evt.to.dataset.group;
-        const changedGroup = evt.from.dataset.group !== newGroup;
+        const changedGroup = previousGroup !== newGroup;
         if (!changedGroup && evt.oldIndex === evt.newIndex) { refreshAllColumns(); flushPendingRender(); return; }
+
+        if (changedGroup && state.groupBy === 'assignee') {
+            const request = changeAssignee(task, previousGroup, newGroup);
+            render();
+            announce(`Responsáveis de ${task.key} atualizados.`);
+            request.catch(fail);
+            return;
+        }
 
         if (changedGroup) announce(`${task.key} movida para ${columnTitle(newGroup)}.`);
 
@@ -247,7 +271,7 @@ const KanbanBoard = (function () {
             const prev = siblingCard(el, 'prev');
             request = store.moveTask(task.id, newGroup, next ? next.dataset.id : null, prev ? prev.dataset.id : null);
         } else if (changedGroup) {
-            // Colunas virtuais: o arrasto só troca o campo (prioridade/responsável).
+            // No agrupamento por prioridade, o arrasto só troca esse campo.
             request = store.updateTask(task.id, { [field]: newGroup });
         } else {
             request = Promise.resolve();
@@ -290,20 +314,28 @@ const KanbanBoard = (function () {
     // -------------------- Mover pelo teclado (Alt + ← / →) --------------------
     function moveByKeyboard(cardEl, delta) {
         const task = store.findTask(cardEl.dataset.id);
-        if (!task) return;
+        if (!task || (state.groupBy === 'assignee' && isNote(task))) return;
         const field = GROUPS[state.groupBy].field;
         const columns = getColumns();
-        const current = columns.findIndex(c => c.id === task[field]);
+        const currentGroup = cardEl.closest('.kb-column-body').dataset.group;
+        const current = columns.findIndex(c => c.id === currentGroup);
         const target = columns[current + delta];
         if (!target) return;
 
-        const request = state.groupBy === 'status'
-            ? store.moveTask(task.id, target.id, (store.activeTasks(target.id)[0] || {}).id || null, null)
-            : store.updateTask(task.id, { [field]: target.id });
+        let request;
+        if (state.groupBy === 'status') {
+            request = store.moveTask(task.id, target.id, store.activeTasks(target.id)[0]?.id || null, null);
+        } else if (state.groupBy === 'assignee') {
+            request = changeAssignee(task, currentGroup, target.id);
+        } else {
+            request = store.updateTask(task.id, { [field]: target.id });
+        }
         render();
-        const moved = boardEl.querySelector(`.kb-card[data-id="${CSS.escape(task.id)}"]`);
+        const cardSelector = `.kb-card[data-id="${CSS.escape(task.id)}"]`;
+        const destination = boardEl.querySelector(`.kb-column-body[data-group="${CSS.escape(target.id)}"]`);
+        const moved = destination?.querySelector(cardSelector) || boardEl.querySelector(cardSelector);
         if (moved) { moved.focus(); moved.classList.add('kb-card-dropped'); setTimeout(() => moved.classList.remove('kb-card-dropped'), 650); }
-        announce(`${task.key} movida para ${target.title}.`);
+        announce(state.groupBy === 'assignee' ? `Responsáveis de ${task.key} atualizados.` : `${task.key} movida para ${target.title}.`);
         request.catch(fail);
     }
 

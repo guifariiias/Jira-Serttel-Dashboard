@@ -37,6 +37,8 @@ const KanbanCard = (function () {
     }
 
     function avatarHtml(name, avatarUrl) {
+        const preset = KanbanAvatars.find(avatarUrl);
+        if (preset) return `<span class="kb-avatar kb-avatar--preset" style="--avatar-position:${preset.position}" aria-hidden="true"></span>`;
         if (!name) return '<span class="kb-avatar kb-avatar--empty" aria-hidden="true"><i class="fas fa-user"></i></span>';
         if (/^https?:\/\//i.test(avatarUrl || '')) {
             return `<img class="kb-avatar" src="${escapeHtml(avatarUrl)}" alt="" loading="lazy" draggable="false" referrerpolicy="no-referrer">`;
@@ -99,7 +101,11 @@ const KanbanCard = (function () {
      * @returns {string} HTML interno do cartão
      */
     function bodyHtml(task, tags, note) {
-        const assigneeLabel = task.assignee || 'Sem responsável';
+        const names = task.assignees;
+        const assigneeLabel = names.length > 1 ? `${names.length} responsáveis` : names[0] || 'Sem responsável';
+        const avatars = names.length
+            ? names.slice(0, 3).map(name => avatarHtml(name, KanbanStore.avatarForName(name))).join('')
+            : avatarHtml('', '');
         const comments = Number(task.comments) || 0;
         const attachments = Number(task.attachments) || 0;
         return `
@@ -124,9 +130,9 @@ const KanbanCard = (function () {
                         <button class="kb-meta kb-meta-button${attachments ? '' : ' is-zero'}" type="button" data-card-attachments="${escapeHtml(task.id)}" title="Anexos (inclui arquivos dos comentários)" aria-label="${attachments} anexos em ${escapeHtml(task.key)}"><i class="fas fa-paperclip" aria-hidden="true"></i>${attachments}<span class="sr-only"> anexos</span></button>
                         ${dueHtml(task, tags)}
                     </div>
-                    ${note ? '' : `<div class="kb-card-assignee" title="Responsável: ${escapeHtml(assigneeLabel)}">
+                    ${note ? '' : `<div class="kb-card-assignee">
                         <span class="kb-card-assignee-name">${escapeHtml(assigneeLabel)}</span>
-                        ${avatarHtml(task.assignee, task.assigneeAvatar)}
+                        <span class="kb-card-assignee-avatars">${avatars}</span>
                     </div>`}
                 </div>
             </div>`;
@@ -143,7 +149,7 @@ const KanbanCard = (function () {
         el.className = 'kb-card' + (note ? ' is-note' : '');
         el.dataset.id = task.id;
         el.tabIndex = 0;
-        el.setAttribute('aria-label', `${task.key}: ${task.summary}. ${note ? 'Nota privada.' : `Prioridade ${task.priority}. Responsável ${task.assignee || 'não definido'}.`}`);
+        el.setAttribute('aria-label', `${task.key}: ${task.summary}. ${note ? 'Nota privada.' : `Prioridade ${task.priority}. Responsáveis: ${task.assignees.join(', ') || 'sem responsável'}.`}`);
         el.innerHTML = bodyHtml(task, tags, note);
         return el;
     }
