@@ -861,6 +861,8 @@ const KanbanPage = (function () {
     let taskFormVersion = 0;
 
     function renderArchivedTaskDetails(task) {
+        $('kbArchivedTaskSummary').textContent = task.summary;
+        $('kbArchivedTaskDescription').textContent = task.description || 'Sem descrição.';
         const col = store.findColumn(task.columnId);
         const dueDate = task.dueDate ? task.dueDate.split('-').reverse().join('/') : 'Sem prazo';
         const details = [['Coluna', col?.title || '—'], ['Prazo', dueDate]];
@@ -882,8 +884,7 @@ const KanbanPage = (function () {
         activeCommentTaskId = task ? task.id : null;
         viewingArchivedTask = store.isTaskArchived(task);
         archiveReturnId = options.fromArchive ? task?.id : null;
-        $('kbTaskSummary').readOnly = viewingArchivedTask;
-        $('kbTaskDescription').readOnly = viewingArchivedTask;
+        $('kbArchivedTaskContent').hidden = !viewingArchivedTask;
         $('kbTaskDetails').hidden = viewingArchivedTask;
         $('kbArchivedTaskDetails').hidden = !viewingArchivedTask;
         $('kbTaskSubmit').hidden = viewingArchivedTask;

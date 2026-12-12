@@ -167,6 +167,11 @@
                 <input type="text" id="kbTaskSummary" class="kb-input kb-task-title" maxlength="120" placeholder="Resumo da tarefa" autocomplete="off" required>
                 <label class="kb-field kb-task-description"><span><i class="fas fa-align-left" aria-hidden="true"></i> Descrição</span>
                     <textarea id="kbTaskDescription" class="kb-input kb-textarea" rows="4" maxlength="2000" placeholder="Adicione uma descrição mais detalhada..."></textarea></label>
+                <section id="kbArchivedTaskContent" class="kb-archived-task-content" hidden aria-labelledby="kbArchivedTaskSummary">
+                    <h3 id="kbArchivedTaskSummary"></h3>
+                    <h4>Descrição</h4>
+                    <p id="kbArchivedTaskDescription"></p>
+                </section>
                 <section class="kb-field kb-attachments" id="kbAttachments" aria-label="Anexos da tarefa">
                     <span class="kb-field-head"><span><i class="fas fa-paperclip" aria-hidden="true"></i> Anexos <em class="kb-optional">(imagens e PDFs)</em></span>
                         <button class="kb-link-btn" type="button" id="kbAttachPick">Adicionar arquivos</button></span>
