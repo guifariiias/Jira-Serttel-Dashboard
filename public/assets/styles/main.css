@@ -303,9 +303,28 @@ button, input, select { font-family: inherit; }
 }
 .theme-toggle-moon { color: var(--ink-500); }
 .theme-toggle-sun { color: var(--accent-orange); }
+.kanban-notifications-toggle {
+    --notification-ink: var(--ink-900);
+    --notification-cutout: var(--surface-muted);
+}
+.kanban-notifications-toggle:hover { --notification-cutout: var(--surface-alt); }
+.kanban-notification-glyph {
+    position: relative; display: inline-grid; place-items: center; flex: 0 0 21px;
+    width: 21px; height: 21px; color: var(--notification-ink); line-height: 1;
+}
+.kanban-notification-glyph > i { font-size: 1.08rem; }
 .kanban-notification-count {
-    display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px;
-    border-radius: 12px; background: #9c2336; color: #fff; font-size: 0.69rem; font-weight: 700;
+    position: absolute; top: -4px; right: -5px;
+    display: inline-grid; place-items: center; min-width: 14px; height: 14px; padding: 0 3px;
+    border-radius: 999px; box-shadow: 0 0 0 2px var(--notification-cutout);
+    background: var(--notification-ink); color: var(--notification-cutout);
+    font-size: 0.61rem; line-height: 1; font-weight: 800;
+}
+body[data-page="dashboard"] .kanban-notifications-toggle { --notification-cutout: var(--surface); }
+body[data-page="dashboard"] .kanban-notifications-toggle:hover { --notification-cutout: var(--surface-muted); }
+body[data-page] .sidebar-mobile-actions .kanban-notifications-toggle {
+    --notification-ink: var(--sidebar-text-hi);
+    --notification-cutout: var(--sidebar-bg);
 }
 .kanban-notification-panel[hidden], .kanban-notification-count[hidden], .kanban-notifications-toggle[hidden] { display: none; }
 .kanban-notification-panel {
@@ -333,7 +352,6 @@ button, input, select { font-family: inherit; }
 .kanban-notification-item.is-unread { background: var(--surface-muted); border-left: 3px solid var(--brand-500); }
 .kanban-notification-kind { font-size: 0.74rem; color: var(--brand-700); font-weight: 700; }
 .kanban-notification-item time { color: var(--ink-500); font-size: 0.71rem; }
-.sidebar-mobile-actions .kanban-notification-count { margin-left: auto; }
 body.theme-dark .theme-toggle { background: var(--brand-100); border-color: rgba(127,227,166,0.28); }
 body.theme-dark .theme-toggle-sun { color: #f2bf63; transform: rotate(-18deg); }
 .theme-toggle:focus-visible,

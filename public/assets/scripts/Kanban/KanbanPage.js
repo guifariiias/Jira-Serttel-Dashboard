@@ -149,7 +149,7 @@ const KanbanPage = (function () {
     function closeModal(el) {
         el.classList.remove('open');
         KanbanBoard.modalClosed();
-        if (el.id === 'kbTagsModal' && isOpen($('kbTaskModal'))) {
+        if (el.id === 'kbTagsModal' && isOpen($('kbTaskModal')) && !viewingArchivedTask) {
             // Voltou para o card: reflete tags criadas/renomeadas/excluídas, mantendo as marcações atuais
             const checked = [...$('kbTaskTags').querySelectorAll('input:checked')].map(i => i.value);
             renderTagOptions(checked);
@@ -885,7 +885,9 @@ const KanbanPage = (function () {
         viewingArchivedTask = store.isTaskArchived(task);
         archiveReturnId = options.fromArchive ? task?.id : null;
         $('kbArchivedTaskContent').hidden = !viewingArchivedTask;
-        $('kbTaskDetails').hidden = viewingArchivedTask;
+        const editor = $('kbTaskDetails');
+        editor.hidden = viewingArchivedTask;
+        editor.inert = viewingArchivedTask;
         $('kbArchivedTaskDetails').hidden = !viewingArchivedTask;
         $('kbTaskSubmit').hidden = viewingArchivedTask;
         $('kbAttachPick').hidden = viewingArchivedTask;
@@ -946,7 +948,8 @@ const KanbanPage = (function () {
         }
         KanbanDeadlineReminder.load(task);
         applyNoteMode();
-        renderTagOptions(selectedTags);
+        if (viewingArchivedTask) $('kbTaskTags').replaceChildren();
+        else renderTagOptions(selectedTags);
         openModal($('kbTaskModal'));
         if (task) { refreshTaskComments(task.id); refreshTaskAttachments(task.id); }
         const version = taskFormVersion;
@@ -981,7 +984,9 @@ const KanbanPage = (function () {
         $('kbTaskDue').addEventListener('change', syncDueClear);
         $('kbTaskDueClear').addEventListener('click', () => { $('kbTaskDue').value = ''; syncDueClear(); $('kbTaskDue').focus(); });
         // Abre o gerenciador por cima do card (sem fechá-lo): ao fechar, o card continua como estava.
-        $('kbTaskManageTags').addEventListener('click', () => openTagsModal());
+        $('kbTaskManageTags').addEventListener('click', () => {
+            if (!viewingArchivedTask) openTagsModal();
+        });
 
         $('kbTaskForm').addEventListener('submit', async e => {
             e.preventDefault();
@@ -1269,6 +1274,7 @@ const KanbanPage = (function () {
             return;
         }
         if (!viewingArchivedTask && store.isTaskArchived(task)) {
+            if (isOpen($('kbTagsModal'))) closeModal($('kbTagsModal'));
             openTaskModal({ taskId: task.id });
             return;
         }

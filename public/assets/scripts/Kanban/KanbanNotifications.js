@@ -128,7 +128,7 @@ const KanbanNotifications = (function () {
         button.className = 'btn-header btn-header-ghost kanban-notifications-toggle';
         button.setAttribute('aria-controls', 'kanbanNotificationPanel');
         button.setAttribute('aria-expanded', 'false');
-        button.innerHTML = '<i class="far fa-bell" aria-hidden="true"></i><span class="btn-header-label">Notificações</span><span class="kanban-notification-count" aria-hidden="true" hidden></span>';
+        button.innerHTML = '<span class="kanban-notification-glyph" aria-hidden="true"><i class="fas fa-bell"></i><span class="kanban-notification-count" hidden></span></span><span class="btn-header-label">Notificações</span>';
         badge = button.querySelector('.kanban-notification-count');
         document.getElementById('themeToggleBtn').after(button);
 
