@@ -3,12 +3,10 @@
 const { timingSafeEqual } = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
 const { createGmailSender, GmailOAuthError, GmailRequestError } = require('../_lib/gmail-reminders');
+const { emailFor } = require('../_lib/kanban-deadline-email-template');
 
 const RUN_BUDGET_MS = 40_000;
 const REQUEST_TIMEOUT_MS = 7_000;
-const DUE_FORMAT = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'America/Fortaleza', dateStyle: 'short', timeStyle: 'short'
-});
 
 function reply(res, status, body) {
   res.statusCode = status;
@@ -46,33 +44,6 @@ function database(fetchImpl, env, path, body, method = 'POST') {
     if (!response.ok) throw new Error('database_request_failed');
     return response.json();
   });
-}
-
-function remainingTime(due, now) {
-  const minutes = Math.max(1, Math.ceil((due.getTime() - now) / 60_000));
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (!hours) return `${minutes} min`;
-  return rest ? `${hours} h e ${rest} min` : `${hours} h`;
-}
-
-function emailFor(delivery, boardUrl, from, now) {
-  const link = new URL(boardUrl);
-  link.hash = `t-${delivery.task_id}`;
-  const due = new Date(delivery.due_at);
-  const title = delivery.title.replace(/[\r\n\t]+/g, ' ').trim();
-  return {
-    from,
-    to: [delivery.recipient],
-    subject: `Prazo próximo · ${delivery.task_key}`,
-    text: [
-      `Tarefa: ${delivery.task_key} · ${title}`,
-      `Prazo: ${DUE_FORMAT.format(due)} (horário de Fortaleza)`,
-      `Tempo restante no momento do aviso: ${remainingTime(due, now)}`,
-      '',
-      `Abrir tarefa: ${link.href}`
-    ].join('\n')
-  };
 }
 
 async function sendEmail(fetchImpl, apiKey, deliveryId, body) {

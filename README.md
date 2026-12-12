@@ -63,6 +63,8 @@ Para que a plataforma consiga ler e processar o arquivo corretamente convertendo
 
 Em uma tarefa com prazo, abra **Alerta de prazo por e-mail**. Adicione até 10 destinatários, ajuste a antecedência em horas, ative o envio e salve. A antecedência padrão é de 24 horas. O campo `kanban_tasks.due_date` guarda uma data, com vencimento às 23h59 no horário de Fortaleza. Tarefas vencidas, concluídas, entregues ou arquivadas e notas em colunas privadas ficam fora do envio.
 
+Para editar o assunto, o texto e o botão **Abrir tarefa no Kanban**, altere `api/_lib/kanban-deadline-email-template.js` e publique a aplicação novamente. A Vercel define o endereço base em `KANBAN_DEADLINE_BOARD_URL`. Depois de abrir o cartão, o quadro remove a âncora do endereço do navegador.
+
 ### Configurar
 
 1. Antes do deploy, aplique `supabase/migrations/20261211000000_kanban_deadline_reminders.sql` no banco que já contém o Kanban. A migração inclui destinatários válidos e envios confirmados da versão anterior, se existirem. As configurações do alerta seguem as mesmas permissões de edição da tarefa. Os arquivos SQL ficam na cópia local em `supabase/`, conforme o `.gitignore` do repositório.

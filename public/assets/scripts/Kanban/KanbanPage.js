@@ -1245,6 +1245,8 @@ const KanbanPage = (function () {
         } else {
             toast('Tarefa indisponível no quadro.');
         }
+        // A âncora só é removida quando o quadro já pode abrir a tarefa, inclusive após o login.
+        history.replaceState(history.state, '', location.pathname + location.search);
     }
 
     // -------------------- Username do perfil Supabase --------------------
