@@ -251,6 +251,10 @@ const KanbanStore = (function () {
     function getData() { return data; }
     function findTask(id) { return data.tasks.find(t => t.id === id); }
     function findColumn(id) { return data.columns.find(c => c.id === id) || data.archivedColumns.find(c => c.id === id); }
+    function isTaskArchived(task) { return !!task && (task.isArchived || !!findColumn(task.columnId)?.isArchived); }
+    function assertTaskEditable(task) {
+        if (isTaskArchived(task)) throw new Error('A tarefa arquivada é somente leitura. Restaure-a para fazer alterações.');
+    }
     function findTag(id) { return data.tags.find(t => t.id === id); }
     /** Tarefas ativas (não arquivadas) de uma coluna, na ordem de exibição. */
     function activeTasks(columnId) {
@@ -465,6 +469,7 @@ const KanbanStore = (function () {
     }
 
     async function deleteComment(taskId, commentId) {
+        assertTaskEditable(findTask(taskId));
         const c = client();
         const comment = await run(
             c.from(COMMENT_TABLE).select('user_id').eq('id', commentId).eq('task_id', taskId).maybeSingle(),
@@ -497,6 +502,7 @@ const KanbanStore = (function () {
     }
 
     async function createComment(taskId, content, files) {
+        assertTaskEditable(findTask(taskId));
         if (!findTask(taskId)) throw new Error('A tarefa não está mais disponível.');
         const text = String(content || '').trim();
         if (!text || text.length > MAX_COMMENT_LENGTH) {
@@ -599,6 +605,7 @@ const KanbanStore = (function () {
     async function uploadTaskAttachments(taskId, files) {
         const task = findTask(taskId);
         if (!task) throw new Error('A tarefa não está mais disponível.');
+        assertTaskEditable(task);
         const selected = Array.from(files || []);
         if (!selected.length) return 0;
         if (!window.crypto || typeof window.crypto.randomUUID !== 'function') {
@@ -642,6 +649,7 @@ const KanbanStore = (function () {
     }
 
     async function deleteTaskAttachment(taskId, attachmentId) {
+        assertTaskEditable(findTask(taskId));
         const c = client();
         const row = await run(
             c.from(ATTACH_TABLE).select('storage_path').eq('id', attachmentId).eq('task_id', taskId).maybeSingle(),
@@ -725,6 +733,9 @@ const KanbanStore = (function () {
      * para o fim dessa coluna; sem ele, o banco apaga as tarefas junto (ON DELETE CASCADE).
      */
     async function deleteColumn(id, moveToId) {
+        if (data.tasks.some(task => task.columnId === id && isTaskArchived(task))) {
+            throw new Error('Restaure as tarefas arquivadas desta coluna antes de excluí-la.');
+        }
         await guarded(async () => {
             if (moveToId) {
                 const moving = data.tasks.filter(t => t.columnId === id);
@@ -794,6 +805,7 @@ const KanbanStore = (function () {
     async function updateTask(id, patch) {
         const task = findTask(id);
         if (!task) return;
+        assertTaskEditable(task);
         if (patch.columnId && patch.columnId !== task.columnId) {
             const first = activeTasks(patch.columnId)[0];
             await moveTask(id, patch.columnId, first ? first.id : null, null);
@@ -818,6 +830,7 @@ const KanbanStore = (function () {
     async function setTaskTags(taskId, tagIds) {
         const task = findTask(taskId);
         if (!task) return;
+        assertTaskEditable(task);
         const valid = withColumnStatusTag(tagIds, task.columnId);
         task.tagIds = valid;
         commit();
@@ -838,6 +851,7 @@ const KanbanStore = (function () {
     async function moveTask(taskId, columnId, nextId, prevId) {
         const task = findTask(taskId);
         if (!task) return;
+        assertTaskEditable(task);
         const fromColumn = task.columnId;
         const dest = activeTasks(columnId).filter(t => t.id !== taskId);
         let index = dest.length;
@@ -877,6 +891,7 @@ const KanbanStore = (function () {
     async function deleteTask(id) {
         const task = findTask(id);
         if (!task) return;
+        assertTaskEditable(task);
         await guarded(async () => {
             const comments = await run(
                 client().from(COMMENT_TABLE).select('id').eq('task_id', id),
@@ -911,9 +926,17 @@ const KanbanStore = (function () {
     /** Restaura para o fim da coluna original. */
     async function restoreTask(id) {
         const task = findTask(id);
-        if (!task) return;
+        if (!task?.isArchived) return;
+        if (findColumn(task.columnId)?.isArchived) throw new Error('Restaure a coluna para reativar esta tarefa.');
         const last = activeTasks(task.columnId).pop();
-        await updateTask(id, { isArchived: false, position: last ? last.position + 1 : 0 });
+        const position = last ? last.position + 1 : 0;
+        await guarded(async () => {
+            await run(client().from(T.tasks).update({ is_archived: false, position })
+                .eq('id', id).eq('is_archived', true).select('id').single(), 'Não foi possível restaurar a tarefa.');
+            task.isArchived = false;
+            task.position = position;
+            commit();
+        });
     }
 
     // -------------------- Tags --------------------
@@ -962,7 +985,7 @@ const KanbanStore = (function () {
     }
 
     return {
-        init, load, getData, findTask, findColumn, findTag, activeTasks, archivedTasks,
+        init, load, getData, findTask, findColumn, findTag, isTaskArchived, activeTasks, archivedTasks,
         listComments, createComment, deleteComment, getProfile, updateUsername, uploadAvatar, removeAvatar,
         inspectAttachment, listTaskAttachments, uploadTaskAttachments, deleteTaskAttachment,
         createColumn, renameColumn, reorderColumns, deleteColumn, archiveColumn, restoreColumn, archivedColumnTasks,

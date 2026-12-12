@@ -454,14 +454,12 @@ const KanbanPage = (function () {
 
     // -------------------- Excluir tarefa --------------------
     let deletingTaskId = null;
-    let returnToArchiveAfterDelete = false;
 
-    function openTaskDelete(taskId, fromArchive) {
+    function openTaskDelete(taskId) {
         const task = store.findTask(taskId);
         if (!task) return;
+        if (store.isTaskArchived(task)) { toast('Tarefas arquivadas são somente leitura.'); return; }
         deletingTaskId = task.id;
-        returnToArchiveAfterDelete = !!fromArchive;
-        if (returnToArchiveAfterDelete) closeModal($('kbArchiveModal'));
         $('kbTaskDeleteText').textContent = `Tem certeza que deseja excluir ${task.key} — ${task.summary}? Esta ação também removerá os comentários e as imagens anexadas.`;
         openModal($('kbTaskDeleteModal'));
     }
@@ -471,9 +469,6 @@ const KanbanPage = (function () {
         const close = () => {
             closeModal(modal);
             deletingTaskId = null;
-            const reopenArchive = returnToArchiveAfterDelete;
-            returnToArchiveAfterDelete = false;
-            if (reopenArchive) openArchiveModal();
         };
         $('kbTaskDeleteCancel').addEventListener('click', close);
         modal.addEventListener('click', event => { if (event.target === modal) close(); });
@@ -600,17 +595,20 @@ const KanbanPage = (function () {
     function openColumnDelete(id) {
         const col = store.findColumn(id);
         if (!col) return;
-        deletingColumnId = id;
         const tasks = store.getData().tasks.filter(t => t.columnId === id);
-        const archived = tasks.filter(t => t.isArchived).length;
+        if (tasks.some(store.isTaskArchived)) {
+            toast('Restaure as tarefas arquivadas desta coluna antes de excluí-la.');
+            return;
+        }
+        deletingColumnId = id;
         // Só oferece mover para colunas com a mesma privacidade (tarefas privadas não ficam públicas
         // por engano, nem tarefas públicas somem para os outros dentro de uma coluna privada).
         const others = store.getData().columns.filter(c => c.id !== id && !!c.isPrivate === !!col.isPrivate);
 
         $('kbColDeleteText').innerHTML = tasks.length === 0
             ? `A coluna <strong>${esc(col.title)}</strong> está vazia e será excluída.`
-            : `A coluna <strong>${esc(col.title)}</strong> tem <strong>${tasks.length}</strong> tarefa${tasks.length > 1 ? 's' : ''}`
-              + `${archived ? ` (${archived} arquivada${archived > 1 ? 's' : ''})` : ''}. O que fazer com ${tasks.length > 1 ? 'elas' : 'ela'}?`;
+            : `A coluna <strong>${esc(col.title)}</strong> tem <strong>${tasks.length}</strong> tarefa${tasks.length > 1 ? 's' : ''}.`
+              + ` O que fazer com ${tasks.length > 1 ? 'elas' : 'ela'}?`;
 
         const options = others.map(c => ({ value: c.id, label: `Mover para "${c.title}"` }));
         options.push({ value: '', label: 'Excluir as tarefas permanentemente' });
@@ -862,10 +860,6 @@ const KanbanPage = (function () {
 
     let taskFormVersion = 0;
 
-    function archivedTask(task) {
-        return task.isArchived || !!store.findColumn(task.columnId)?.isArchived;
-    }
-
     function renderArchivedTaskDetails(task) {
         const col = store.findColumn(task.columnId);
         const dueDate = task.dueDate ? task.dueDate.split('-').reverse().join('/') : 'Sem prazo';
@@ -886,7 +880,7 @@ const KanbanPage = (function () {
         taskFormVersion++;
         editingTaskId = task ? task.id : null;
         activeCommentTaskId = task ? task.id : null;
-        viewingArchivedTask = !!task && archivedTask(task);
+        viewingArchivedTask = store.isTaskArchived(task);
         archiveReturnId = options.fromArchive ? task?.id : null;
         $('kbTaskSummary').readOnly = viewingArchivedTask;
         $('kbTaskDescription').readOnly = viewingArchivedTask;
@@ -1142,8 +1136,7 @@ const KanbanPage = (function () {
                 </div>
                 <div class="kb-archive-actions">
                     <button class="kb-btn" type="button" data-view-archived="${esc(task.id)}" aria-label="Ver tarefa ${esc(task.key)}"><i class="far fa-eye" aria-hidden="true"></i> Ver tarefa</button>
-                    ${grouped ? '' : `<button class="kb-btn" type="button" data-restore="${esc(task.id)}"><i class="fas fa-rotate-left" aria-hidden="true"></i> Restaurar</button>
-                    <button class="kb-icon-btn kb-icon-btn--danger" type="button" data-delete-archived="${esc(task.id)}" aria-label="Excluir ${esc(task.key)}" title="Excluir tarefa"><i class="fas fa-trash" aria-hidden="true"></i></button>`}
+                    ${grouped ? '' : `<button class="kb-btn" type="button" data-restore="${esc(task.id)}"><i class="fas fa-rotate-left" aria-hidden="true"></i> Restaurar</button>`}
                 </div>
             </li>`;
     }
@@ -1191,13 +1184,11 @@ const KanbanPage = (function () {
             const viewButton = e.target.closest('[data-view-archived]');
             if (viewButton) {
                 const task = store.findTask(viewButton.dataset.viewArchived);
-                if (!task || !archivedTask(task)) { renderArchiveList(); toast('A tarefa não está mais arquivada.'); return; }
+                if (!store.isTaskArchived(task)) { renderArchiveList(); toast('A tarefa não está mais arquivada.'); return; }
                 closeModal($('kbArchiveModal'));
                 openTaskModal({ taskId: task.id, fromArchive: true });
                 return;
             }
-            const deleteButton = e.target.closest('[data-delete-archived]');
-            if (deleteButton) { openTaskDelete(deleteButton.dataset.deleteArchived, true); return; }
             const colBtn = e.target.closest('[data-restore-column]');
             if (colBtn) {
                 colBtn.disabled = true;
@@ -1276,7 +1267,7 @@ const KanbanPage = (function () {
             toast('A tarefa não está mais disponível.');
             return;
         }
-        if (!viewingArchivedTask && archivedTask(task)) {
+        if (!viewingArchivedTask && store.isTaskArchived(task)) {
             openTaskModal({ taskId: task.id });
             return;
         }
