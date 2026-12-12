@@ -4,9 +4,8 @@ const KanbanNotifications = (function () {
 
     const TABLE = 'kanban_task_notifications';
     const TIME_FORMAT = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-    let userId, channel, refreshTimer, fallbackTimer, button, panel, badge, heading, list, status, markAll, clearAll;
+    let userId, channel, refreshTimer, fallbackTimer, button, panel, badge, heading, list, status, markAll;
     let requestId = 0;
-    let batchPending = false;
 
     function positionPanel() {
         if (panel.hidden) return;
@@ -31,13 +30,8 @@ const KanbanNotifications = (function () {
         badge.textContent = count > 99 ? '99+' : String(count);
         const unreadLabel = count === 1 ? '1 não lida' : `${count} não lidas`;
         button.setAttribute('aria-label', count ? `Notificações (${unreadLabel})` : 'Notificações');
-        syncActions();
+        markAll.disabled = !count;
         if (typeof SerttelSidebar !== 'undefined') SerttelSidebar.setBadge('kanban', count);
-    }
-
-    function syncActions() {
-        markAll.disabled = batchPending || badge.hidden;
-        clearAll.disabled = batchPending || list.childElementCount === 0;
     }
 
     function render(rows) {
@@ -73,7 +67,6 @@ const KanbanNotifications = (function () {
             fragment.append(item);
         }
         list.replaceChildren(fragment);
-        syncActions();
         if (focusedId) {
             const focusedLink = Array.from(list.querySelectorAll('a')).find(link => link.dataset.notificationId === focusedId);
             (focusedLink || heading).focus({ preventScroll: true });
@@ -87,11 +80,11 @@ const KanbanNotifications = (function () {
         const client = getSupabaseClient();
         try {
             const requests = [client.from(TABLE).select('id, kanban_tasks!inner(id)', { count: 'exact', head: true })
-                .eq('user_id', userId).is('dismissed_at', null).is('viewed_at', null)];
+                .eq('user_id', userId).is('viewed_at', null)];
             if (includeList) {
                 requests.push(client.from(TABLE)
                     .select('id, task_id, kind, due_date, created_at, viewed_at, kanban_tasks!inner(task_key, title)')
-                    .eq('user_id', userId).is('dismissed_at', null)
+                    .eq('user_id', userId)
                     .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(30));
             }
             const [unread, recent] = await Promise.all(requests);
@@ -120,30 +113,13 @@ const KanbanNotifications = (function () {
         refreshTimer = setTimeout(refresh, 160);
     }
 
-    async function updateNotices(values, id) {
+    async function markRead(id) {
         const update = getSupabaseClient().from(TABLE)
-            .update(values)
-            .eq('user_id', userId).is('dismissed_at', null);
-        if (values.viewed_at) update.is('viewed_at', null);
+            .update({ viewed_at: new Date().toISOString() })
+            .eq('user_id', userId).is('viewed_at', null);
         if (id) update.eq('id', id);
         const { error } = await update.abortSignal(AbortSignal.timeout(2500));
         if (error) throw error;
-    }
-
-    async function runBatch(field, errorMessage) {
-        if (batchPending) return;
-        batchPending = true;
-        syncActions();
-        try {
-            await updateNotices({ [field]: new Date().toISOString() });
-            await refresh();
-        } catch (error) {
-            console.warn('[Kanban] Falha ao atualizar notificações.', error);
-            status.textContent = errorMessage;
-        } finally {
-            batchPending = false;
-            syncActions();
-        }
     }
 
     function bind() {
@@ -165,10 +141,7 @@ const KanbanNotifications = (function () {
             <h2 id="kanbanNotificationHeading" tabindex="-1">Notificações</h2>
             <button type="button" class="btn-header btn-header-ghost kanban-notification-close" aria-label="Fechar notificações"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </div>
-        <div class="kanban-notification-actions">
-            <button type="button" class="kanban-notification-mark" aria-label="Marcar todas como lidas" disabled><i class="fas fa-check-double" aria-hidden="true"></i> Ler todas</button>
-            <button type="button" class="kanban-notification-clear" aria-label="Apagar todas as notificações" disabled><i class="fas fa-trash" aria-hidden="true"></i> Apagar todas</button>
-        </div>
+        <button type="button" class="kanban-notification-mark" disabled>Marcar todas como lidas</button>
         <p class="kanban-notification-status" role="status"></p>
         <ul class="kanban-notification-list"></ul>`;
         document.body.append(panel);
@@ -176,7 +149,6 @@ const KanbanNotifications = (function () {
         list = panel.querySelector('ul');
         status = panel.querySelector('[role="status"]');
         markAll = panel.querySelector('.kanban-notification-mark');
-        clearAll = panel.querySelector('.kanban-notification-clear');
         setBadge(0);
 
         button.addEventListener('click', () => {
@@ -189,10 +161,15 @@ const KanbanNotifications = (function () {
             refresh();
         });
         panel.querySelector('.kanban-notification-close').addEventListener('click', () => close(true));
-        markAll.addEventListener('click', () => runBatch('viewed_at', 'Não foi possível marcar como lidas. Tente novamente.'));
-        clearAll.addEventListener('click', () => {
-            if (window.confirm('Apagar todas as suas notificações?')) {
-                runBatch('dismissed_at', 'Não foi possível apagar as notificações. Tente novamente.');
+        markAll.addEventListener('click', async () => {
+            markAll.disabled = true;
+            try {
+                await markRead();
+                await refresh();
+            } catch (error) {
+                console.warn('[Kanban] Falha ao marcar notificações como lidas.', error);
+                status.textContent = 'Não foi possível marcar como lidas. Tente novamente.';
+                markAll.disabled = false;
             }
         });
         list.addEventListener('click', async event => {
@@ -203,7 +180,7 @@ const KanbanNotifications = (function () {
             if (link.getAttribute('aria-busy') === 'true') return;
             link.setAttribute('aria-busy', 'true');
             const href = link.href;
-            try { await updateNotices({ viewed_at: new Date().toISOString() }, link.dataset.notificationId); }
+            try { await markRead(link.dataset.notificationId); }
             catch (error) { console.warn('[Kanban] Falha ao marcar a notificação como lida.', error); }
             close();
             scheduleRefresh();

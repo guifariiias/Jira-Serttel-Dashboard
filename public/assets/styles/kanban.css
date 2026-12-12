@@ -551,8 +551,6 @@ body.kb-is-dragging .kb-column-handle { cursor: grabbing; }
     padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--surface);
 }
 .kb-task-topbar-main { min-width: 0; display: flex; align-items: center; gap: 18px; }
-.is-archived-view .kb-task-topbar-main { flex-wrap: wrap; gap: 8px 12px; }
-.kb-task-return .btn-cancel { padding: 6px 10px; font-size: 0.78rem; white-space: nowrap; }
 .kb-task-heading-group { min-width: 0; }
 .kb-task-heading-group h2 { margin: 0; font-size: 0.98rem; }
 .kb-task-heading-group h2 i { font-size: 0.84rem; }

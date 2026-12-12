@@ -47,9 +47,12 @@ const KanbanCard = (function () {
     /** Chips das tags de status do cartão (a cor vem do banco, validada como #RRGGBB). */
     function tagsHtml(task, tags) {
         const selected = new Set(task.tagIds || []);
-        return (tags || []).filter(tag => selected.has(tag.id))
+        const visibleTags = (tags || []).filter(tag => selected.has(tag.id));
+        const shown = visibleTags.slice(0, 4);
+        const remaining = visibleTags.length - shown.length;
+        return shown
             .map(t => `<span class="kb-tag" style="--tone:${escapeHtml(t.color)}"><i class="kb-tag-dot" aria-hidden="true"></i>${escapeHtml(t.name)}</span>`)
-            .join('');
+            .join('') + (remaining > 0 ? `<span class="kb-tag kb-tag-more" title="${remaining} outras tags">+${remaining}</span>` : '');
     }
 
     /** 'YYYY-MM-DD' -> Date local à meia-noite (sem deslocamento de fuso). */

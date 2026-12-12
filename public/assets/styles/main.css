@@ -335,13 +335,11 @@ body[data-page] .sidebar-mobile-actions .kanban-notifications-toggle {
 .kanban-notification-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .kanban-notification-header h2 { margin: 0; font-size: 1rem; }
 .kanban-notification-close { min-width: 36px; min-height: 36px; }
-.kanban-notification-actions { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.kanban-notification-actions button {
+.kanban-notification-mark {
     background: transparent; color: var(--brand-700); border: 0; padding: 6px 0;
     font: inherit; font-size: 0.79rem; font-weight: 700; cursor: pointer; text-align: left;
 }
-.kanban-notification-actions .kanban-notification-clear { color: var(--accent-red); }
-.kanban-notification-actions button:disabled { color: var(--ink-500); cursor: default; }
+.kanban-notification-mark:disabled { color: var(--ink-500); cursor: default; }
 .kanban-notification-status { margin: 10px 0; font-size: 0.8rem; color: var(--ink-500); }
 .kanban-notification-status:empty { display: none; }
 .kanban-notification-list { margin: 5px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; }
@@ -350,7 +348,7 @@ body[data-page] .sidebar-mobile-actions .kanban-notifications-toggle {
     color: var(--ink-900); font-size: 0.83rem; text-decoration: none; overflow-wrap: anywhere;
 }
 .kanban-notification-item:hover { background: var(--surface-muted); }
-.kanban-notification-item:focus-visible, .kanban-notification-actions button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.kanban-notification-item:focus-visible, .kanban-notification-mark:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
 .kanban-notification-item.is-unread { background: var(--surface-muted); border-left: 3px solid var(--brand-500); }
 .kanban-notification-kind { font-size: 0.74rem; color: var(--brand-700); font-weight: 700; }
 .kanban-notification-item time { color: var(--ink-500); font-size: 0.71rem; }
