@@ -1285,6 +1285,7 @@ const KanbanPage = (function () {
 
     function onBoardReady() {
         boardReady = true;
+        $('kbArchiveBtn').disabled = false;
         refreshFilterOptions();
         updateArchiveCount();
         if (location.hash === '#arquivadas') openArchiveModal();
