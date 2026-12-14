@@ -816,7 +816,9 @@ const KanbanPage = (function () {
         list.innerHTML = selectedAssignees.map(name => `
             <li>${KanbanCard.avatarHtml(name, store.avatarForName(name))}
                 <span>${esc(name)}</span>
-                <button type="button" class="kb-icon-btn" data-remove-assignee="${esc(name)}" aria-label="Remover ${esc(name)}">×</button>
+                <button type="button" class="kb-icon-btn" data-remove-assignee="${esc(name)}" aria-label="Remover ${esc(name)}">
+                    <span class="kb-task-assignee-remove-icon" aria-hidden="true"></span>
+                </button>
             </li>`).join('');
     }
 
