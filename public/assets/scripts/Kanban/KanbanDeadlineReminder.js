@@ -60,8 +60,11 @@ const KanbanDeadlineReminder = (function () {
             address.textContent = email;
             const remove = document.createElement('button');
             remove.type = 'button';
-            remove.className = 'kb-icon-btn kb-icon-btn--danger';
-            remove.textContent = '×';
+            remove.className = 'kb-icon-btn kb-chip-remove';
+            const icon = document.createElement('span');
+            icon.className = 'kb-chip-remove-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            remove.append(icon);
             remove.setAttribute('aria-label', 'Remover ' + email);
             remove.addEventListener('click', () => {
                 recipients = recipients.filter(value => value !== email);
