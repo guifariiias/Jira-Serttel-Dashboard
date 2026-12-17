@@ -88,22 +88,25 @@ const KanbanStore = (function () {
 
     function statusTagForColumn(columnId) {
         const column = findColumn(columnId);
-        if (!column) return null;
+        if (!column || column.isPrivate) return null;
         const names = equivalentStatusNames(column.title);
         const exact = data.tags.find(tag => normalizeStatusName(tag.name) === normalizeStatusName(column.title));
         return exact || data.tags.find(tag => names.includes(normalizeStatusName(tag.name))) || null;
     }
 
-    function statusTagIds() {
-        return [...new Set(data.columns.map(column => statusTagForColumn(column.id)).filter(Boolean).map(tag => tag.id))];
+    function columnStatusTags(columnId) {
+        if (findColumn(columnId)?.isPrivate) return {};
+        const statusIds = data.columns.map(column => statusTagForColumn(column.id)?.id).filter(Boolean);
+        return {
+            status_tag_ids: [...new Set(statusIds)],
+            status_tag_id: statusTagForColumn(columnId)?.id || null
+        };
     }
 
-    function withColumnStatusTag(tagIds, columnId) {
-        const statusIds = statusTagIds();
-        const targetTag = statusTagForColumn(columnId);
-        const allowed = new Set(tagIds.filter(id => findTag(id) && (!statusIds.includes(id) || (targetTag && id === targetTag.id))));
-        const result = [...new Set(tagIds.filter(id => allowed.has(id)))];
-        if (targetTag && !result.includes(targetTag.id)) result.push(targetTag.id);
+    function withColumnStatusTag(tagIds, { status_tag_ids = [], status_tag_id = null }) {
+        const statusIds = new Set(status_tag_ids);
+        const result = [...new Set(tagIds.filter(id => findTag(id) && (!statusIds.has(id) || id === status_tag_id)))];
+        if (status_tag_id && !result.includes(status_tag_id)) result.push(status_tag_id);
         return result;
     }
 
@@ -722,17 +725,15 @@ const KanbanStore = (function () {
             if (moveToId) {
                 const moving = data.tasks.filter(t => t.columnId === id);
                 const base = activeTasks(moveToId).length;
-                const statusIds = statusTagIds();
-                const targetTag = statusTagForColumn(moveToId);
+                const statusTags = columnStatusTags(moveToId);
                 const items = moving.map((t, i) => ({
                     id: t.id, column_id: moveToId, position: base + i,
-                    status_tag_ids: statusIds,
-                    status_tag_id: targetTag ? targetTag.id : null
+                    ...statusTags
                 }));
                 moving.forEach((t, i) => {
                     t.columnId = moveToId;
                     t.position = base + i;
-                    t.tagIds = withColumnStatusTag(t.tagIds, moveToId);
+                    t.tagIds = withColumnStatusTag(t.tagIds, statusTags);
                 });
                 if (items.length) await run(client().rpc('kanban_move_tasks', { items }), 'Não foi possível mover as tarefas da coluna.');
             }
@@ -816,7 +817,7 @@ const KanbanStore = (function () {
         const task = findTask(taskId);
         if (!task) return;
         assertTaskEditable(task);
-        const valid = withColumnStatusTag(tagIds, task.columnId);
+        const valid = withColumnStatusTag(tagIds, columnStatusTags(task.columnId));
         task.tagIds = valid;
         commit();
         await guarded(async () => {
@@ -841,19 +842,13 @@ const KanbanStore = (function () {
         dest.splice(index, 0, task);
 
         const changedColumn = fromColumn !== columnId;
-        const statusIds = changedColumn ? statusTagIds() : [];
-        const targetTag = changedColumn ? statusTagForColumn(columnId) : null;
-        if (changedColumn) task.tagIds = withColumnStatusTag(task.tagIds, columnId);
+        const statusTags = changedColumn ? columnStatusTags(columnId) : {};
+        if (changedColumn) task.tagIds = withColumnStatusTag(task.tagIds, statusTags);
         const items = [];
         dest.forEach((t, i) => {
             if (t.columnId !== columnId || t.position !== i) {
                 t.columnId = columnId; t.position = i;
-                const item = { id: t.id, column_id: columnId, position: i };
-                if (t.id === taskId && changedColumn) {
-                    item.status_tag_ids = statusIds;
-                    item.status_tag_id = targetTag ? targetTag.id : null;
-                }
-                items.push(item);
+                items.push({ id: t.id, column_id: columnId, position: i, ...(t.id === taskId ? statusTags : {}) });
             }
         });
         if (fromColumn !== columnId) {
