@@ -90,7 +90,8 @@
     }
 
     const sessionGuard = (() => {
-        const IDLE = 30 * 60 * 1000, MAX = 12 * 60 * 60 * 1000, WARNING = 2 * 60 * 1000;
+        const HOUR = 60 * 60 * 1000;
+        const IDLE = 8 * HOUR, MAX_DAYS = 7, MAX = MAX_DAYS * 24 * HOUR, WARNING = 2 * 60 * 1000;
         let key, state, timer, dialog, ending = false, lastWrite = 0;
         const read = () => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
         function save() { try { localStorage.setItem(key, JSON.stringify(state)); } catch {   } }
@@ -141,7 +142,7 @@
                 };
             }
             const hard = state.start + MAX <= state.last + IDLE;
-            dialog.querySelector('#sessionExpiryMessage').textContent = hard ? 'Você atingirá o limite máximo de 12 horas. Entre novamente para continuar.' : 'Por segurança, sua sessão será encerrada automaticamente devido à inatividade.';
+            dialog.querySelector('#sessionExpiryMessage').textContent = hard ? `Você atingirá o limite máximo de ${MAX_DAYS} dias. Entre novamente para continuar.` : 'Por segurança, sua sessão será encerrada automaticamente devido à inatividade.';
             dialog.querySelector('#sessionExpiryContinue').hidden = hard;
             const seconds = Math.max(0, Math.ceil(remaining / 1000));
             dialog.querySelector('#sessionExpiryCountdown').textContent = String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
@@ -193,9 +194,13 @@
         icon.setAttribute('aria-hidden', 'true');
         icon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>';
         title.before(icon);
-        panel.querySelector('.modal-desc').textContent = 'Tem certeza que deseja sair? Você precisará entrar novamente para acessar o sistema.';
+        panel.querySelector('.modal-desc').textContent = 'Deseja sair da conta neste navegador?';
+        const allDevices = document.createElement('label');
+        allDevices.className = 'logout-all-devices';
+        allDevices.innerHTML = '<input type="checkbox" id="logoutAllDevices"> Sair também dos outros dispositivos';
+        panel.querySelector('.modal-desc').after(allDevices);
         panel.querySelector('#logoutConfirmBtn').textContent = 'Sair agora';
         const style = document.createElement('style');
-        style.textContent = '#logoutConfirmModal{background:#0009}#logoutConfirmModal.open{display:flex;align-items:center;justify-content:center}#logoutConfirmModal .modal{box-sizing:border-box;width:min(720px,calc(100% - 32px));max-width:720px;max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:28px 16px 24px;border:1px solid #414141;border-radius:17px;background:#202020;color:#e8e8e8;text-align:center;box-shadow:0 20px 70px #0005}#logoutConfirmModal .logout-confirm-icon{display:flex;align-items:center;justify-content:center;margin:0 auto 28px;width:24px;height:24px;color:#eee}#logoutConfirmModal h2{display:block;font-size:16px;font-weight:700;line-height:1.4;margin:0 0 14px;color:#e8e8e8}#logoutConfirmModal .modal-desc{font-size:14px;line-height:1.5;margin:0;color:#ccc}#logoutConfirmModal .modal-footer{display:flex;gap:11px;justify-content:center;margin:24px 0 0;padding:0;border:0}#logoutConfirmModal .modal-footer button{flex:1;min-width:0;min-height:48px;padding:10px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;box-shadow:none;transform:none;color:#eee}#logoutConfirmModal .btn-cancel{background:transparent;border:1px solid #414141}#logoutConfirmModal #logoutConfirmBtn{background:#262626;border:1px solid transparent}#logoutConfirmModal .modal-footer button:hover{background:#333}#logoutConfirmModal button:focus-visible{outline:2px solid #aaa;outline-offset:2px}@media(max-width:420px){#logoutConfirmModal .modal{padding:24px 14px}#logoutConfirmModal .modal-footer{flex-direction:column}}';
+        style.textContent = '#logoutConfirmModal{background:#0009}#logoutConfirmModal.open{display:flex;align-items:center;justify-content:center}#logoutConfirmModal .modal{box-sizing:border-box;width:min(720px,calc(100% - 32px));max-width:720px;max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:28px 16px 24px;border:1px solid #414141;border-radius:17px;background:#202020;color:#e8e8e8;text-align:center;box-shadow:0 20px 70px #0005}#logoutConfirmModal .logout-confirm-icon{display:flex;align-items:center;justify-content:center;margin:0 auto 28px;width:24px;height:24px;color:#eee}#logoutConfirmModal h2{display:block;font-size:16px;font-weight:700;line-height:1.4;margin:0 0 14px;color:#e8e8e8}#logoutConfirmModal .modal-desc{font-size:14px;line-height:1.5;margin:0;color:#ccc}#logoutConfirmModal .logout-all-devices{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-size:14px;margin:0 0 16px}#logoutConfirmModal .logout-all-devices input{width:16px;height:16px;accent-color:var(--brand-600)}#logoutConfirmModal .modal-footer{display:flex;gap:11px;justify-content:center;margin:24px 0 0;padding:0;border:0}#logoutConfirmModal .modal-footer button{flex:1;min-width:0;min-height:48px;padding:10px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;box-shadow:none;transform:none;color:#eee}#logoutConfirmModal .btn-cancel{background:transparent;border:1px solid #414141}#logoutConfirmModal #logoutConfirmBtn{background:#262626;border:1px solid transparent}#logoutConfirmModal .modal-footer button:hover{background:#333}#logoutConfirmModal button:focus-visible{outline:2px solid #aaa;outline-offset:2px}@media(max-width:420px){#logoutConfirmModal .modal{padding:24px 14px}#logoutConfirmModal .modal-footer{flex-direction:column}}';
         document.head.append(style);
     })();

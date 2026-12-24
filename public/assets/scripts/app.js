@@ -71,6 +71,7 @@
     initAnimatedDetails('.import-columns-help, .faq-item');
 
     function openLogoutConfirmModal() {
+        document.getElementById('logoutAllDevices').checked = false;
         const modal = document.getElementById('logoutConfirmModal');
         if (modal) modal.classList.add('open');
     }
@@ -87,7 +88,7 @@
         btn.disabled = true;
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saindo...';
         closeLogoutConfirmModal();
-        await signOutUser();
+        await signOutUser(document.getElementById('logoutAllDevices').checked);
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-right-from-bracket"></i> Sair';
     });

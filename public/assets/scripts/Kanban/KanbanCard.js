@@ -55,7 +55,7 @@ const KanbanCard = (function () {
         today.setHours(0, 0, 0, 0);
         const days = Math.round((due - today) / 86400000);
         const sameYear = due.getFullYear() === today.getFullYear();
-        const label = due.toLocaleDateString('pt-BR', sameYear ? { day: '2-digit', month: 'short' } : { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '');
+        const label = due.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: sameYear ? undefined : '2-digit' });
         const full = due.toLocaleDateString('pt-BR');
         let state = 'later', note = '';
         if (done) return { label, state: 'done', title: `Prazo: ${full} (concluído)` };
@@ -77,7 +77,7 @@ const KanbanCard = (function () {
     function dueHtml(task, tags) {
         const d = dueInfo(task.dueDate, undefined, isDone(task, tags));
         if (!d) return '';
-        return `<span class="kb-due kb-due--${d.state}" title="${escapeHtml(d.title)}">${escapeHtml(d.label)}</span>`;
+        return `<time class="kb-due kb-due--${d.state}" datetime="${escapeHtml(task.dueDate)}" title="${escapeHtml(d.title)}" aria-label="${escapeHtml(d.title)}">${escapeHtml(d.label)}</time>`;
     }
 
     function bodyHtml(task, tags, note) {
@@ -111,7 +111,7 @@ const KanbanCard = (function () {
                         ${dueHtml(task, tags)}
                     </div>
                     ${note ? '' : `<div class="kb-card-assignee">
-                        <span class="kb-card-assignee-name">${escapeHtml(assigneeLabel)}</span>
+                        <span class="kb-card-assignee-name"><span${names.length > 1 ? ' class="kb-assignee-count"' : ''}>${escapeHtml(assigneeLabel)}</span></span>
                         <span class="kb-card-assignee-avatars">${avatars}</span>
                     </div>`}
                 </div>

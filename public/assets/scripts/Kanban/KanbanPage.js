@@ -1596,7 +1596,10 @@ const KanbanPage = (function () {
         }
     }
 
-    function openLogoutConfirmModal() { $('logoutConfirmModal').classList.add('open'); }
+    function openLogoutConfirmModal() {
+        $('logoutAllDevices').checked = false;
+        $('logoutConfirmModal').classList.add('open');
+    }
     function closeLogoutConfirmModal() { $('logoutConfirmModal').classList.remove('open'); }
 
     function bindAuthUi() {
@@ -1609,7 +1612,7 @@ const KanbanPage = (function () {
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saindo...';
             closeLogoutConfirmModal();
-            await signOutUser();
+            await signOutUser($('logoutAllDevices').checked);
             btn.disabled = false;
             btn.innerHTML = '<i class="fas fa-right-from-bracket"></i> Sair';
         });

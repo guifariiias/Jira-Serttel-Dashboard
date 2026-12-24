@@ -192,13 +192,19 @@ body.kb-is-dragging .kb-card-body::after { display: none; }
 .kb-sector--devops          { --tone: var(--kb-cyan); }
 .kb-sector--qa              { --tone: var(--kb-indigo); }
 
-.kb-card-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 8px; min-height: 26px; padding-top: 2px; }
-.kb-card-meta { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; flex: 0 0 auto; }
+.kb-card-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 8px; min-height: 26px; padding-top: 2px; }
+.kb-card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; min-width: 0; }
 .kb-meta { display: inline-flex; align-items: center; gap: 5px; font-size: 0.74rem; font-weight: 700; line-height: 1; color: var(--ink-500); white-space: nowrap; }
 .kb-meta i { font-size: 0.74rem; width: 1em; text-align: center; }
 .kb-meta.is-zero { opacity: 0.45; }
-.kb-card-assignee { display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; flex: 1 1 auto; min-width: 0; margin-left: auto; }
-.kb-card-assignee-name { font-size: 0.74rem; font-weight: 600; line-height: 1; color: var(--ink-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.kb-card-assignee { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; flex: 1 0 auto; margin-left: auto; }
+.kb-card-assignee-name { container: assignee / inline-size; flex: 1; width: 0; text-align: right; font-size: 0.74rem; font-weight: 600; line-height: 1; color: var(--ink-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+@container assignee (width < 8em) {
+    .kb-assignee-count { display: none; }
+}
+@container assignee (width < 3em) {
+    .kb-card-assignee-name > span { display: none; }
+}
 .kb-card-assignee-avatars { display: flex; flex: 0 0 auto; }
 .kb-card-assignee-avatars .kb-avatar + .kb-avatar { margin-left: -7px; border: 1px solid var(--surface); }
 .kb-avatar {
@@ -879,7 +885,7 @@ body.theme-dark .kb-comment-content a.kb-comment-link:hover { color: #a9cdff; }
 
 .kb-date-input { cursor: pointer; font-family: inherit; }
 .kb-due {
-    display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
+    display: inline-flex; align-items: center; font-variant-numeric: tabular-nums; padding: 2px 6px; border-radius: 999px;
     font-size: 0.72rem; font-weight: 800; line-height: 1.5; white-space: nowrap; flex: 0 0 auto;
     color: var(--ink-700); background: color-mix(in srgb, var(--ink-500) 12%, transparent);
 }
