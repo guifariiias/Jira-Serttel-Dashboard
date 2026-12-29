@@ -143,7 +143,13 @@
         }
     });
 
-    function handleRemoteMonthsChange() {
+    function handleRemoteMonthsChange(key) {
+        if (selectedMonthKeys.has(key)) {
+            if (document.getElementById('editTicketModal')?.classList.contains('open')) {
+                monthNotice('O mês mudou durante sua edição. Seu formulário foi preservado.');
+            } else if (monthCache[key]) loadSelectedMonths();
+            else monthNotice('Um mês desta visão foi excluído. Atualize para recarregar o painel.');
+        }
         const modal = document.getElementById('savedModal');
         if (modal && modal.classList.contains('open')) {
             renderSavedMonths();
@@ -157,9 +163,14 @@
         dashboardStarted = true;
 
         showLoadingOverlay('Sincronizando com o Supabase...');
-        await initSupabaseSync(handleRemoteMonthsChange);
-        cleanupCorruptedSavedMonths();
-        initDefaultMonths();
+        try {
+            await initSupabaseSync(handleRemoteMonthsChange);
+        } catch {
+            dashboardRole = 'none';
+            hideLoadingOverlay();
+            monthNotice('Não foi possível acessar os chamados. Confira a conexão e as permissões da conta.');
+            return;
+        }
         restoreUIPrefs();
         const saved = getSavedMonths();
         const keys = getSortedMonthKeys(saved);

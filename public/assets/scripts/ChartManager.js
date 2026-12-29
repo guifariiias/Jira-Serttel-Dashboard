@@ -784,7 +784,7 @@
         const restTotal = items.slice(MAX_ITEMS).reduce((sum, dp) => sum + dp.raw, 0);
 
         let html = '';
-        if (titleLines.length) html += `<div class="ctt-title">${titleLines.join(' ')}</div>`;
+        if (titleLines.length) html += `<div class="ctt-title">${escapeHtml(titleLines.join(' '))}</div>`;
         if (!items.length) {
             html += `<div class="ctt-row"><span class="ctt-label">Nenhum chamado neste mês</span></div>`;
         } else {
@@ -792,9 +792,9 @@
             visibleItems.forEach(dp => {
                 const color = dp.dataset.borderColor || dp.dataset.backgroundColor;
                 html += `<div class="ctt-row">
-                    <span class="ctt-dot" style="background:${color};"></span>
-                    <span class="ctt-label">${dp.dataset.label}</span>
-                    <span class="ctt-value">${dp.raw}</span>
+                    <span class="ctt-dot" style="background:${escapeHtml(color)};"></span>
+                    <span class="ctt-label">${escapeHtml(dp.dataset.label)}</span>
+                    <span class="ctt-value">${escapeHtml(dp.raw)}</span>
                 </div>`;
             });
             if (restCount > 0) {

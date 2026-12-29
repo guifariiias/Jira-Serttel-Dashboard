@@ -444,7 +444,8 @@
         if (importBtn) importBtn.disabled = false;
     }
 
-    function confirmImportMonth() {
+    async function confirmImportMonth() {
+        if (!canEditMonths()) return;
         if (!importPendingIssues || !importPendingIssues.length || !importPendingMonth || !importPendingAno) return;
         const mes = importPendingMonth;
         const ano = importPendingAno;
@@ -464,7 +465,7 @@
         const { dataInicio, dataFim } = computeImportPeriod(mes, ano);
 
         try {
-            saveMonth(key, {
+            const synced = await saveMonth(key, {
                 mes, ano,
                 dataInicio, dataFim,
                 source: 'Importado manualmente',
@@ -474,6 +475,7 @@
                 criticalPriorities,
                 activeSectors
             });
+            if (!synced) { renderImportStatus(["error:Importação pendente. Revise o aviso de sincronização."]); return; }
         } catch (err) {
             renderImportStatus(['error:Não foi possível salvar os dados localmente.\n\nVerifique o espaço disponível no navegador e tente novamente.']);
             return;
@@ -516,6 +518,7 @@
     }
 
     let pendingDeleteMonthKey = null;
+    let pendingDeleteBaseline;
 
     function openDeleteMonthConfirmModal(key) {
         const saved = getSavedMonths();
@@ -523,6 +526,8 @@
         if (!entry) return;
         if (entry.source !== 'Importado manualmente') return;
 
+        if (!canEditMonths()) return;
+        pendingDeleteBaseline = saved;
         pendingDeleteMonthKey = key;
         const nameEl = document.getElementById('deleteMonthConfirmName');
         if (nameEl) nameEl.textContent = `${entry.mes}/${entry.ano}`;
@@ -537,7 +542,7 @@
         pendingDeleteMonthKey = null;
     }
 
-    function confirmDeleteMonth() {
+    async function confirmDeleteMonth() {
         const key = pendingDeleteMonthKey;
         if (!key) return;
         const btn = document.getElementById('deleteMonthConfirmBtn');
@@ -546,7 +551,14 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Excluindo...';
         }
 
-        deleteMonth(key);
+        try {
+            if (!await saveMonthBatch({[key]:null}, pendingDeleteBaseline)) return;
+        } catch {
+            monthNotice('Não foi possível registrar a exclusão. Verifique as pendências.');
+            return;
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Excluir mês'; }
+        }
         if (typeof selectedMonthKeys !== 'undefined') selectedMonthKeys.delete(key);
         renderSavedMonths();
         refreshImportAvailability();

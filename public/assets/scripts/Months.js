@@ -4,17 +4,9 @@
         if (isMergedView) return;
         if (!MONTH_ORDER.includes(config.mes)) return;
         const key = buildMonthKey(config.mes, config.ano);
-        const activeSectorsArray = Array.from(activeSectors.entries()).filter(([,v])=>v).map(([k])=>k);
-        saveMonth(key, {
-            mes: config.mes, ano: config.ano,
-            dataInicio: config.dataInicio, dataFim: config.dataFim,
-            source: 'Dados fixos',
-            savedAt: new Date().toLocaleString('pt-BR'),
-            issues: allIssues,
-            resolvedTypes: [...config.resolvedTypes],
-            criticalPriorities: [...config.criticalPriorities],
-            activeSectors: activeSectorsArray
-        });
+        const prefs = getPrefs();
+        prefs.sectorsByMonth = { ...prefs.sectorsByMonth, [key]: Array.from(activeSectors).filter(([,v]) => v).map(([k]) => k) };
+        savePrefs(prefs);
     }
 
     function initActiveSectorsFromIssues() {
@@ -90,40 +82,6 @@
         if (badgeTotal) badgeTotal.textContent = allIssues.length;
     }
 
-    function initDefaultMonths() {
-        const months = [
-            { nome: 'Janeiro',  ano: '2026', dados: janeiroData,   inicio: '01/01/2026', fim: '31/01/2026' },
-            { nome: 'Fevereiro',ano: '2026', dados: fevereiroData, inicio: '01/02/2026', fim: '28/02/2026' },
-            { nome: 'Março',    ano: '2026', dados: marcoData,     inicio: '01/03/2026', fim: '31/03/2026' },
-            { nome: 'Abril',    ano: '2026', dados: abrilData,     inicio: '01/04/2026', fim: '30/04/2026' },
-            { nome: 'Maio',     ano: '2026', dados: maioData,      inicio: '01/05/2026', fim: '31/05/2026' },
-            { nome: 'Junho',    ano: '2026', dados: junhoData,     inicio: '01/06/2026', fim: '30/06/2026' },
-            { nome: 'Julho',    ano: '2026', dados: julhoData,     inicio: '01/07/2026', fim: '31/07/2026' },
-            { nome: 'Agosto',   ano: '2026', dados: agostoData,    inicio: '01/08/2026', fim: '31/08/2026' },
-            { nome: 'Setembro', ano: '2026', dados: setembroData,  inicio: '01/09/2026', fim: '30/09/2026' },
-            { nome: 'Outubro',  ano: '2026', dados: outubroData,   inicio: '01/10/2026', fim: '31/10/2026' },
-            { nome: 'Novembro', ano: '2026', dados: novembroData,  inicio: '01/11/2026', fim: '30/11/2026' },
-            { nome: 'Dezembro', ano: '2026', dados: dezembroData,  inicio: '01/12/2026', fim: '31/12/2026' },
-        ];
-        months.forEach(m => {
-            const key = buildMonthKey(m.nome, m.ano);
-            const saved = getSavedMonths();
-            if (!saved[key] && m.dados.length) {
-                const sectors = [...new Set(m.dados.map(i => i.setor && i.setor.trim() ? i.setor : 'Não informado'))];
-                saveMonth(key, {
-                    mes: m.nome, ano: m.ano,
-                    dataInicio: m.inicio, dataFim: m.fim,
-                    source: 'Dados fixos (planilhas)',
-                    savedAt: new Date().toLocaleString('pt-BR'),
-                    issues: m.dados,
-                    resolvedTypes: [...new Set(m.dados.map(i=>i.resolucao))],
-                    criticalPriorities: [...new Set(m.dados.map(i=>i.prioridade).filter(p=>/critica|gravíssima/i.test(p)))],
-                    activeSectors: sectors
-                });
-            }
-        });
-    }
-
     function openSavedModal() {
         renderSavedMonths();
         if (typeof refreshImportAvailability === 'function') refreshImportAvailability();
@@ -162,17 +120,36 @@
             const e = saved[k];
             const isSelected = selectedMonthKeys.has(k);
             const isImported = e.source === 'Importado manualmente';
-            return `<div class="saved-month-card ${isSelected ? 'selected-month' : ''} ${isImported ? 'is-imported' : ''}" onclick="toggleMonthSelection('${k}')">
+            return `<div class="saved-month-card ${isSelected ? 'selected-month' : ''} ${isImported ? 'is-imported' : ''}" role="button" tabindex="0" aria-pressed="${isSelected}" data-month-key="${escapeHtml(k)}">
                         <div class="month-check-icon"><i class="fas fa-check"></i></div>
-                        <span class="month-name"><i class="fas fa-calendar-check"></i> ${e.mes}/${e.ano}</span>
+                        <span class="month-name"><i class="fas fa-calendar-check"></i> ${escapeHtml(e.mes)}/${escapeHtml(e.ano)}</span>
                         <span class="month-count"><i class="fas fa-ticket-alt"></i> ${e.issues.length} chamados</span>
                         ${isImported ? `<div class="saved-month-card-footer">
-                            <span class="month-source">${e.source}</span>
+                            <span class="month-source">${escapeHtml(e.source)}</span>
                         </div>` : `<div class="saved-month-card-footer">
                             <span class="month-source">Base do sistema</span>
                         </div>`}
                     </div>`;
         }).join('');
+        grid.querySelectorAll('[data-month-key]').forEach(card => {
+            const key = card.dataset.monthKey;
+            card.addEventListener('click', () => toggleMonthSelection(key));
+            card.addEventListener('keydown', event => {
+                if (event.target === card && ['Enter',' '].includes(event.key)) {
+                    event.preventDefault();
+                    toggleMonthSelection(key);
+                    Array.from(grid.children).find(el => el.dataset.monthKey === key)?.focus();
+                }
+            });
+            if (canEditMonths() && saved[key].source === 'Importado manualmente') {
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.textContent = 'Excluir mês';
+                remove.className = 'btn-cancel';
+                remove.addEventListener('click', event => { event.stopPropagation(); openDeleteMonthConfirmModal(key); });
+                card.append(remove);
+            }
+        });
         updateLoadButton();
     }
 
@@ -205,6 +182,7 @@
 
         setTimeout(() => {
             const entries = keys.map(k => saved[k]).filter(Boolean);
+            if (!entries.length) { hideLoadingOverlay(); return; }
             entries.sort((a, b) => monthSortIndex(a.mes, a.ano) - monthSortIndex(b.mes, b.ano));
 
             const issueMap = new Map();
@@ -225,6 +203,10 @@
             config.resolvedTypes = new Set(mergedIssues.map(i => i.resolucao).filter(Boolean));
             config.criticalPriorities = new Set(['Crítica','Gravíssima']);
             initActiveSectorsFromIssues();
+            const selected = getPrefs().sectorsByMonth?.[keys[0]];
+            if (keys.length === 1 && Array.isArray(selected)) {
+                for (const sector of activeSectors.keys()) activeSectors.set(sector, selected.includes(sector));
+            }
             populateFilters();
             updateDashboard();
 

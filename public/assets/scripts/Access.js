@@ -27,6 +27,11 @@
     }
 
     function unlockDashboard(user) {
+        if (typeof monthActor !== 'undefined' && monthActor && monthActor !== user.id) {
+            location.reload();
+            return;
+        }
+        if (typeof currentAuthUser !== 'undefined') currentAuthUser = user;
         if (!sessionGuard.start(user)) return;
         const shell = document.getElementById('dashboardShell');
         document.documentElement.classList.remove('auth-checking');

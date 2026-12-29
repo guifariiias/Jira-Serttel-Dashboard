@@ -83,6 +83,7 @@
 
     const $ = id => document.getElementById(id);
     let editingChave = null;
+    let editingMonths;
     let saving = false;
 
     function uniqueSorted(list) {
@@ -258,6 +259,15 @@
     function openEditTicket(chave) {
         const issue = allIssues.find(i => i.chave === chave);
         if (!issue) { showToast('Chamado não encontrado na visão atual.', 'error'); return; }
+        if (!canEditMonths()) return;
+        editingMonths = getSavedMonths();
+        const fresh = [...selectedMonthKeys].map(key => editingMonths[key]).filter(Boolean)
+            .sort((a,b) => monthSortIndex(a.mes,a.ano)-monthSortIndex(b.mes,b.ano))
+            .flatMap(m => m.issues).filter(i => i.chave === chave).at(-1);
+        if (!fresh || !FIELDS.every(field => clean(issue[field]) === clean(fresh[field]))) {
+            monthNotice('O chamado mudou. Atualize a página antes de editar.');
+            return;
+        }
         editingChave = chave;
         clearErrors();
         const known = collectKnown();
@@ -336,7 +346,7 @@
         const current = allIssues.find(i => i.chave === chave);
         if (current && sameValues(current, result.values)) { closeEditTicketModal(); showToast('Nenhuma alteração para salvar.'); return; }
 
-        const updates = patchSavedMonths(getSavedMonths(), chave, result.values);
+        const updates = patchSavedMonths(editingMonths, chave, result.values);
         const keys = Object.keys(updates);
         if (!keys.length) { showFormMessage('Não foi possível localizar este chamado nos meses salvos. Recarregue a página e tente de novo.'); return; }
 
@@ -345,16 +355,18 @@
         btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
         let synced = true;
         try {
-            const outcomes = await Promise.all(keys.map(k => saveMonth(k, updates[k])));
-            synced = outcomes.every(o => o !== false);
-        } catch (err) {
-            console.error('[TicketEdit] Falha ao salvar.', err);
-            synced = false;
+            synced = await saveMonthBatch(updates, editingMonths);
+        } catch {
+            saving = false;
+            btn.disabled = false;
+            btn.textContent = 'Salvar alterações';
+            showFormMessage('Não foi possível registrar a edição. Verifique a permissão, as pendências e o armazenamento do navegador.');
+            return;
         }
         saving = false;
         btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Salvar alterações';
         closeEditTicketModal();
-        refreshViewAfterEdit(chave, result.values);
+        if (synced) refreshViewAfterEdit(chave, result.values);
         showToast(synced ? `Chamado ${chave} atualizado.` : `Chamado ${chave} salvo neste navegador, mas não sincronizou com o servidor. Tente novamente.`, synced ? 'success' : 'error');
     }
 

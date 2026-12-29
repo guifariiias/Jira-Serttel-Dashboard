@@ -82,18 +82,22 @@
         const pageRows = currentRows.slice(start, end);
 
         tbody.innerHTML = pageRows.map(i => {
-            const jiraLink = `${JIRA_BASE_URL}${i.chave}`;
+            const key = escapeHtml(i.chave);
+            const summary = String(i.resumo ?? '');
+            const sector = escapeHtml(String(i.setor ?? '').trim() || '-');
+            const priority = config.criticalPriorities.has(i.prioridade) ? 'badge-critical' : i.prioridade === 'Alta' ? 'badge-high' : '';
+            const date = value => escapeHtml(String(value || '').split('-').reverse().join('/'));
+            const editable = typeof canEditMonths === 'function' && canEditMonths();
+            const edit = editable ? `<button type="button" class="btn-row-edit" data-chave="${key}" title="Editar chamado" aria-label="Editar chamado ${key}"><i class="fas fa-pen"></i></button>` : '';
             return `<tr>
-                <td><a href="${jiraLink}" target="_blank" rel="noopener noreferrer" class="chave-link"><i class="fas fa-external-link-alt" style="font-size:0.7rem;"></i> ${i.chave}</a></td>
-                <td title="${i.resumo.replace(/"/g,'&quot;')}">${i.resumo.length>75?i.resumo.substring(0,72)+'...':i.resumo}</td>
-                <td title="${i.relator.replace(/"/g,'&quot;')}">${i.relator}</td>
-                <td><span class="badge-sector" title="${(i.setor&&i.setor.trim()?i.setor:'-').replace(/"/g,'&quot;')}">${i.setor&&i.setor.trim()?i.setor:'-'}</span></td>
-                <td><span class="badge-priority ${config.criticalPriorities.has(i.prioridade)?'badge-critical':(i.prioridade==='Alta'?'badge-high':'')}">${i.prioridade}</span></td>
-                <td title="${i.resolucao.replace(/"/g,'&quot;')}">${i.resolucao}</td>
-                <td>${i.criado.split('-').reverse().join('/')}</td>
-                <td>${i.atualizado.split('-').reverse().join('/')}</td>
-                <td class="td-actions"><button type="button" class="btn-row-edit" data-chave="${String(i.chave).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" title="Editar chamado" aria-label="Editar chamado ${String(i.chave).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}"><i class="fas fa-pen"></i></button></td>
-            </tr>`;
+                <td><a href="${JIRA_BASE_URL}${encodeURIComponent(i.chave)}" target="_blank" rel="noopener noreferrer" class="chave-link"><i class="fas fa-external-link-alt" style="font-size:0.7rem;"></i> ${key}</a></td>
+                <td title="${escapeHtml(summary)}">${escapeHtml(summary.length > 75 ? summary.slice(0,72) + '...' : summary)}</td>
+                <td title="${escapeHtml(i.relator)}">${escapeHtml(i.relator)}</td>
+                <td><span class="badge-sector" title="${sector}">${sector}</span></td>
+                <td><span class="badge-priority ${priority}">${escapeHtml(i.prioridade)}</span></td>
+                <td title="${escapeHtml(i.resolucao)}">${escapeHtml(i.resolucao)}</td>
+                <td>${date(i.criado)}</td><td>${date(i.atualizado)}</td>
+                <td class="td-actions">${edit}</td></tr>`;
         }).join('');
 
         infoEl.textContent = `${start + 1}–${end} de ${total} chamados`;
@@ -104,6 +108,7 @@
 
         const prev = document.createElement('button');
         prev.className = 'page-btn'; prev.innerHTML = '<i class="fas fa-chevron-left"></i>';
+        prev.setAttribute('aria-label', 'Página anterior');
         prev.disabled = currentPage === 1;
         prev.onclick = () => goToPage(currentPage - 1);
         ctrlEl.appendChild(prev);
@@ -122,6 +127,7 @@
 
         const next = document.createElement('button');
         next.className = 'page-btn'; next.innerHTML = '<i class="fas fa-chevron-right"></i>';
+        next.setAttribute('aria-label', 'Próxima página');
         next.disabled = currentPage === totalPages;
         next.onclick = () => goToPage(currentPage + 1);
         ctrlEl.appendChild(next);

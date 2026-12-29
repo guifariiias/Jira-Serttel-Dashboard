@@ -1866,3 +1866,7 @@ body[data-page="dashboard"] .footer { color: var(--ink-500); font-weight: 500; }
   body[data-page="dashboard"] .timeline-box,
   body[data-page="dashboard"] .table-wrapper { padding-left: 14px; padding-right: 14px; }
 }
+
+.import-month-section[hidden], #monthSyncNotice[hidden] { display:none !important; }
+#monthSyncNotice { position:fixed; z-index:100000; bottom:1rem; right:1rem; max-width:min(32rem,calc(100vw - 2rem)); padding:1rem; background:var(--surface,#fff); color:var(--ink-900,#14253a); box-shadow:0 8px 36px #0003; border:1px solid #dd9631; border-radius:12px; }
+#monthSyncNotice button { margin:.6rem .5rem 0 0; }
