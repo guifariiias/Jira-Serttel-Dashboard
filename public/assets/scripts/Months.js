@@ -47,11 +47,19 @@
         }, minVisibleMs || 0);
     }
 
+    function chartMonths(entries) {
+        return new Set(entries.map(({ mes, ano }) => {
+            const month = MONTH_ORDER.indexOf(mes) + 1;
+            return String(ano) + '-' + String(month).padStart(2, '0');
+        }));
+    }
+
     function loadMonth(mes, ano, issues, inicio, fim) {
         showLoadingOverlay(`Carregando ${mes}/${ano}...`);
         setTimeout(() => {
             isMergedView = false;
             allIssues = issues;
+            config.chartMonths = chartMonths([{ mes, ano }]);
             config.mes = mes;
             config.ano = ano;
             config.dataInicio = inicio;
@@ -197,6 +205,7 @@
 
             isMergedView = entries.length > 1;
             allIssues = mergedIssues;
+            config.chartMonths = chartMonths(entries);
             config.mes = entries.length === 1 ? entries[0].mes : periodoLabel;
             config.ano = entries[entries.length - 1].ano;
             config.dataInicio = inicio;

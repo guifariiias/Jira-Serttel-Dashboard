@@ -46,7 +46,7 @@ function mockSupabase() {
   }
   let body='';
   if(u.pathname.includes('supabase-js'))body='('+mockSupabase.toString()+')()';
-  if(u.pathname.includes('chart.'))body='window.Chart=class {static Tooltip={positioners:{}};static register(){} static defaults={font:{},animation:{},scale:{grid:{},border:{},ticks:{}},plugins:{tooltip:{},legend:{labels:{}}}};constructor(){this.data={datasets:[]};} destroy(){} update(){} };';
+  if(u.pathname.includes('chart.'))body='window.Chart=class {static Tooltip={positioners:{}};static register(){} static defaults={font:{},animation:{},scale:{grid:{},border:{},ticks:{}},plugins:{tooltip:{},legend:{labels:{}}}};constructor(canvas,options){this.data=options?.type==="line"?options.data:{datasets:[]};} destroy(){} update(){} };';
   if(u.pathname.includes('Sortable'))body='window.Sortable=class{static create(){return new this()}destroy(){}};';
   return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},contentType:'text/javascript',body});
  });
@@ -62,7 +62,7 @@ function mockSupabase() {
  console.log('login password visibility OK');
  for(const role of ['viewer','editor']){
   await page.goto('https://qa.local/index.html?'+role);
-  await page.locator('#tableBody tr').first().waitFor();
+  await page.locator('#tableBody tr').filter({hasText:'Teste <texto>'}).first().waitFor();
   console.log(role,await page.evaluate(()=>({rows:document.querySelectorAll('#tableBody tr').length,edit:document.querySelectorAll('.btn-row-edit').length,notice:document.querySelector('#monthSyncNotice')?.textContent})),errors);
   assert.equal(await page.locator('.btn-row-edit').count(),role==='editor'?1:0);
   assert.equal(await page.locator('#tableBody').textContent().then(s=>s.includes('Teste <texto>')),true);
@@ -88,6 +88,20 @@ function mockSupabase() {
    console.log('dashboard save, offline and retry OK');
   }
  }
+ const chartCheck = await page.evaluate(() => {
+   config.chartMonths=chartMonths([{mes:'Janeiro',ano:'2026'},{mes:'Março',ano:'2026'}]);
+   const rows=['2023-05-01','2025-01-03','2025-05-10','2026-01-10','2026-02-10','2026-03-10'].map(criado=>({criado,atualizado:'2026-03-12',setor:'TIC'}));
+   activeSectors.set('TIC',true);
+   renderTimeline(rows);
+   renderSetorTimelineChart(rows);
+   const result={daily:timelineChart.data.labels,counts:timelineChart.data.datasets[1].data,months:setorTimelineChart.data.labels};
+   config.chartMonths=chartMonths([{mes:'Abril',ano:2026}]);
+   renderTimeline(rows);
+   renderSetorTimelineChart(rows);
+   return {...result,cleared:timelineChart===null && setorTimelineChart===null};
+ });
+ assert.deepEqual(chartCheck,{daily:['10/01/2026','10/03/2026','12/03/2026'],counts:[0,0,6],months:['Jan/26','Mar/26'],cleared:true});
+ console.log('chart periods and historical updates OK');
  await page.goto('https://qa.local/tarefas.html');
  await page.locator('#kbBoard').getByText('Título de teste',{exact:true}).first().waitFor();
  console.log('kanban',await page.locator('#kbBoard').innerText().then(t=>t.slice(0,98)),errors);

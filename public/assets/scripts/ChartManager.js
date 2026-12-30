@@ -346,6 +346,10 @@
         return count;
     }
 
+    function inChartPeriod(date) {
+        return !!date && config.chartMonths?.has(date.slice(0, 7));
+    }
+
     function updateDashboard() {
         let filtered = getFilteredData();
         renderSlaMonitor(filtered);
@@ -589,11 +593,26 @@
             }
         });
 
-        let timeMap = new Map(); filtered.forEach(i=>{ if(i.atualizado) timeMap.set(i.atualizado,(timeMap.get(i.atualizado)||0)+1); });
-        let createdMap = new Map(); filtered.forEach(i=>{ if(i.criado) createdMap.set(i.criado,(createdMap.get(i.criado)||0)+1); });
+        renderTimeline(filtered);
+        renderSetorTimelineChart(filtered);
+        renderHeatmap(filtered);
+
+        currentRows = sortRows(filtered);
+        currentPage = 1;
+        updateSortIcons();
+        renderTablePage();
+    }
+
+    function renderTimeline(filtered) {
+        const timeMap = new Map();
+        const createdMap = new Map();
+        filtered.forEach(({ criado, atualizado }) => {
+            if (inChartPeriod(atualizado)) timeMap.set(atualizado, (timeMap.get(atualizado) || 0) + 1);
+            if (inChartPeriod(criado)) createdMap.set(criado, (createdMap.get(criado) || 0) + 1);
+        });
         let allDatesSet = new Set([...timeMap.keys(), ...createdMap.keys()]);
         let sortedDates = Array.from(allDatesSet).sort();
-        if(timelineChart) timelineChart.destroy();
+        if (timelineChart) { timelineChart.destroy(); timelineChart = null; }
 
         const timelineValues = sortedDates.flatMap(d => [createdMap.get(d) || 0, timeMap.get(d) || 0]);
         const hasVisibleData = timelineValues.some(v => v > 0);
@@ -675,14 +694,6 @@
             }
         });
 
-        renderSetorTimelineChart(filtered);
-        renderHeatmap(filtered);
-
-        let tbody = document.getElementById('tableBody');
-        currentRows = sortRows(filtered);
-        currentPage = 1;
-        updateSortIcons();
-        renderTablePage();
     }
 
     function renderSetorTimelineChart(filtered) {
@@ -694,7 +705,7 @@
         const monthSetorMap = new Map();
         const totalsPorSetor = new Map();
         filtered.forEach(i => {
-            if (!i.criado) return;
+            if (!inChartPeriod(i.criado)) return;
             const mesKey = i.criado.substring(0, 7);
             const setor = i.setor && i.setor.trim() !== '' ? i.setor : 'Não informado';
             if (!activeSectors.get(setor)) return;
