@@ -48,15 +48,6 @@ const KanbanStore = (function () {
         return result;
     }
 
-    async function removeFromBucket(c, bucket, paths, message) {
-        for (let i = 0; i < paths.length; i += 100) {
-            await run(c.storage.from(bucket).remove(paths.slice(i, i + 100)), message);
-        }
-    }
-
-    function removeImages(c, paths, message) {
-        return removeFromBucket(c, IMAGE_BUCKET, paths, message);
-    }
 
     function safeColor(value) {
         return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value).toUpperCase() : DEFAULT_TAG_COLOR;
@@ -129,6 +120,7 @@ const KanbanStore = (function () {
         return {
             id: r.id,
             key: r.task_key,
+            version: r.mobile_version,
             summary: r.title,
             description: r.description || '',
             columnId: r.column_id,
@@ -490,9 +482,7 @@ const KanbanStore = (function () {
             c.from(COMMENT_IMAGE_TABLE).select('storage_path').eq('comment_id', commentId),
             'Não foi possível preparar a exclusão das imagens do comentário.'
         );
-        if (images.length) {
-            await removeImages(c, images.map(image => image.storage_path), 'Não foi possível remover as imagens do comentário.');
-        }
+
         const deleted = await run(
             c.from(COMMENT_TABLE).delete().eq('id', commentId).eq('task_id', taskId).select('id').maybeSingle(),
             'Não foi possível excluir o comentário.'
@@ -507,7 +497,7 @@ const KanbanStore = (function () {
         }
     }
 
-    async function createComment(taskId, content, files) {
+    async function createComment(taskId, content, files, commentId = crypto.randomUUID()) {
         assertTaskEditable(findTask(taskId));
         if (!findTask(taskId)) throw new Error('A tarefa não está mais disponível.');
         const text = String(content || '').trim();
@@ -527,47 +517,22 @@ const KanbanStore = (function () {
         }
 
         const c = client();
-        const comment = await run(
-            c.from(COMMENT_TABLE).insert({
-                task_id: taskId,
-                author_name: 'Usuário',
-                content: text
-            }).select('id, user_id, author_name, content, created_at').single(),
-            'Não foi possível salvar o comentário.'
-        );
-        const uploadedPaths = [];
-        try {
-            const imageRows = [];
-            for (const item of validatedFiles) {
-                const path = `${taskId}/${comment.id}/${window.crypto.randomUUID()}.${item.extension}`;
-                await run(
-                    c.storage.from(IMAGE_BUCKET).upload(path, item.file, { contentType: item.type, upsert: false }),
-                    'Não foi possível enviar um anexo do comentário.'
-                );
-                uploadedPaths.push(path);
-                imageRows.push({
-                    comment_id: comment.id,
-                    storage_path: path,
-                    mime_type: item.type,
-                    byte_size: item.file.size
-                });
+        const session = await c.auth.getSession();
+        const actor = session.data.session?.user.id;
+        if (!actor) throw new Error('Entre novamente para enviar o comentário.');
+        const paths = [];
+        for (const [index, item] of validatedFiles.entries()) {
+            const path = `${taskId}/${commentId}/${actor}/${index}.${item.extension}`;
+            const { error } = await c.storage.from(IMAGE_BUCKET).upload(path, item.file, { contentType: item.type, upsert: false });
+            if (error && String(error.statusCode) !== '409' && error.error !== 'Duplicate') {
+                const existing = await c.from(COMMENT_TABLE).select('id').eq('task_id',taskId).eq('user_id',actor).eq('id',commentId).maybeSingle();
+                if (!existing.data) throw new Error('Não foi possível enviar um anexo do comentário.');
             }
-            if (imageRows.length) {
-                await run(c.from(COMMENT_IMAGE_TABLE).insert(imageRows), 'Não foi possível salvar os anexos do comentário.');
-            }
-        } catch (error) {
-            const cleanupErrors = [];
-            try {
-                await run(c.from(COMMENT_TABLE).delete().eq('id', comment.id), 'Não foi possível cancelar o comentário incompleto.');
-            } catch (cleanupError) { cleanupErrors.push(cleanupError); }
-            if (uploadedPaths.length) {
-                try {
-                    await removeImages(c, uploadedPaths, 'Não foi possível remover imagens enviadas parcialmente.');
-                } catch (cleanupError) { cleanupErrors.push(cleanupError); }
-            }
-            cleanupErrors.forEach(cleanupError => console.error('[Kanban] Falha na limpeza do comentário incompleto.', cleanupError));
-            throw error;
+            paths.push(path);
         }
+        const comment = await run(c.rpc('mobile_publish_comment_v1', {
+            p_task_id: taskId, p_id: commentId, p_content: text, p_files: paths
+        }), 'Não foi possível confirmar o comentário e seus anexos. Tente novamente.');
 
         const task = findTask(taskId);
         if (task) { task.comments += 1; task.attachments += validatedFiles.length; commit(); }
@@ -575,7 +540,7 @@ const KanbanStore = (function () {
     }
 
     function attachmentFileName(file, extension) {
-        const clean = String((file && file.name) || '').replace(/[\u0000-\u001f<>:"/\\|?*]/g, '_').trim().slice(0, 200);
+        const clean = Array.from(String(file?.name || ''), ch => ch.charCodeAt(0) < 32 || '<>:"/\\|?*'.includes(ch) ? '_' : ch).join('').trim().slice(0, 200);
         return clean || `anexo.${extension}`;
     }
 
@@ -639,8 +604,6 @@ const KanbanStore = (function () {
             });
             if (insert.error) {
                 console.error('[Kanban] Registro de anexo', insert.error);
-                try { await removeFromBucket(c, ATTACH_BUCKET, [path], 'Não foi possível limpar o arquivo enviado.'); }
-                catch (cleanupError) { console.error('[Kanban] Falha na limpeza do anexo.', cleanupError); }
                 fail(`Não foi possível salvar "${item.file.name}".`);
             }
             saved += 1;
@@ -658,8 +621,7 @@ const KanbanStore = (function () {
             'Não foi possível localizar o anexo.'
         );
         if (!row) throw new Error('Este anexo não está mais disponível.');
-        await removeFromBucket(c, ATTACH_BUCKET, [row.storage_path], 'Não foi possível remover o arquivo do anexo.');
-        await run(c.from(ATTACH_TABLE).delete().eq('id', attachmentId).eq('task_id', taskId), 'Não foi possível excluir o anexo.');
+        await run(c.from(ATTACH_TABLE).delete().eq('id', attachmentId).eq('task_id', taskId).select('id').single(), 'Não foi possível excluir o anexo.');
         const task = findTask(taskId);
         if (task) { task.attachments = Math.max(0, task.attachments - 1); commit(); }
     }
@@ -727,7 +689,7 @@ const KanbanStore = (function () {
                 const base = activeTasks(moveToId).length;
                 const statusTags = columnStatusTags(moveToId);
                 const items = moving.map((t, i) => ({
-                    id: t.id, column_id: moveToId, position: base + i,
+                    id: t.id, version: t.version, column_id: moveToId, position: base + i,
                     ...statusTags
                 }));
                 moving.forEach((t, i) => {
@@ -735,9 +697,10 @@ const KanbanStore = (function () {
                     t.position = base + i;
                     t.tagIds = withColumnStatusTag(t.tagIds, statusTags);
                 });
-                if (items.length) await run(client().rpc('kanban_move_tasks', { items }), 'Não foi possível mover as tarefas da coluna.');
+                if (items.length) await run(client().rpc('web_task_move_v1', { items }), 'Não foi possível mover as tarefas da coluna.');
             }
             await run(client().from(T.columns).delete().eq('id', id), 'Não foi possível excluir a coluna.');
+            if (moveToId) await load();
             data.tasks = data.tasks.filter(t => t.columnId !== id);
             data.columns = data.columns.filter(c => c.id !== id);
             data.columns.forEach((c, i) => { c.position = i; });
@@ -748,87 +711,45 @@ const KanbanStore = (function () {
         });
     }
 
-    async function createTask(fields) {
-        const top = activeTasks(fields.columnId)[0];
-        const position = top ? top.position - 1 : 0;
-        const assignees = uniqueAssignees(fields.assignees || []);
-        const insertRow = {
-            title: fields.summary,
-            description: fields.description || null,
-            column_id: fields.columnId,
-            sector: fields.sector,
-            priority: fields.priority,
-            assignee_name: assignees[0] || null,
-            comments_count: 0,
-            attachments_count: 0,
-            is_archived: false,
-            position
-        };
-        if (assignees.length > 1) insertRow.assignee_names = assignees;
-        if (fields.dueDate) insertRow.due_date = fields.dueDate;
-        if (fields.reminderRecipients) {
-            insertRow.reminder_enabled = fields.reminderEnabled;
-            insertRow.reminder_hours = fields.reminderHours;
-            insertRow.reminder_recipients = fields.reminderRecipients;
-        }
-        const row = await run(client().from(T.tasks).insert(insertRow).select('*, kanban_task_tags(tag_id)').single(), 'Não foi possível criar a tarefa.');
-
-        const task = rowToTask(row);
-        data.tasks.push(task);
-        commit();
-        await setTaskTags(task.id, fields.tagIds || []);
-        return task;
-    }
-
-    async function updateTask(id, patch) {
-        const task = findTask(id);
-        if (!task) return;
-        assertTaskEditable(task);
-        if (patch.columnId && patch.columnId !== task.columnId) {
-            const first = activeTasks(patch.columnId)[0];
-            await moveTask(id, patch.columnId, first ? first.id : null, null);
-        }
+    async function saveTaskAtomic(id, patch) {
+        const existing = id ? findTask(id) : null;
+        if (id && !existing) throw new Error('A tarefa não está mais disponível.');
+        if (existing) assertTaskEditable(existing);
         const row = {};
-        Object.keys(patch).forEach(k => {
-            if (k === 'tagIds' || k === 'columnId' || !(k in TASK_FIELD_TO_COLUMN)) return;
-            if (k === 'dueDate' && (patch[k] || '') === (task.dueDate || '')) return;
-            task[k] = patch[k];
-            row[TASK_FIELD_TO_COLUMN[k]] = (k === 'description' || k === 'dueDate') ? (patch[k] || null) : patch[k];
-        });
-        if (patch.assignees) {
-            const assignees = uniqueAssignees(patch.assignees);
-            if (assignees.length !== task.assignees.length || assignees.some((name, i) => name !== task.assignees[i])) {
-                if (assignees.length > 1 || task.assignees.length > 1) row.assignee_names = assignees;
-                else row.assignee_name = assignees[0] || null;
-                task.assignees = assignees;
-            }
+        for (const [field, column] of Object.entries(TASK_FIELD_TO_COLUMN)) {
+            if (!Object.hasOwn(patch, field) || ['position', 'comments', 'attachments'].includes(field)) continue;
+            const value = patch[field];
+            row[column] = ['dueDate', 'description'].includes(field) ? value || null : value;
         }
-        if (row.due_date === null) task.reminderEnabled = false;
-        commit();
-        await guarded(async () => {
-            if (Object.keys(row).length) {
-                await run(client().from(T.tasks).update(row).eq('id', id).select('id').single(), 'Não foi possível salvar a tarefa.');
+        if (patch.assignees) row.assignee_names = uniqueAssignees(patch.assignees);
+        const params = {
+            p_id: id, p_mutation: patch.mutationId || crypto.randomUUID(),
+            p_version: id ? patch.baseVersion ?? existing.version : null,
+            p_fields: row, p_tags: patch.tagIds ?? null
+        };
+        return guarded(async () => {
+            const { data: result, error } = await client().rpc('web_task_save_v1', params);
+            if (error?.code === 'PT409') {
+                const conflict = new Error('A tarefa ou as tags mudaram. Seu rascunho foi mantido.');
+                conflict.conflict = true;
+                throw conflict;
             }
-            if (patch.tagIds) await setTaskTags(id, patch.tagIds);
+            if (error || !result?.id) throw new Error('Não foi possível confirmar a gravação. Confira a conexão e tente novamente.');
+            const task = rowToTask(result);
+            const index = data.tasks.findIndex(t => t.id === task.id);
+            if (index < 0) data.tasks.push(task);
+            else {
+                task.attachments = data.tasks[index].attachments;
+                data.tasks[index] = task;
+            }
+            commit();
+            return task;
         });
     }
 
-    async function setTaskTags(taskId, tagIds) {
-        const task = findTask(taskId);
-        if (!task) return;
-        assertTaskEditable(task);
-        const valid = withColumnStatusTag(tagIds, columnStatusTags(task.columnId));
-        task.tagIds = valid;
-        commit();
-        await guarded(async () => {
-            const c = client();
-            await run(c.from(T.taskTags).delete().eq('task_id', taskId), 'Não foi possível atualizar as tags.');
-            if (valid.length) await run(
-                c.from(T.taskTags).insert(valid.map((tag_id, position) => ({ task_id: taskId, tag_id, position }))),
-                'Não foi possível atualizar as tags.'
-            );
-        });
-    }
+    function createTask(fields) { return saveTaskAtomic(null, fields); }
+    function updateTask(id, patch) { return saveTaskAtomic(id, patch); }
+    function setTaskTags(id, tagIds) { return updateTask(id, { tagIds }); }
 
     async function moveTask(taskId, columnId, nextId, prevId) {
         const task = findTask(taskId);
@@ -848,16 +769,19 @@ const KanbanStore = (function () {
         dest.forEach((t, i) => {
             if (t.columnId !== columnId || t.position !== i) {
                 t.columnId = columnId; t.position = i;
-                items.push({ id: t.id, column_id: columnId, position: i, ...(t.id === taskId ? statusTags : {}) });
+                items.push({ id: t.id, version: t.version, column_id: columnId, position: i, ...(t.id === taskId ? statusTags : {}) });
             }
         });
         if (fromColumn !== columnId) {
             activeTasks(fromColumn).forEach((t, i) => {
-                if (t.position !== i) { t.position = i; items.push({ id: t.id, column_id: fromColumn, position: i }); }
+                if (t.position !== i) { t.position = i; items.push({ id: t.id, version: t.version, column_id: fromColumn, position: i }); }
             });
         }
         commit();
-        if (items.length) await guarded(() => run(client().rpc('kanban_move_tasks', { items }), 'Não foi possível mover a tarefa.'));
+        if (items.length) await guarded(async () => {
+            await run(client().rpc('web_task_move_v1', { items }), 'O quadro mudou ou está indisponível. Verifique a posição antes de mover novamente.');
+            await load();
+        });
     }
 
     async function archiveTask(id) {
@@ -869,33 +793,10 @@ const KanbanStore = (function () {
         if (!task) return;
         assertTaskEditable(task);
         await guarded(async () => {
-            const comments = await run(
-                client().from(COMMENT_TABLE).select('id').eq('task_id', id),
-                'Não foi possível preparar a exclusão da tarefa.'
-            );
-            let paths = [];
-            if (comments.length) {
-                const images = await run(
-                    client().from(COMMENT_IMAGE_TABLE).select('storage_path')
-                        .in('comment_id', comments.map(comment => comment.id)),
-                    'Não foi possível preparar a exclusão das imagens da tarefa.'
-                );
-                paths = images.map(image => image.storage_path);
-            }
-            let attachmentPaths = [];
-            try {
-                const rows = await client().from(ATTACH_TABLE).select('storage_path').eq('task_id', id);
-                if (!rows.error) attachmentPaths = (rows.data || []).map(row => row.storage_path);
-            } catch (error) { console.warn('[Kanban] Não foi possível listar os anexos da tarefa.', error); }
-            await run(client().from(T.tasks).delete().eq('id', id), 'Não foi possível excluir a tarefa.');
+            await run(client().from(T.tasks).delete().eq('id', id).eq('mobile_version', task.version).select('id').single(),
+                'A tarefa mudou ou não está disponível para exclusão. Atualize o quadro.');
             data.tasks = data.tasks.filter(item => item.id !== id);
             commit();
-            if (paths.length) {
-                await removeImages(client(), paths, 'A tarefa foi excluída, mas não foi possível remover todas as imagens armazenadas.');
-            }
-            if (attachmentPaths.length) {
-                await removeFromBucket(client(), ATTACH_BUCKET, attachmentPaths, 'A tarefa foi excluída, mas não foi possível remover todos os anexos armazenados.');
-            }
         });
     }
 
@@ -908,9 +809,7 @@ const KanbanStore = (function () {
         await guarded(async () => {
             await run(client().from(T.tasks).update({ is_archived: false, position })
                 .eq('id', id).eq('is_archived', true).select('id').single(), 'Não foi possível restaurar a tarefa.');
-            task.isArchived = false;
-            task.position = position;
-            commit();
+            await load();
         });
     }
 

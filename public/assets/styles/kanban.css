@@ -969,3 +969,15 @@ body.theme-dark .kb-skel::after { background: linear-gradient(90deg, transparent
 @media (prefers-reduced-motion: reduce) {
     .kb-task-modal.is-loading::before { animation: kb-pulse 1.4s ease-in-out infinite; transform: none; background: var(--brand-500); }
 }
+
+#kbTaskError:not(:empty) {
+    flex: none;
+    height: auto;
+    max-height: min(34dvh, 19rem);
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding: 12px 24px;
+}
+#kbTaskError summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+#kbTaskError details p { color: var(--ink-900); margin: 4px 0 10px; }
+#kbTaskError .btn-cancel { white-space: normal; height: auto; }

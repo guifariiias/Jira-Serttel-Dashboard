@@ -15,5 +15,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Os testes (tests/) ficam fora do Git por política do projeto; rodam localmente com `npm test`.
       - run: npm run lint
+      - run: node --test qa/*.test.js

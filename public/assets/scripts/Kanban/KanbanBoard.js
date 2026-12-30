@@ -337,7 +337,8 @@ const KanbanBoard = (function () {
     }
 
     async function addTask(fields) {
-        const task = await act(() => store.createTask(fields));
+        const task = await store.createTask(fields);
+        render();
         if (task) announce(matchesFilters(task) ? `${task.key} criada.` : `${task.key} criada, mas está oculta pelos filtros atuais.`);
         return task;
     }
@@ -353,17 +354,11 @@ const KanbanBoard = (function () {
         } catch (err) { fail(err); return err?.uploadedAttachments || 0; }
     }
 
-    function editTask(id, patch) {
-        const { columnId, ...fields } = patch;
-        return act(async () => {
-            const task = store.findTask(id);
-            if (columnId && task && task.columnId !== columnId) {
-                const first = store.activeTasks(columnId)[0];
-                await store.moveTask(id, columnId, first ? first.id : null, null);
-            }
-            await store.updateTask(id, fields);
-            return store.findTask(id);
-        }, 'Tarefa atualizada.');
+    async function editTask(id, patch) {
+        const task = await store.updateTask(id, patch);
+        render();
+        announce('Tarefa atualizada.');
+        return task;
     }
     function archiveTask(id) {
         const t = store.findTask(id);

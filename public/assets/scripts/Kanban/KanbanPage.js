@@ -388,6 +388,7 @@ const KanbanPage = (function () {
             $('kbCommentImages').closest('.kb-comment-upload').classList.toggle('has-files', count > 0);
             $('kbCommentError').textContent = count > 5 ? 'Anexe no máximo 5 arquivos por comentário.' : '';
         });
+        let commentDraft;
         $('kbCommentForm').addEventListener('submit', async event => {
             event.preventDefault();
             const taskId = activeCommentTaskId;
@@ -405,7 +406,12 @@ const KanbanPage = (function () {
             submit.disabled = true;
             submit.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>Enviando...</span>';
             try {
-                await store.createComment(taskId, content, files);
+                if (!commentDraft || commentDraft.taskId !== taskId || commentDraft.content !== content ||
+                    commentDraft.files.length !== files.length || files.some((file,i) => file !== commentDraft.files[i])) {
+                    commentDraft = { taskId, content, files, id: crypto.randomUUID() };
+                }
+                await store.createComment(taskId, content, files, commentDraft.id);
+                commentDraft = null;
                 if (version !== taskFormVersion) return;
                 $('kbCommentContent').value = '';
                 $('kbCommentImages').value = '';
@@ -797,6 +803,8 @@ const KanbanPage = (function () {
     }
 
     let editingTaskId = null;
+    let editBaseVersion = null;
+    let formMutation = null;
     let viewingArchivedTask = false;
     let archiveReturnId = null;
     let selectedAssignees = [];
@@ -956,6 +964,8 @@ const KanbanPage = (function () {
         if (options.taskId && !task) { toast('A tarefa não está mais disponível.'); return; }
         taskFormVersion++;
         editingTaskId = task ? task.id : null;
+        editBaseVersion = task?.version ?? null;
+        formMutation = null;
         selectedAssignees = [...(task?.assignees || [])];
         assigneesChanged = false;
         activeCommentTaskId = task ? task.id : null;
@@ -1131,6 +1141,14 @@ const KanbanPage = (function () {
                 ...(!note && (!editingTaskId || assigneesChanged) ? { assignees } : {}),
                 ...reminder
             };
+            fields.baseVersion = editBaseVersion;
+            const fingerprint = JSON.stringify(fields);
+            if (formMutation && formMutation.fingerprint !== fingerprint && !editingTaskId) {
+                $('kbTaskError').textContent = 'A criação anterior ainda não foi confirmada. Confira o quadro antes de iniciar outra tarefa.';
+                return;
+            }
+            if (formMutation?.fingerprint !== fingerprint) formMutation = { fingerprint, id: crypto.randomUUID() };
+            fields.mutationId = formMutation.id;
             const filesToUpload = pendingFiles.map(p => p.file);
             const formVersion = taskFormVersion;
             const layout = $('kbTaskModal').querySelector('.kb-task-layout');
@@ -1145,6 +1163,10 @@ const KanbanPage = (function () {
                         $('kbTaskError').textContent = 'Não foi possível salvar a tarefa. Revise os dados e tente novamente.';
                     }
                     return;
+                }
+                if (formVersion === taskFormVersion) {
+                    editBaseVersion = savedTask.version;
+                    formMutation = null;
                 }
                 const keepDraftComment = formVersion === taskFormVersion && hasCommentDraft();
                 if (formVersion === taskFormVersion) {
@@ -1163,6 +1185,35 @@ const KanbanPage = (function () {
                         });
                         await refreshTaskAttachments(savedTask.id);
                     }
+                }
+            } catch (error) {
+                if (formVersion !== taskFormVersion) return;
+                const message = $('kbTaskError');
+                message.textContent = error.message || 'Não foi possível salvar a tarefa.';
+                if (error.conflict) {
+                    formMutation = null;
+                    const remote = store.findTask(editingTaskId);
+                    if (!remote) return;
+                    const compare = document.createElement('details');
+                    const summary = document.createElement('summary');
+                    summary.textContent = 'Comparar com a versão atual do quadro';
+                    const content = document.createElement('p');
+                    content.style.whiteSpace = 'pre-wrap';
+                    content.textContent = [remote.summary, remote.description, remote.priority, remote.dueDate,
+                        store.findColumn(remote.columnId)?.title, remote.assignees.join(', '),
+                        store.getData().tags.filter(tag => remote.tagIds.includes(tag.id)).map(tag => tag.name).join(', '),
+                        remote.reminderEnabled ? remote.reminderRecipients.join(', ') + ' · ' + remote.reminderHours + ' h' : 'Sem alerta'
+                    ].filter(Boolean).join('\n');
+                    const review = document.createElement('button');
+                    review.type = 'button';
+                    review.className = 'btn-cancel';
+                    review.textContent = 'Revisei e quero salvar meu rascunho sobre esta versão';
+                    review.onclick = () => {
+                        editBaseVersion = remote.version;
+                        message.textContent = 'Confira os campos e clique em salvar para confirmar.';
+                    };
+                    compare.append(summary, content, review);
+                    message.append(compare);
                 }
             } finally {
                 submit.disabled = false;
