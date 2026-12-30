@@ -4,13 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>Quadro de Tarefas - Dashboard</title>
-    <script>try{var m=navigator.deviceMemory,c=navigator.hardwareConcurrency;if((m&&m<=4)||(c&&c<=4))document.documentElement.classList.add('perf-lite')}catch(e){}</script>
+    <script src="assets/scripts/ErrorReporter.js"></script>
+<script>try{var m=navigator.deviceMemory,c=navigator.hardwareConcurrency;if((m&&m<=4)||(c&&c<=4))document.documentElement.classList.add('perf-lite')}catch(e){}</script>
     <script>try{if(localStorage.getItem('serttel_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
     <script>setTimeout(function(){document.documentElement.classList.remove('auth-checking')},10000)</script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js" integrity="sha384-BSxuMLxX+FCbTdYec3TbXlnMGEEM2QXTFdtDaveen71o+jswm2J36+xFqp8k4VHM" crossorigin="anonymous"></script>
     <link rel="icon" type="image/png" href="https://www.serttel.com.br/wp-content/themes/serttel/img/favicon.png" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" integrity="sha384-5e2ESR8Ycmos6g3gAKr1Jvwye8sW4U1u/cAKulfVJnkakCcMqhOudbtPnvJ+nbv7" crossorigin="anonymous">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
@@ -132,6 +133,7 @@
                         <span class="kb-btn-badge" id="kbArchiveCount" hidden>0</span>
                     </button>
 
+                    <button type="button" class="kb-btn" id="kbExportBtn" aria-label="Exportar tarefas em CSV"><i class="fas fa-download"></i> CSV</button>
                     <button class="kb-btn kb-btn-primary" id="kbCreateBtn" type="button">
                         <i class="fas fa-plus" aria-hidden="true"></i> Criar Nova Tarefa
                     </button>
@@ -426,5 +428,7 @@
 <script src="assets/scripts/Kanban/KanbanBoard.js"></script>
 <script src="assets/scripts/Kanban/KanbanDeadlineReminder.js"></script>
 <script src="assets/scripts/Kanban/KanbanPage.js"></script>
+<script src="assets/scripts/Kanban/KanbanExport.js"></script>
+<script src="assets/scripts/Kanban/KanbanDueAlerts.js"></script>
 </body>
 </html>

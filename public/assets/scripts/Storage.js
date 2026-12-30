@@ -17,5 +17,19 @@
             return monthSortIndex(A.mes, A.ano) - monthSortIndex(B.mes, B.ano);
         });
     }
-    function getPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch(e) { return {}; } }
-    function savePrefs(prefs) { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }
+    function preferencesKey() {
+        return typeof currentAuthUser !== 'undefined' && currentAuthUser?.id ? PREFS_KEY + ':' + currentAuthUser.id : PREFS_KEY;
+    }
+    function getPrefs() {
+        try {
+            const {theme} = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+            return {...JSON.parse(localStorage.getItem(preferencesKey()) || '{}'), ...(theme ? {theme} : {})};
+        } catch { return {}; }
+    }
+    function savePrefs(prefs) {
+        localStorage.setItem(preferencesKey(), JSON.stringify(prefs));
+        if (prefs.theme) {
+            const previous = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+            localStorage.setItem(PREFS_KEY, JSON.stringify({...previous, theme:prefs.theme}));
+        }
+    }

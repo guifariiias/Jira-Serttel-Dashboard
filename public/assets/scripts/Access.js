@@ -49,8 +49,7 @@
 
     function clearDashboardCache() {
         if (!confirm('Deseja procurar uma nova atualização? (Isso irá limpar o cache da página.)')) return;
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(PREFS_KEY);
+        if (typeof preferencesKey === 'function') localStorage.removeItem(preferencesKey());
         location.reload();
     }
 
@@ -116,7 +115,12 @@
             save();
             close();
             document.documentElement.classList.add('auth-checking');
-            try { await signOutUser(); } finally { lockDashboardForAuth(); }
+            if (await signOutUser()) return lockDashboardForAuth();
+            const retry = document.createElement('button');
+            retry.textContent = 'Sessão expirada. Tentar sair novamente';
+            retry.onclick = () => { ending = false; void end(); };
+            document.body.replaceChildren(retry);
+            document.documentElement.classList.remove('auth-checking');
         }
         function activity(force = false) {
             if (!state || ending) return;

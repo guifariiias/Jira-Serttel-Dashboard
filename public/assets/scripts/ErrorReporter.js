@@ -4,18 +4,17 @@
   const MAX_REPORTS = 5;
   const ENDPOINT = '/api/log-error';
 
-  function cut(value, max) {
-    return String(value === null || value === undefined ? '' : value).slice(0, max);
-  }
-
   function buildPayload(info, page) {
+    const code = String(info.message || '').match(/\b(TypeError|ReferenceError|RangeError|SyntaxError|URIError|AbortError|Promise rejeitada)\b/);
+    const path = String(page || '').split(/[?#]/)[0].split('/').pop().replace(/\.html$/, '');
+    const source = String(info.source || '').split(/[?#]/)[0].split('/').pop();
     return {
-      message: cut(info.message, 300),
-      source: cut(info.source, 200),
+      message: code?.[1] || 'Error',
+      source: /^[a-z][a-z0-9_-]{0,50}\.js$/i.test(source) ? source : '',
       line: Number(info.line) || 0,
       col: Number(info.col) || 0,
-      stack: cut(info.stack, 1500),
-      page: cut(String(page || '').split(/[?#]/)[0], 200),
+      page: ['index','tarefas','login'].includes(path) ? path : 'index',
+      correlation: root.crypto?.randomUUID?.()
     };
   }
 

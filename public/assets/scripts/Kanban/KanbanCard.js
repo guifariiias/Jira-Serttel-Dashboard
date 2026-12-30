@@ -45,13 +45,15 @@ const KanbanCard = (function () {
 
     function parseDue(value) {
         const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
-        return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+        if (!m) return null;
+        const date = new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
+        return date.getMonth() === Number(m[2])-1 && date.getDate() === Number(m[3]) ? date : null;
     }
 
     function dueInfo(value, now, done) {
         const due = parseDue(value);
         if (!due) return null;
-        const today = new Date(now || Date.now());
+        const today = parseDue(new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Recife' }).format(now ?? Date.now()));
         today.setHours(0, 0, 0, 0);
         const days = Math.round((due - today) / 86400000);
         const sameYear = due.getFullYear() === today.getFullYear();
@@ -68,10 +70,10 @@ const KanbanCard = (function () {
     }
 
     function isDone(task, tags) {
-        return (task.tagIds || []).some(id => {
-            const t = (tags || []).find(x => x.id === id);
-            return t && slug(t.name).startsWith('conclu');
-        });
+        const done = name => /^(conclu|(entregues?|finalizad[oa]s?|arquivad[oa]s?)([\s\p{P}]|$))/iu.test((name || '').trim());
+        const column = typeof KanbanStore !== 'undefined' && KanbanStore.findColumn(task.columnId);
+        return !!(task.isArchived || column?.isArchived || done(column?.title) ||
+            (task.tagIds || []).some(id => done((tags || []).find(t => t.id === id)?.name)));
     }
 
     function dueHtml(task, tags) {

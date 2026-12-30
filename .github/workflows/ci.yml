@@ -16,4 +16,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: node --test qa/*.test.js
+      - run: npm test
+      - run: npm install --no-save --package-lock=false @electric-sql/pglite@0.6.4 playwright@1.57.0
+      - run: node qa/restore.cjs
+      - run: node qa/browser.cjs
+      - run: npm run sri:check

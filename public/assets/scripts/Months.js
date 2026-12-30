@@ -120,7 +120,7 @@
             const e = saved[k];
             const isSelected = selectedMonthKeys.has(k);
             const isImported = e.source === 'Importado manualmente';
-            return `<div class="saved-month-card ${isSelected ? 'selected-month' : ''} ${isImported ? 'is-imported' : ''}" role="button" tabindex="0" aria-pressed="${isSelected}" data-month-key="${escapeHtml(k)}">
+            return `<div class="month-option"><div class="saved-month-card ${isSelected ? 'selected-month' : ''} ${isImported ? 'is-imported' : ''}" role="button" tabindex="0" aria-pressed="${isSelected}" data-month-key="${escapeHtml(k)}">
                         <div class="month-check-icon"><i class="fas fa-check"></i></div>
                         <span class="month-name"><i class="fas fa-calendar-check"></i> ${escapeHtml(e.mes)}/${escapeHtml(e.ano)}</span>
                         <span class="month-count"><i class="fas fa-ticket-alt"></i> ${e.issues.length} chamados</span>
@@ -129,7 +129,7 @@
                         </div>` : `<div class="saved-month-card-footer">
                             <span class="month-source">Base do sistema</span>
                         </div>`}
-                    </div>`;
+                    </div></div>`;
         }).join('');
         grid.querySelectorAll('[data-month-key]').forEach(card => {
             const key = card.dataset.monthKey;
@@ -138,7 +138,7 @@
                 if (event.target === card && ['Enter',' '].includes(event.key)) {
                     event.preventDefault();
                     toggleMonthSelection(key);
-                    Array.from(grid.children).find(el => el.dataset.monthKey === key)?.focus();
+                    Array.from(grid.querySelectorAll('[data-month-key]')).find(el => el.dataset.monthKey === key)?.focus();
                 }
             });
             if (canEditMonths() && saved[key].source === 'Importado manualmente') {
@@ -147,7 +147,8 @@
                 remove.textContent = 'Excluir mês';
                 remove.className = 'btn-cancel';
                 remove.addEventListener('click', event => { event.stopPropagation(); openDeleteMonthConfirmModal(key); });
-                card.append(remove);
+                remove.setAttribute('aria-label', 'Excluir ' + saved[key].mes + ' de ' + saved[key].ano);
+                card.after(remove);
             }
         });
         updateLoadButton();

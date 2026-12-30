@@ -160,21 +160,60 @@ async function initSupabaseSync(onChange) {
     }
     const section = document.querySelector('.import-month-section');
     if (section) section.hidden = !canEditMonths();
-    const { data, error } = await client.from('saved_months').select('*');
-    if (error || currentAuthUser?.id !== monthActor) throw new Error('Não foi possível carregar os meses.');
-    monthCache = Object.fromEntries(data.map(row => [row.month_key, rowToMonthEntry(row)]));
-    window.addEventListener('online', () => serializeMonths(flushMonthQueue));
+    async function reconcile(notify) {
+        const rows = [];
+        for (let from=0; ; from+=100) {
+            const {data,error}=await client.from('saved_months').select('*').order('month_key').range(from,from+99);
+            if(error || currentAuthUser?.id !== monthActor) throw new Error('Não foi possível carregar os meses.');
+            rows.push(...data);
+            if(data.length<100) break;
+        }
+        const previous = monthCache;
+        monthCache = Object.fromEntries(rows.map(row => [row.month_key, rowToMonthEntry(row)]));
+        if(notify) for(const key of new Set([...Object.keys(previous), ...Object.keys(monthCache)])) {
+            if(previous[key]?.revision !== monthCache[key]?.revision) onChange(key);
+        }
+    }
+    async function reviewCount() {
+        if(!canEditMonths()) return;
+        const {data,error} = await client.rpc('deadline_review_count_v1');
+        if(error || !canEditMonths()) return;
+        const current = document.getElementById('deadlineReview');
+        if(!Number(data)) {current?.remove(); return;}
+        const alert = current || document.createElement('p');
+        alert.id = 'deadlineReview';
+        alert.setAttribute('role','status');
+        alert.textContent = 'Alertas de prazo sem confirmação de envio há mais de 10 minutos (' + Number(data) + '). Confira a pasta Enviados antes de revisar no Supabase.';
+        if(!current) document.querySelector('main')?.prepend(alert);
+    }
+    await reconcile(false);
+    void reviewCount().catch(()=>{});
+    setInterval(()=>void reviewCount().catch(()=>{}),300000);
+    let timer;
+    let flush = false;
+    function refresh(reconnect) {
+        flush ||= reconnect;
+        clearTimeout(timer);
+        timer = setTimeout(() => serializeMonths(async () => {
+            if (currentAuthUser?.id !== monthActor) return;
+            try {
+                if(flush) {flush=false; await flushMonthQueue();}
+                await reconcile(true);
+            } catch {
+                monthNotice('Meses desatualizados. Verifique a conexão. Nova tentativa em 30 segundos.');
+                timer = setTimeout(()=>refresh(true),30000);
+            }
+        }), 300);
+    }
+    window.addEventListener('online', () => {
+        serializeMonths(flushMonthQueue);
+        refresh(false);
+    });
+    window.addEventListener('focus', () => refresh(false));
     client.channel('dashboard-months-v1').on('postgres_changes',
-        {event:'*', schema:'public', table:'saved_months'}, event => {
-            serializeMonths(async () => {
-                const key = event.new?.month_key || event.old?.month_key;
-                if (!key || currentAuthUser?.id !== monthActor) return;
-                const result = await client.from('saved_months').select('*').eq('month_key',key).maybeSingle();
-                if (result.error || currentAuthUser?.id !== monthActor) return;
-                if (result.data?.revision === monthCache[key]?.revision) return;
-                if (result.data) monthCache[key] = rowToMonthEntry(result.data);
-                else delete monthCache[key];
-                onChange(key);
-            });
-        }).subscribe();
+        {event:'*', schema:'public', table:'saved_months'}, () => refresh(false))
+        .subscribe(status => {
+            if(status==='SUBSCRIBED')refresh(true);
+            if(['CHANNEL_ERROR','TIMED_OUT'].includes(status))refresh(false);
+        });
 }

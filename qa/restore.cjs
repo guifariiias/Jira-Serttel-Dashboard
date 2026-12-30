@@ -24,12 +24,17 @@ create function storage.foldername(text) returns text[] language sql immutable a
 grant usage on schema auth,storage to authenticated,anon,service_role;
 grant select,insert,delete on storage.objects to authenticated,service_role;`);
 await run(fs.readFileSync(path.join(root,'baseline/20261230_schema.sql'),'utf8'));
+for(const name of fs.readdirSync(path.join(root,'migrations')).sort()) {
+ if(name.endsWith('.sql') && name.slice(0,14) > '20261230090334') {
+   await run(fs.readFileSync(path.join(root,'migrations',name),'utf8'));
+ }
+}
 console.log('schema restored');
 await run(`insert into auth.users(id,email,email_confirmed_at) values(gen_random_uuid(),'editor@example.invalid',now()),(gen_random_uuid(),'viewer@example.invalid',now());
 insert into dashboard_private.members(user_id,can_edit) select id,email like 'editor%' from auth.users;
 insert into public.kanban_columns(id,title,position,is_private,is_archived) values(gen_random_uuid(),'Pendente',1,false,false);
 insert into public.kanban_tags(id,name,position,color) values(gen_random_uuid(),'QA',1,'#ff0000');`);
-for(const f of ['web_task_contract','media_cleanup_contract','dashboard_contract','integration_contract']) {
+for(const f of ['web_task_contract','media_cleanup_contract','dashboard_contract','integration_contract','phase2_contract']) {
  const file=path.join(root,'tests',f+'.sql');
  await run(fs.readFileSync(file,'utf8'));
  console.log(f,'PASS');

@@ -8,11 +8,11 @@ function mockSupabase() {
  const issue={chave:'QA-1',resumo:'Teste <texto>',relator:'QA',setor:'TIC',prioridade:'Alta',resolucao:'Aberto',criado:'2026-01-01',atualizado:'2026-01-02'};
  const col={id,title:'Pendente',is_private:false,position:1,is_archived:false};
  const task={id,task_key:'QA-1',mobile_version:4,title:'Título de teste',column_id:id,sector:'TIC',priority:'Alta',kanban_task_tags:[],position:1};
- const tables={profiles:[{id,username:'QA'}],saved_months:[{month_key:'Janeiro_2026',ano:'2026',mes:'Janeiro',revision:id,issues:[issue],resolved_types:[],critical_priorities:[],active_sectors:['TIC']}],kanban_columns:[col],kanban_tasks:[task]};
+ const tables={profiles:[{id,username:'QA'}],saved_months:[{month_key:'Janeiro_2026',ano:'2026',mes:'Janeiro',revision:id,issues:[issue],resolved_types:[],critical_priorities:[],active_sectors:['TIC']}],kanban_columns:[col],kanban_tasks:[task],kanban_board_metadata_v1:[{id,file_count:0,links:[]}]};
  const chan={on(){return this},subscribe(){return this}};
  window.calls=[];
  window.supabase={createClient:()=>({
-  auth:{getSession:async()=>({data:{session:{user}}}),onAuthStateChange:()=>{},getUser:async()=>({data:{user}})},
+  auth:{getSession:async()=>({data:{session:location.pathname==='/login.html'?null:{user}}}),onAuthStateChange:()=>{},getUser:async()=>({data:{user}})},
   channel:()=>chan,removeChannel:()=>{},from(name){
    let out=tables[name]||[];
    const proxy=new Proxy({}, {get(_,k){if(k==='then')return fn=>fn({data:out});return ()=>{if(['single','maybeSingle'].includes(k))out=out[0];return proxy}}});
@@ -41,18 +41,28 @@ function mockSupabase() {
   const u=new URL(route.request().url());
   if(u.hostname==='qa.local'){
     const file=path.join(process.cwd(),'public',u.pathname);
+    if(file.endsWith('.html')&&fs.existsSync(file)) return route.fulfill({contentType:'text/html',body:fs.readFileSync(file,'utf8').replace(/ integrity="[^"]+"/g,'')});
     if(fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({path:file});
   }
   let body='';
   if(u.pathname.includes('supabase-js'))body='('+mockSupabase.toString()+')()';
   if(u.pathname.includes('chart.'))body='window.Chart=class {static Tooltip={positioners:{}};static register(){} static defaults={font:{},animation:{},scale:{grid:{},border:{},ticks:{}},plugins:{tooltip:{},legend:{labels:{}}}};constructor(){this.data={datasets:[]};} destroy(){} update(){} };';
   if(u.pathname.includes('Sortable'))body='window.Sortable=class{static create(){return new this()}destroy(){}};';
-  return route.fulfill({contentType:'text/javascript',body});
+  return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},contentType:'text/javascript',body});
  });
- page.setDefaultTimeout(4500);
+ page.setDefaultTimeout(12000);
+ await page.goto('https://qa.local/login.html');
+ await page.locator('#loginEmail').waitFor();
+ assert.equal(await page.locator('#viewMagic').isVisible(),false);
+ assert.equal(await page.locator('#goMagic').isVisible(),false);
+ await page.locator('#loginEye').click();
+ assert.equal(await page.locator('#loginPassword').getAttribute('type'),'text');
+ await page.locator('#loginEye').click();
+ assert.equal(await page.locator('#loginPassword').getAttribute('type'),'password');
+ console.log('login password visibility OK');
  for(const role of ['viewer','editor']){
   await page.goto('https://qa.local/index.html?'+role);
-  await page.waitForTimeout(550);
+  await page.locator('#tableBody tr').first().waitFor();
   console.log(role,await page.evaluate(()=>({rows:document.querySelectorAll('#tableBody tr').length,edit:document.querySelectorAll('.btn-row-edit').length,notice:document.querySelector('#monthSyncNotice')?.textContent})),errors);
   assert.equal(await page.locator('.btn-row-edit').count(),role==='editor'?1:0);
   assert.equal(await page.locator('#tableBody').textContent().then(s=>s.includes('Teste <texto>')),true);
@@ -79,7 +89,7 @@ function mockSupabase() {
   }
  }
  await page.goto('https://qa.local/tarefas.html');
- await page.waitForTimeout(520);
+ await page.locator('#kbBoard').getByText('Título de teste',{exact:true}).first().waitFor();
  console.log('kanban',await page.locator('#kbBoard').innerText().then(t=>t.slice(0,98)),errors);
  await page.locator('#kbBoard').getByText('Título de teste',{exact:true}).first().click();
  await page.locator('#kbTaskSummary').fill('Rascunho de teste');
@@ -93,6 +103,10 @@ function mockSupabase() {
  await page.evaluate(()=>{window.conflict=false});
  await page.locator('#kbTaskSubmit').click();
  await page.locator('#kbTaskModal.open').waitFor({state:'hidden'});
+ await page.evaluate(()=>window.dispatchEvent(new Event('offline')));
+ await page.locator('#kbSyncWarning').waitFor();
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await page.locator('#kbSyncWarning').waitFor({state:'detached'});
  await page.locator('#kbCreateBtn').click();
  await page.locator('#kbTaskSummary').fill('Nova tarefa de teste');
  await page.locator('#kbTaskSubmit').click();

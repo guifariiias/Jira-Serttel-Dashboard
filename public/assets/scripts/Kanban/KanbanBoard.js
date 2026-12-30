@@ -342,12 +342,12 @@ const KanbanBoard = (function () {
         if (task) announce(matchesFilters(task) ? `${task.key} criada.` : `${task.key} criada, mas está oculta pelos filtros atuais.`);
         return task;
     }
-    async function uploadAttachments(taskId, files) {
+    async function uploadAttachments(taskId, files, progress) {
         const total = files.length;
         if (!total) return 0;
         announce(total === 1 ? 'Enviando anexo...' : `Enviando ${total} anexos...`);
         try {
-            const saved = await store.uploadTaskAttachments(taskId, files);
+            const saved = await store.uploadTaskAttachments(taskId, files, progress);
             render();
             announce(saved === 1 ? 'Anexo enviado.' : `${saved} anexos enviados.`);
             return saved;
@@ -427,7 +427,7 @@ const KanbanBoard = (function () {
             console.error('[Kanban]', err);
             showMessage(`<i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
                 <strong>Não foi possível carregar o quadro.</strong>
-                <span>Execute <code>supabase/kanban_schema.sql</code> e depois <code>supabase/kanban_comments.sql</code> no Supabase e confirme que você está logado.</span>
+                <span>Confira a conexão e o acesso da sua conta. Se o problema persistir, procure o suporte.</span>
                 <button class="kb-btn" type="button" id="kbRetry"><i class="fas fa-rotate-right" aria-hidden="true"></i> Tentar novamente</button>`);
             const retry = document.getElementById('kbRetry');
             if (retry) retry.addEventListener('click', start);

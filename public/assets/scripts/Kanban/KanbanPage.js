@@ -103,7 +103,7 @@ const KanbanPage = (function () {
             search.focus();
         });
 
-        fillSelect($('kbFilterAssignee'), KANBAN_ASSIGNEES, 'Todos');
+        fillSelect($('kbFilterAssignee'), store.assigneeNames(), 'Todos');
         fillSelect($('kbFilterPriority'), KANBAN_PRIORITIES, 'Todas');
         fillSelect($('kbFilterSector'), KANBAN_SECTORS, 'Todos');
         bindPopover($('kbFilterBtn'), $('kbFilterPanel'));
@@ -270,9 +270,11 @@ const KanbanPage = (function () {
             const authorName = commentDisplayName(comment);
             const date = new Date(comment.created_at);
             const dateLabel = Number.isNaN(date.getTime()) ? '' : date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-            const commentFiles = comment.images || [];
+            const commentFiles = (comment.images || []).filter(file => file.url);
+            const missing = (comment.images || []).some(file => !file.url)
+                ? '<button type="button" class="kb-btn" data-retry-media>Arquivo indisponível. Tentar novamente</button>' : '';
             const docs = commentFiles.filter(file => file.kind === 'pdf').map((file, index) => `
-                <a class="kb-comment-doc" href="${esc(file.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir PDF ${index + 1} do comentário de ${esc(authorName)}">
+                <a class="kb-comment-doc" data-link-time="${Date.now()}" href="${esc(file.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir PDF ${index + 1} do comentário de ${esc(authorName)}">
                     <i class="far fa-file-pdf" aria-hidden="true"></i><span>Documento PDF ${index + 1}</span><small>${esc(formatBytes(file.byteSize))}</small>
                 </a>`).join('');
             const images = commentFiles.filter(image => image.kind !== 'pdf').map(image => `
@@ -287,7 +289,7 @@ const KanbanPage = (function () {
                     </div>
                     <p class="kb-comment-content">${linkifyText(comment.content)}</p>
                 ${images ? `<div class="kb-comment-images">${images}</div>` : ''}
-                ${docs ? `<div class="kb-comment-docs">${docs}</div>` : ''}
+                ${docs || missing ? `<div class="kb-comment-docs">${missing}${docs}</div>` : ''}
                 </div>
             </li>`;
         }).join('');
@@ -635,8 +637,8 @@ const KanbanPage = (function () {
             ? `<button class="kb-attach-thumb" type="button" data-comment-image="${esc(item.url)}" aria-label="Ampliar ${esc(item.name)}"><img src="${esc(item.url)}" alt="${esc(item.name)}"></button>`
             : `<span class="kb-attach-thumb is-file" aria-hidden="true"><i class="far ${item.kind === 'pdf' ? 'fa-file-pdf' : 'fa-file-image'}"></i></span>`;
         const name = !item.pending && item.url
-            ? `<a class="kb-attach-name" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="Abrir ${esc(item.name)}">${esc(item.name)}</a>`
-            : `<span class="kb-attach-name">${esc(item.name)}</span>`;
+            ? `<a class="kb-attach-name" data-link-time="${Date.now()}" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" title="Abrir ${esc(item.name)}">${esc(item.name)}</a>`
+            : `<span class="kb-attach-name">${esc(item.name)}</span>${item.pending ? '' : '<button type="button" class="kb-btn" data-retry-media>Tentar novamente</button>'}`;
         const meta = `${item.kind === 'pdf' ? 'PDF' : 'Imagem'} · ${formatBytes(item.size)}${item.pending ? ' · será enviado ao salvar' : ''}`;
         const action = item.pending
             ? `data-remove-pending="${esc(item.key)}" aria-label="Remover ${esc(item.name)} da lista" title="Remover"`
@@ -1168,24 +1170,31 @@ const KanbanPage = (function () {
                     editBaseVersion = savedTask.version;
                     formMutation = null;
                 }
-                const keepDraftComment = formVersion === taskFormVersion && hasCommentDraft();
-                if (formVersion === taskFormVersion) {
-                    if (keepDraftComment) {
-                        taskDraftBaseline = taskDraftSnapshot();
-                        assigneesChanged = false;
-                    } else {
-                        closeModal($('kbTaskModal'));
-                    }
-                }
+                if (formVersion !== taskFormVersion) return;
+                editingTaskId = savedTask.id;
+                assigneesChanged = false;
                 if (filesToUpload.length) {
-                    const uploaded = await KanbanBoard.uploadAttachments(savedTask.id, filesToUpload);
-                    if (keepDraftComment && formVersion === taskFormVersion) {
-                        pendingFiles.splice(0, uploaded).forEach(file => {
-                            if (file.previewUrl) URL.revokeObjectURL(file.previewUrl);
-                        });
-                        await refreshTaskAttachments(savedTask.id);
+                    $('kbTaskError').textContent = 'Enviando anexos…';
+                    activeCommentTaskId = savedTask.id;
+                    const uploaded = await KanbanBoard.uploadAttachments(savedTask.id, filesToUpload, index => {
+                        if (formVersion !== taskFormVersion) return;
+                        $('kbTaskError').textContent = 'Enviando ' + (index + 1) + ' de ' + filesToUpload.length + ' · ' + filesToUpload[index].name;
+                    });
+                    if (formVersion !== taskFormVersion) return;
+                    pendingFiles.splice(0, uploaded).forEach(file => {
+                        if (file.previewUrl) URL.revokeObjectURL(file.previewUrl);
+                    });
+                    await refreshTaskAttachments(savedTask.id);
+                    if (formVersion !== taskFormVersion) return;
+                    if (pendingFiles.length) {
+                        $('kbTaskError').textContent = 'Tarefa salva. Falha em ' + pendingFiles[0].file.name + '. Pendentes: ' + pendingFiles.length + '. Salve novamente para reenviar.';
+                        submit.textContent = 'Salvar e tentar novamente';
+                        return;
                     }
+                    $('kbTaskError').textContent = '';
                 }
+                if (hasCommentDraft()) taskDraftBaseline = taskDraftSnapshot();
+                else closeModal($('kbTaskModal'));
             } catch (error) {
                 if (formVersion !== taskFormVersion) return;
                 const message = $('kbTaskError');
@@ -1461,6 +1470,27 @@ const KanbanPage = (function () {
         refreshTaskComments(task.id);
         if (attachmentsLoaded) refreshTaskAttachments(task.id);
     }
+
+    document.addEventListener('click', event => {
+        const link = event.target.closest('[data-link-time]');
+        const expired = link && Date.now() - Number(link.dataset.linkTime) > 3300000;
+        if (expired) { event.preventDefault(); toast('Renovando o link. Abra o arquivo novamente.'); }
+        if ((expired || event.target.closest('[data-retry-media]')) && (editingTaskId || activeCommentTaskId)) {
+            refreshTaskComments(editingTaskId || activeCommentTaskId);
+            refreshTaskAttachments(editingTaskId || activeCommentTaskId);
+        }
+    });
+
+    document.addEventListener('error', event => {
+        const img = event.target;
+        if (!(img instanceof HTMLImageElement) || !img.closest('#kbTaskModal') || img.src.startsWith('blob:')) return;
+        const button = img.closest('[data-comment-image]');
+        if(!button) return;
+        button.removeAttribute('data-comment-image');
+        button.dataset.retryMedia = '';
+        button.setAttribute('aria-label', 'Recarregar anexo');
+        button.textContent = 'Recarregar';
+    }, true);
 
     function onBoardReady() {
         boardReady = true;

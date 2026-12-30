@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.com.serttel.serttel_mobile.prod",
+      "sha256_cert_fingerprints": [
+        "33:8E:B1:5A:A8:3F:7B:1B:77:26:4E:B9:83:B7:D3:59:B3:01:06:50:7A:72:CC:EE:ED:CE:A4:E2:7C:13:D5:D4"
+      ]
+    }
+  }
+]

@@ -14,6 +14,8 @@
     const out = { overdue: 0, today: 0, tomorrow: 0 };
     tasks.forEach((t) => {
       if (t.isArchived || !/^\d{4}-\d{2}-\d{2}$/.test(t.dueDate || '')) return;
+      const date = new Date(t.dueDate + 'T00:00:00Z');
+      if (!Number.isFinite(+date) || date.toISOString().slice(0,10) !== t.dueDate) return;
       if (t.dueDate < today) out.overdue += 1;
       else if (t.dueDate === today) out.today += 1;
       else if (t.dueDate === tomorrow) out.tomorrow += 1;
@@ -40,18 +42,17 @@
   }
 
   function localToday() {
-    const d = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Recife' }).format(Date.now());
   }
 
   function run() {
     const today = localToday();
+    const key = STORAGE_KEY + ':' + currentAuthUser?.id;
     try {
-      if (localStorage.getItem(STORAGE_KEY) === today) return;
+      if (localStorage.getItem(key) === today) return;
     } catch (e) {
     }
-    const text = describe(summarizeDue(KanbanStore.getData().tasks, today));
+    const text = describe(summarizeDue(KanbanStore.getData().tasks.filter(t => !KanbanCard.isDone(t, KanbanStore.getData().tags)), today));
     if (!text) return;
     const toast = document.getElementById('kbToast');
     if (toast) {
@@ -60,7 +61,7 @@
       setTimeout(() => toast.classList.remove('show'), 6000);
     }
     try {
-      localStorage.setItem(STORAGE_KEY, today);
+      localStorage.setItem(key, today);
     } catch (e) {
     }
   }

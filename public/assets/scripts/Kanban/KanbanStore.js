@@ -147,36 +147,50 @@ const KanbanStore = (function () {
         comments: 'comments_count', attachments: 'attachments_count', isArchived: 'is_archived', position: 'position'
     };
 
-    async function loadAttachmentCounts(c) {
-        const counts = new Map();
-        const bump = id => { if (id) counts.set(id, (counts.get(id) || 0) + 1); };
-        try {
-            const [direct, viaComments] = await Promise.all([
-                c.from(ATTACH_TABLE).select('task_id'),
-                c.from(COMMENT_IMAGE_TABLE).select('id, kanban_comments!inner(task_id)')
-            ]);
-            if (direct.error) console.warn('[Kanban] Não foi possível contar os anexos das tarefas.', direct.error);
-            else (direct.data || []).forEach(row => bump(row.task_id));
-            if (viaComments.error) console.warn('[Kanban] Não foi possível contar os anexos dos comentários.', viaComments.error);
-            else (viaComments.data || []).forEach(row => {
-                const comment = Array.isArray(row.kanban_comments) ? row.kanban_comments[0] : row.kanban_comments;
-                bump(comment && comment.task_id);
-            });
-        } catch (error) {
-            console.warn('[Kanban] Falha ao contar anexos.', error);
+    async function pages(query, message) {
+        const rows = [];
+        query.order('id');
+        for (let offset = 0; ; offset += 200) {
+            const page = await run(query.range(offset, offset + 199), message);
+            rows.push(...page);
+            if (page.length < 200) return rows;
         }
-        return counts;
     }
 
-    async function load() {
+    async function byIds(ids, query, message) {
+        const rows = [];
+        for (let i = 0; i < ids.length; i += 60) {
+            rows.push(...await pages(query(ids.slice(i, i + 60)), message));
+        }
+        return rows;
+    }
+
+    let loadTail = Promise.resolve();
+    function load() {
+        const result = loadTail.then(readBoard);
+        loadTail = result.catch(() => {});
+        return result;
+    }
+
+    async function readBoard() {
         const c = client();
-        const [cols, tags, tasks, attachmentCounts, profiles] = await Promise.all([
-            run(c.from(T.columns).select('*').order('position'), 'Não foi possível carregar as colunas.'),
-            run(c.from(T.tags).select('*').order('position').order('created_at'), 'Não foi possível carregar as tags.'),
-            run(c.from(T.tasks).select('*, kanban_task_tags(tag_id, position)').order('position'), 'Não foi possível carregar as tarefas.'),
-            loadAttachmentCounts(c),
-            run(c.from(PROFILE_TABLE).select('id, username, avatar_url'), 'Não foi possível carregar os perfis.')
+        const initialSnapshot = snapshot;
+        const [cols, tags, tasks, metadata, profiles] = await Promise.all([
+            pages(c.from(T.columns).select('*').order('position'), 'Erro ao carregar colunas.'),
+            pages(c.from(T.tags).select('*').order('position').order('created_at'), 'Erro ao carregar tags.'),
+            pages(c.from(T.tasks).select('*').order('position'), 'Erro ao carregar tarefas.'),
+            pages(c.from('kanban_board_metadata_v1').select('id,file_count,links'), 'Erro ao carregar vínculos de tags e anexos.'),
+            pages(c.from(PROFILE_TABLE).select('id, username, avatar_url'), 'Erro ao carregar perfis.')
         ]);
+        if (initialSnapshot !== snapshot) {
+            scheduleRefetch(true);
+            return;
+        }
+        const details = new Map(metadata.map(item => [item.id,item]));
+        if (details.size !== tasks.length || tasks.some(task => !details.has(task.id))) {
+            throw new Error('O quadro mudou durante a leitura. Atualize novamente.');
+        }
+        tasks.forEach(task => { task.kanban_task_tags = details.get(task.id).links; });
         const allColumns = cols.map(rowToColumn).sort(byPosition);
         data.columns = allColumns.filter(c => !c.isArchived);
         data.archivedColumns = allColumns.filter(c => c.isArchived);
@@ -185,39 +199,71 @@ const KanbanStore = (function () {
         const loadedProfiles = profiles || [];
         profileNames = loadedProfiles.map(p => p.username);
         avatarByName = new Map(loadedProfiles.map(p => [normalizeLoadName(p.username), p.avatar_url || '']));
-        data.tasks.forEach(task => { task.attachments = attachmentCounts.get(task.id) || 0; });
+        data.tasks.forEach(task => { task.attachments = Number(details.get(task.id).file_count); });
+        lastRead = new Date().toLocaleTimeString('pt-BR');
         commit();
     }
 
-    function scheduleRefetch(forceNotify) {
+    let lastRead = null;
+    function warnOffline() {
+        if (!document.getElementById('kbSyncWarning')) {
+            const warning = document.createElement('button');
+            warning.id = 'kbSyncWarning';
+            warning.className = 'kb-btn';
+            warning.textContent = 'Quadro desatualizado' + (lastRead ? ' desde ' + lastRead : '') + '. Tentar novamente';
+            warning.onclick = () => scheduleRefetch(true, 0);
+            document.getElementById('kbCreateBtn')?.before(warning);
+        }
+    }
+    let forceRefresh = false;
+    let retryDelay = 1000;
+    function scheduleRefetch(forceNotify, delay = 300) {
+        forceRefresh ||= forceNotify === true;
         clearTimeout(refetchTimer);
         refetchTimer = setTimeout(async () => {
+            const force = forceRefresh;
+            forceRefresh = false;
             const before = snapshot;
-            try { await load(); } catch (e) { console.warn('[Kanban] Falha ao atualizar em tempo real.', e); return; }
-            if ((forceNotify === true || snapshot !== before) && typeof onRemoteChange === 'function') onRemoteChange();
-        }, 300);
+            try {
+                await load();
+                retryDelay = 1000;
+                document.getElementById('kbSyncWarning')?.remove();
+            } catch {
+                warnOffline();
+                scheduleRefetch(true, retryDelay);
+                retryDelay = Math.min(60000, retryDelay * 2);
+                return;
+            }
+            if ((force || snapshot !== before) && typeof onRemoteChange === 'function') onRemoteChange();
+        }, delay);
     }
+
+    function reconnect() { scheduleRefetch(true); }
 
     function subscribe() {
         const c = client();
+        window.addEventListener('online', reconnect);
+        window.addEventListener('offline', warnOffline);
+        window.addEventListener('focus', reconnect);
         if (channel) c.removeChannel(channel);
         channel = c.channel('kanban_realtime');
         Object.values(T).forEach(table => {
-            channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleRefetch);
+            channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => scheduleRefetch(false));
         });
         [COMMENT_TABLE, COMMENT_IMAGE_TABLE, PROFILE_TABLE].forEach(table => {
             channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => scheduleRefetch(true));
         });
         channel.subscribe(status => {
-            if (status === 'SUBSCRIBED') console.log('[Supabase] Realtime conectado no Kanban.');
-            else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('[Supabase] Realtime do Kanban com problema:', status);
+            if (status === 'SUBSCRIBED') reconnect();
+            else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') scheduleRefetch(true, 1500);
         });
 
         if (attachChannel) c.removeChannel(attachChannel);
         attachChannel = c.channel('kanban_attachments_realtime');
         attachChannel.on('postgres_changes', { event: '*', schema: 'public', table: ATTACH_TABLE }, () => scheduleRefetch(true));
         attachChannel.subscribe(status => {
-            if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('[Supabase] Realtime dos anexos com problema:', status);
+            if (status === 'SUBSCRIBED') reconnect();
+            if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') scheduleRefetch(true, 1500);
         });
     }
 
@@ -230,7 +276,7 @@ const KanbanStore = (function () {
     function getData() { return data; }
     function avatarForName(name) { return avatarByName.get(normalizeLoadName(name)) || ''; }
     function assigneeNames() {
-        return uniqueAssignees([...profileNames, ...KANBAN_ASSIGNEES, ...data.tasks.flatMap(task => task.assignees)])
+        return uniqueAssignees(profileNames)
             .filter(name => !INTERNAL_USERNAME.test(name))
             .sort((a, b) => a.localeCompare(b, 'pt-BR'));
     }
@@ -417,7 +463,7 @@ const KanbanStore = (function () {
 
     async function listComments(taskId) {
         const c = client();
-        const comments = await run(
+        const comments = await pages(
             c.from(COMMENT_TABLE).select('id, user_id, author_name, content, created_at')
                 .eq('task_id', taskId).order('created_at', { ascending: true }),
             'Não foi possível carregar os comentários.'
@@ -427,8 +473,8 @@ const KanbanStore = (function () {
         const userIds = [...new Set(comments.map(comment => comment.user_id).filter(Boolean))];
         if (userIds.length) {
             try {
-                const profiles = await run(
-                    c.from(PROFILE_TABLE).select('id, username, avatar_url').in('id', userIds),
+                const profiles = await byIds(userIds,
+                    ids => c.from(PROFILE_TABLE).select('id, username, avatar_url').in('id', ids),
                     'Não foi possível carregar os usernames dos comentários.'
                 );
                 const loadedIds = new Set(profiles.map(profile => profile.id));
@@ -439,16 +485,16 @@ const KanbanStore = (function () {
             }
         }
 
-        const images = await run(
-            c.from(COMMENT_IMAGE_TABLE).select('id, comment_id, storage_path, mime_type, byte_size')
-                .in('comment_id', comments.map(comment => comment.id)).order('created_at'),
+        const images = await byIds(comments.map(comment => comment.id),
+            ids => c.from(COMMENT_IMAGE_TABLE).select('id, comment_id, storage_path, mime_type, byte_size')
+                .in('comment_id', ids).order('created_at'),
             'Não foi possível carregar as imagens dos comentários.'
         );
         const signedImages = await Promise.all(images.map(async image => {
             const result = await run(
                 c.storage.from(IMAGE_BUCKET).createSignedUrl(image.storage_path, 3600),
                 'Não foi possível visualizar uma imagem do comentário.'
-            );
+            ).catch(() => ({ signedUrl: '' }));
             return {
                 id: image.id, commentId: image.comment_id, url: result.signedUrl, mimeType: image.mime_type,
                 byteSize: image.byte_size, kind: image.mime_type === 'application/pdf' ? 'pdf' : 'image'
@@ -548,7 +594,7 @@ const KanbanStore = (function () {
 
     async function listTaskAttachments(taskId) {
         const c = client();
-        const rows = await run(
+        const rows = await pages(
             c.from(ATTACH_TABLE).select('id, user_id, file_name, storage_path, mime_type, byte_size, created_at')
                 .eq('task_id', taskId).order('created_at', { ascending: true }),
             'Não foi possível carregar os anexos.'
@@ -567,7 +613,7 @@ const KanbanStore = (function () {
         }));
     }
 
-    async function uploadTaskAttachments(taskId, files) {
+    async function uploadTaskAttachments(taskId, files, progress) {
         const task = findTask(taskId);
         if (!task) throw new Error('A tarefa não está mais disponível.');
         assertTaskEditable(task);
@@ -591,9 +637,10 @@ const KanbanStore = (function () {
             throw error;
         };
         for (const item of validated) {
+            progress?.(saved);
             const id = window.crypto.randomUUID();
             const path = `${taskId}/${id}.${item.extension}`;
-            const upload = await c.storage.from(ATTACH_BUCKET).upload(path, item.file, { contentType: item.type, upsert: false });
+            const upload = await c.storage.from(ATTACH_BUCKET).upload(path, item.file, { contentType: item.type, upsert: false }).catch(() => fail('Conexão interrompida.'));
             if (upload.error) {
                 console.error('[Kanban] Upload de anexo', upload.error);
                 fail(`Não foi possível enviar "${item.file.name}".`);
@@ -601,7 +648,7 @@ const KanbanStore = (function () {
             const insert = await c.from(ATTACH_TABLE).insert({
                 id, task_id: taskId, file_name: attachmentFileName(item.file, item.extension),
                 storage_path: path, mime_type: item.type, byte_size: item.file.size
-            });
+            }).then(response => response, () => fail('Não foi possível confirmar o anexo.'));
             if (insert.error) {
                 console.error('[Kanban] Registro de anexo', insert.error);
                 fail(`Não foi possível salvar "${item.file.name}".`);

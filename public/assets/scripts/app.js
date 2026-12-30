@@ -184,9 +184,7 @@
             restoreFilterValues();
             updateDashboard();
         } else if (keys.length) {
-            const novembroKey = buildMonthKey('Novembro', '2026');
-            const defaultMonthKey = keys.includes(novembroKey) ? novembroKey : keys[keys.length - 1];
-            loadSavedMonth(defaultMonthKey);
+            loadSavedMonth(keys[keys.length - 1]);
             restoreFilterValues();
             updateDashboard();
         } else {
