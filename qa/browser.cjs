@@ -21,6 +21,7 @@ function mockSupabase() {
   rpc:async (name,params)=>{
    window.calls.push({name,params});
    if(name==='dashboard_access_v1')return {data:location.search.includes('viewer')?'viewer':'editor'};
+   if(name==='dashboard_save_v1' && window.disconnected) return {error:{code:'network'}};
    if(name==='dashboard_save_v1')return {data:{Janeiro_2026:'rev2'}};
    if(name==='web_task_save_v1') {
     if(window.conflict)return {error:{code:'PT409'}};
@@ -62,7 +63,19 @@ function mockSupabase() {
    await page.waitForTimeout(300);
    const saved=await page.evaluate(()=>window.calls.find(c=>c.name==='dashboard_save_v1'));
    assert.equal(saved?.params.p_changes[0].row.issues[0].resumo,'Alteração local');
-   console.log('dashboard save OK');
+   await page.evaluate(async () => {
+    window.disconnected=true;
+    const old=getSavedMonths().Janeiro_2026;
+    const saved=await saveMonth('Janeiro_2026',{...old,issues:[{...old.issues[0],resumo:'Rascunho offline'}]});
+    if(saved || (await pendingMonths('getAll')).length!==1)throw Error('draft lost');
+    window.disconnected=false;
+    window.dispatchEvent(new Event('online'));
+    await syncRun;
+    if((await pendingMonths('getAll')).length)throw Error('draft not synchronized');
+    const attempts=window.calls.filter(c=>c.name==='dashboard_save_v1');
+    if(attempts[1].params.p_mutation!==attempts[2].params.p_mutation)throw Error('new mutation on retry');
+   });
+   console.log('dashboard save, offline and retry OK');
   }
  }
  await page.goto('https://qa.local/tarefas.html');
